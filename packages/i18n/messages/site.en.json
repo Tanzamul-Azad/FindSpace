@@ -411,7 +411,10 @@
       "askAgain": "Check before leaving",
       "stillVacant": "Still vacant",
       "soon": "You can check again in the 24 hours before your visit.",
-      "attended": "I visited this place"
+      "attended": "I visited this place",
+      "calendar": "Add to calendar",
+      "calendarTitle": "FindSpace visit · {place}",
+      "calendarNote": "30-minute appointment. Includes a reminder one hour before when possible. Update your calendar if plans change."
     },
     "seen": "Seen",
     "quick": {

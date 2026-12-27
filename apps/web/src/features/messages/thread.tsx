@@ -42,6 +42,7 @@ import { PlaceStrip } from './place-strip';
 import { placeName } from './place-name';
 import { refreshUnread } from './unread';
 import type { VisitActions } from './visit-card';
+import { visitCalendar } from './calendar';
 import { visitTime } from './visit-words';
 import { writeOnWhatsApp } from './whatsapp';
 
@@ -244,6 +245,10 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
     );
   const active = thread.activeVisit;
   const agreed = active?.visit;
+  const file =
+    active && agreed && open && place.shown
+      ? visitCalendar(agreed.at, active.id, now, fill(t.visit.calendarTitle, { place: name }))
+      : null;
   const soon = agreed && Date.parse(agreed.at) - now <= 24 * 60 * 60 * 1000;
   const canCheck = thread.role === 'renter' && agreed?.state === 'agreed';
   const canConfirm = thread.role === 'lister' && agreed?.state === 'recheck';
@@ -368,6 +373,18 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
                 {!soon && canCheck && <span className="block text-muted">{t.visit.soon}</span>}
               </span>
             </p>
+            {file && (
+              <a
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 font-medium text-navy underline underline-offset-4"
+                href={'data:text/calendar;charset=utf-8,' + encodeURIComponent(file)}
+                download="FindSpace-visit.ics"
+                title={t.visit.calendarNote}
+                aria-label={t.visit.calendar + ' · ' + t.visit.calendarNote}
+              >
+                <CalendarPlus aria-hidden="true" size={17} />
+                {t.visit.calendar}
+              </a>
+            )}
             {soon && (canCheck || canConfirm) && (
               <div className="flex flex-wrap gap-2">
                 <Button
