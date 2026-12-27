@@ -34,12 +34,19 @@ def token() -> str:
 def test_a_missed_reminder_is_retryable(
     make_listing: Any, lister: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from modules.notifications.models import Notice
+
     confirmed(make_listing, lister, 7.5)
     now = timezone.now()
     with monkeypatch.context() as patch:
         patch.setattr(services, "_remind", lambda *_: False)
         assert services.send_due(now) == 0
-    assert services.send_due(now) == 1
+        notice = Notice.objects.get(account=lister, kind="availability")
+        assert services.send_due(now + timedelta(hours=1)) == 0
+        assert Notice.objects.get(account=lister, kind="availability").pk == notice.pk
+        notice.delete()
+    assert services.send_due(now + timedelta(hours=2)) == 1
+    assert not Notice.objects.filter(account=lister, kind="availability").exists()
     assert services.send_due(now) == 0
 
 
