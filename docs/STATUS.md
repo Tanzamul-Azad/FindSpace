@@ -2,6 +2,14 @@
 
 Last updated: 27 Dec 2026. Update this file at the end of every working session.
 
+## Level 2 web checks (11–23) · 27 December 2026
+
+- Split account-only screens, delayed query parsing, sized responsive photos and limited full gallery frames to the current and adjacent slides. Maps and 3D start near their sections. Constrained devices use lighter scenes and visitors can pause the cover pictures.
+- The building intro now gives the roof 450 ms, a 50 ms rest and the window 380 ms before a 145 ms fade. Ready assets accelerate the remaining animation by 1.32×. The 1.1 s safety timer starts at rendering. One Chrome phone simulation released interaction after 786 ms from animation start, or 894 ms with hero images delayed 2 s. Input dismissed it within 35 ms in those checks.
+- Added keyboard gallery controls, bilingual retry and empty states, account cache invalidation, Dhaka date and owner number validation, duplicate-submit guards, storage-limited draft recovery and a pre-hydration form safeguard. Public canonicals, language alternates and the sitemap now share routes. Preview remains excluded from indexing.
+- Compared distinct initial non-legacy scripts in signed-out English HTML using gzip level 9 against bc97b68. Messages fell from 258,417 to 162,333 bytes, host from 235,700 to 155,033 and search from 214,213 to 175,397. Home and listing detail rose by 383 and 625 bytes respectively. Some routes remain above the 170 KB target. These measurements cover script size only.
+- Local build, lint, type checks, 104 web and 15 language tests passed. Selected desktop and phone checks passed in Chrome (51), Edge (27) and WebKit (27), plus 10 repeated Edge intro checks. The layout audit covered 26 signed-out routes and states in both languages across eight widths (320–3840 px) in three browsers, with no page overflow or header collisions. The intentional 404 and gated account anchor were excluded from public link errors. No physical phone, Safari or live inventory tests.
+
 ## Level 1 web and documentation checks · 27 December 2026
 
 - Cleaned up retired motion and pricing styles. Fixed narrow search labels, Bangla headline spacing, footer targets and language switching on a listing report. The assistant gives cancellable feedback on slow first opens. The intro releases on page hide and changes to the motion preference.
