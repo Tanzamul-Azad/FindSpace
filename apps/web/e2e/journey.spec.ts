@@ -110,3 +110,12 @@ test('a private visit update can be filtered, marked and dismissed', async ({ pa
     await other.close();
   }
 });
+test('the host can inspect activity without confusing zero views with a missing response', async ({
+  page,
+}) => {
+  await signedIn(page, { places: [{ category: 'seat', rent: 4500 }] });
+  await page.goto('/en/host');
+  await page.getByRole('button', { name: 'Insights' }).click();
+  await expect(page.getByText('No activity in this period.')).toBeVisible();
+  await expectNoAxeViolations(page);
+});
