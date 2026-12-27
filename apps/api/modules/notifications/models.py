@@ -50,3 +50,16 @@ class Notice(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind} notice {self.pk}"
+
+
+class MutedKind(models.Model):
+    """In-app only. A topic is enabled unless the account has muted it."""
+
+    account = models.SlugField(db_index=False)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["account", "kind"], name="one_muted_topic")]
+
+    def __str__(self) -> str:
+        return f"Muted {self.kind} topic"

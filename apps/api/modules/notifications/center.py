@@ -7,7 +7,7 @@ from django.db import transaction
 
 from common import locks
 
-from .models import Kind, Notice
+from .models import Kind, MutedKind, Notice
 
 RETENTION = timedelta(days=30)
 
@@ -18,6 +18,8 @@ def notify(account: str, kind: str, ref: str, now: datetime) -> None:
         return
     kind = Kind(kind)
     locks.until_commit(f"notice:{account}:{kind}:{ref}")
+    if MutedKind.objects.filter(account=account, kind=kind).exists():
+        return
     previous = Notice.objects.filter(account=account, kind=kind, ref=ref)
     if previous.filter(at__gt=now).exists():
         return
@@ -45,6 +47,7 @@ def resolve_match(account: str, ref: str, *, remove: bool = False) -> None:
 
 def forget(account: str) -> None:
     Notice.objects.filter(account=account).delete()
+    MutedKind.objects.filter(account=account).delete()
 
 
 def expire(now: datetime) -> None:

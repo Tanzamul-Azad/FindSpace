@@ -14,7 +14,7 @@ from common.idempotency import idempotent
 from modules.identity import services as identity
 
 from .center import RETENTION
-from .models import Kind, Notice
+from .models import Kind, MutedKind, Notice
 
 
 class NoticeSerializer(serializers.ModelSerializer[Notice]):
@@ -26,6 +26,7 @@ class NoticeSerializer(serializers.ModelSerializer[Notice]):
 class FeedSerializer(serializers.Serializer[dict[str, Any]]):
     items = NoticeSerializer(many=True)
     next = serializers.IntegerField(allow_null=True)
+    muted = serializers.ListField(child=serializers.ChoiceField(Kind.choices))
 
 
 class ActionSerializer(serializers.Serializer[dict[str, Any]]):
@@ -62,8 +63,17 @@ class CenterView(APIView):
             rows = rows.filter(read=False)
         page = list(rows[: paging.PAGE + 1])
         more = page[paging.PAGE - 1].pk if len(page) > paging.PAGE else None
+        muted = list(
+            MutedKind.objects.filter(account=account)
+            .order_by("kind")
+            .values_list("kind", flat=True)
+        )
         return Response(
-            {"items": NoticeSerializer(page[: paging.PAGE], many=True).data, "next": more},
+            {
+                "items": NoticeSerializer(page[: paging.PAGE], many=True).data,
+                "next": more,
+                "muted": muted,
+            },
             headers={"Cache-Control": "private, no-store"},
         )
 
@@ -80,4 +90,30 @@ class CenterView(APIView):
             rows.filter(pk=key).delete()
         else:
             rows.filter(pk=key).update(read=action == "read")
+        return Response(status=204)
+
+
+class PreferenceSerializer(serializers.Serializer[dict[str, Any]]):
+    kind = serializers.ChoiceField(Kind.choices)
+    muted = serializers.BooleanField()
+
+
+class PreferenceView(APIView):
+    """One topic per write so two devices can change unrelated preferences."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "writes"
+
+    @extend_schema(request=PreferenceSerializer, responses={204: None})
+    @idempotent
+    def post(self, request: Request) -> Response:
+        form = PreferenceSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        account = identity.account_id(request.user)
+        kind = form.validated_data["kind"]
+        if form.validated_data["muted"]:
+            MutedKind.objects.get_or_create(account=account, kind=kind)
+        else:
+            MutedKind.objects.filter(account=account, kind=kind).delete()
         return Response(status=204)
