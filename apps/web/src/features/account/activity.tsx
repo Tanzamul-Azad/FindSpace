@@ -258,6 +258,9 @@ function Feed({
                   </span>
                   <time dateTime={item.at} className="mt-1 block text-sm text-muted">
                     {formatShortDate(date, locale)} · {formatDhakaTime(date, locale)}
+                    <span className="ml-2 inline-block text-xs tabular-nums" dir="ltr">
+                      #{item.ref.slice(-5).toUpperCase()}
+                    </span>
                   </time>
                 </span>
                 {!item.read && (

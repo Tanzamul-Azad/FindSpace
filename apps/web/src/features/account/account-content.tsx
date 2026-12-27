@@ -59,7 +59,6 @@ export default function AccountContent({
           <StorySection owner={details.intent === 'list'} locale={locale} text={text} />
         )}
         <div id="alerts" className="scroll-mt-24">
-          {' '}
           <AlertsSection user={user} locale={locale} text={text} />
         </div>
         <DataSection locale={locale} text={text} />
