@@ -173,6 +173,9 @@
       "sentence": "within 30 min of {place}"
     },
     "words": {
+      "required": "Enter an area, budget or type of place.",
+      "offline": "You’re offline. Reconnect and retry with the same search.",
+      "retry": "Retry",
       "label": "Say what you need in your own words",
       "example": "Try: women’s seat near EWU, under 6,000, with Wi-Fi",
       "submit": "Search",
