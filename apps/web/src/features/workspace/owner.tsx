@@ -2,12 +2,13 @@
 
 import { useState, type ReactNode } from 'react';
 import type { AvailabilityAction, OwnerQuestions, ListerPlace } from '@findspace/contracts';
-import { Building2, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ChartColumn, Building2, MessageCircle, ShieldCheck } from 'lucide-react';
 import { fill, formatNumber, formatShortDate } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
 import { EditPlaceLink } from '@/features/list/edit-place-link';
 import { StartButton } from '@/features/list/start-button';
 import { ListingPhoto } from '@/features/listing/listing-photo';
+import { Performance } from './performance';
 import { Permissions } from './permissions';
 import { ChecksTable } from './checks-table';
 import { PlaceCard } from './place-card';
@@ -21,7 +22,7 @@ import type { WorkspaceProps } from './workspace-page';
 
 const filters = ['all', 'live', 'needs', 'review', 'rented'] as const;
 type Filter = (typeof filters)[number];
-type Tab = 'listings' | 'verification';
+type Tab = 'listings' | 'verification' | 'performance';
 type Item = { place: ListerPlace; row: Unit; state: PlaceState };
 // 'guide' hides the setup guide and 'notify' asks to hear about Owner Pro; both stay on this device.
 type Preference = { id: string; action: 'guide' | 'notify'; at: number };
@@ -166,6 +167,7 @@ export function Owner(
           label: t.listings,
           count: items.filter(({ state }) => state === 'hidden' || state === 'sentBack').length,
         },
+        { id: 'performance', icon: ChartColumn, label: t.performance.title },
         { id: 'verification', icon: ShieldCheck, label: t.verification },
       ]}
       links={[
@@ -182,7 +184,9 @@ export function Owner(
         )
       }
       title={tab === 'listings' ? status.title : undefined}
-      lede={tab === 'listings' ? status.next : t.checksLede}
+      lede={
+        tab === 'listings' ? status.next : tab === 'performance' ? t.performance.lead : t.checksLede
+      }
     >
       <Permissions {...props} />
       {notice && (
@@ -244,6 +248,12 @@ export function Owner(
           <ProCard t={t} notified={notified} onNotify={() => remember('notify', !notified)} />
         </>
       )}
+      {tab === 'performance' &&
+        (items.length ? (
+          <Performance rows={items.map((item) => item.row)} locale={locale} t={t.performance} />
+        ) : (
+          <p className="text-muted">{t.noPlaces}</p>
+        ))}
       {tab === 'verification' &&
         (items.length > 0 ? (
           <ChecksTable rows={items.map(({ row }) => row)} t={t} />

@@ -1139,7 +1139,23 @@
     "asked": "{name} asked",
     "reply": "Reply",
     "messages": "Messages",
-    "board": "Print a To-Let board"
+    "board": "Print a To-Let board",
+    "performance": {
+      "title": "Performance",
+      "lead": "Activity for each listing over the last 30 days, including today.",
+      "views": "Views",
+      "inquiries": "New conversations",
+      "answered": "First replies",
+      "minutes": "Typical first reply",
+      "visits": "Agreed visits",
+      "reveals": "Number requests",
+      "minute": "{n} min",
+      "none": "No replies yet",
+      "noActivity": "No activity in this period.",
+      "note": "Repeated views within 30 minutes and your own views are excluded. Activity counts from the day tracking began. Reply time is the median for answered conversations. Visits count agreed appointments proposed in this period, excluding cancellations.",
+      "error": "Could not load performance.",
+      "retry": "Try again"
+    }
   },
   "terms": {
     "metaTitle": "Terms of use · FindSpace",
