@@ -111,6 +111,24 @@ test('offline reload shows just opted-in copies and always returns to live infor
   await expect(keep).toBeEnabled();
 });
 
+test('in-app preferences persist by topic and can be restored', async ({ page }) => {
+  await signedIn(page);
+  await page.goto('/en/me/notifications');
+  const settings = page.getByText('Choose updates', { exact: true });
+  await settings.click();
+  const messages = page.getByRole('checkbox', { name: 'Messages', exact: true });
+  await expect(messages).toBeChecked();
+  await messages.click();
+  await expect(messages).not.toBeChecked();
+  await page.reload();
+  await settings.click();
+  await expect(messages).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Visits', exact: true })).toBeChecked();
+  await expectNoAxeViolations(page);
+  await messages.click();
+  await expect(messages).toBeChecked();
+});
+
 test('a private visit update can be filtered, marked and dismissed', async ({ page, browser }) => {
   await signedIn(page);
   const other = await browser.newContext();
