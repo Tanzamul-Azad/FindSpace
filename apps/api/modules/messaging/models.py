@@ -26,6 +26,10 @@ class Conversation(models.Model):
 
     class Meta:
         ordering = ["-last_at", "-id"]
+        indexes = [
+            models.Index(fields=["renter", "-last_at", "-id"], name="thread_renter_recent"),
+            models.Index(fields=["lister", "-last_at", "-id"], name="thread_lister_recent"),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["listing", "renter"],
