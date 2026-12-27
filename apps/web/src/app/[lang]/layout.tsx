@@ -17,6 +17,8 @@ const accent = Instrument_Serif({
   subsets: ['latin'],
   weight: '400',
   style: 'italic',
+  // Decorative landing accents must not compete with body text on every route.
+  preload: false,
   variable: '--font-accent',
 });
 
