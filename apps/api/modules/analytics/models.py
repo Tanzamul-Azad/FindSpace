@@ -49,3 +49,19 @@ class PilotSample(models.Model):
 
     def __str__(self) -> str:
         return self.week_ending.isoformat()
+
+
+class ListingDay(models.Model):
+    """Aggregate impressions, without a visitor or device identifier."""
+
+    listing = models.SlugField(max_length=24)
+    day = models.DateField()
+    views = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["listing", "day"], name="one_daily_listing_count")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.listing} {self.day}"

@@ -401,3 +401,7 @@ def shown_ids(ids: list[str], now: datetime) -> set[str]:
 
 def is_shown(public_id: str, now: datetime) -> bool:
     return fresh(now).filter(public_id=public_id).exists()
+
+
+def countable_view(public_id: str, viewer: str | None, now: datetime) -> bool:
+    return fresh(now).filter(pk=public_id).exclude(lister=viewer or "").exists()

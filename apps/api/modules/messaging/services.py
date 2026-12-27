@@ -553,3 +553,50 @@ def qualified_connections(since: datetime) -> tuple[int, int]:
     answers = _answers(since)
     good = [a for a in answers if a.answered_at and a.answered_at - a.asked_at <= QUALIFIED_WITHIN]
     return len(good), len(answers)
+
+
+def performance(account: str, since: datetime) -> dict[str, dict[str, int | None]]:
+    """One opening per conversation. Measure the first reply, not subsequent activity."""
+    first = Message.objects.filter(conversation=OuterRef("pk"), sender=account).order_by(
+        "sent_at", "id"
+    )
+    rows = (
+        Conversation.objects.filter(lister=account, created_at__gte=since)
+        .exclude(renter="")
+        .annotate(answered=Subquery(first.values("sent_at")[:1]))
+        .values_list("listing", "created_at", "answered")
+        .order_by()
+    )
+    delays: dict[str, list[int]] = defaultdict(list)
+    started: dict[str, int] = defaultdict(int)
+    for listing, created, answered in rows.iterator():
+        started[listing] += 1
+        if answered:
+            delays[listing].append(max(0, math.ceil((answered - created).total_seconds() / 60)))
+    visits = dict(
+        Message.objects.filter(
+            conversation__lister=account,
+            visit_of__isnull=True,
+            visit_state__in=_BOOKED,
+            sent_at__gte=since,
+        )
+        .order_by()
+        .values_list("conversation__listing")
+        .annotate(total=Count("pk"))
+    )
+    reveals = dict(
+        Reveal.objects.filter(lister=account, at__gte=since)
+        .order_by()
+        .values_list("listing")
+        .annotate(total=Count("pk"))
+    )
+    return {
+        key: {
+            "inquiries": started[key],
+            "answered": len(delays[key]),
+            "minutes": round(median(delays[key])) if delays[key] else None,
+            "visits": visits.get(key, 0),
+            "reveals": reveals.get(key, 0),
+        }
+        for key in started.keys() | visits.keys() | reveals.keys()
+    }
