@@ -50,9 +50,12 @@ days to approve.
 2. Open an account. They usually ask for a trade licence or NID.
 3. **Sender name:** a "masking" name (the SMS shows "FindSpace") needs BTRC approval through the
    gateway and can take weeks; start that request now. A non-masking number works meanwhile.
-4. Send Claude the gateway's name and a link to its API documentation (not secret). Put the key in
-   `apps/api/.env` as `SMS_API_KEY` (and `SMS_SENDER_ID` once approved). Claude then writes the
-   gateway backend and switches `SMS_BACKEND` to it.
+4. Check that the provider accepts the HTTPS request and bearer authentication used in
+   `apps/api/modules/notifications/services.py`. If its contract differs, adapt and test the integration
+   before enabling it. Keep the gateway token in the deployment secret store.
+5. The production default is `SMS_BACKEND=disabled`. Set `SMS_URL` and `SMS_TOKEN` for the gateway,
+   select `SMS_BACKEND=https` and enable `SMS_SEND_ENABLED` only for an approved sending environment.
+   Verify delivery to an approved test number before opening sign-in to the public.
 
 ## 5. Google sign-in
 
