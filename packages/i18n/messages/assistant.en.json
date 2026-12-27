@@ -29,7 +29,17 @@
   "next": {
     "price": "Cheapest first",
     "wifi": "With Wi-Fi",
-    "anywhere": "Any area"
+    "anywhere": "Any area",
+    "example": "Room in Rampura under 8k",
+    "help": "How do visits work?",
+    "budget": "Remove the budget",
+    "without": {
+      "wifi": "Remove Wi-Fi",
+      "lift": "Remove lift",
+      "gas_line": "Remove gas line",
+      "meals": "Remove meals",
+      "ips": "Remove IPS"
+    }
   },
   "found": {
     "none": "Nothing vacant matches this right now: {search}. I can tell you the moment something does.",
@@ -65,7 +75,9 @@
     "advanceUnknown": "The owner has not told us the advance yet. Ask before you visit.",
     "fresh": "The owner confirmed it is vacant {ago}.",
     "total": "It comes to {amount} a month with every bill the owner told us about.",
-    "totalPartial": "It comes to at least {amount} a month. The owner has not told us every bill yet, so ask about the rest."
+    "totalPartial": "It comes to at least {amount} a month. The owner has not told us every bill yet, so ask about the rest.",
+    "advancePartial": "Plan for at least {amount} on move-in day. Ask which bills are missing before you visit.",
+    "advanceZero": "No advance is listed. The first month comes to {amount}."
   },
   "pages": {
     "search": "Search homes",
@@ -127,6 +139,8 @@
     "place": "This is the one.",
     "gone": "That home is not vacant any more.",
     "opening": "Opening it for you.",
-    "unclear": "I did not get that. Try the kind of home, an area and a budget, or write to us and a person will answer."
+    "unclear": "I did not get that. Try the kind of home, an area and a budget, or write to us and a person will answer.",
+    "choose_home": "Which home do you mean? Say “the first one” or “the second one”, or open a listing and ask there.",
+    "choose_landmark": "I can check travel time to one destination at a time. Which one should I use first?"
   }
 }
