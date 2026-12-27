@@ -32,3 +32,24 @@ def test_only_suitable_current_homes_and_no_rented_details(
     Listing.objects.filter(pk=target.pk).update(availability="paused")
     assert client.get(path).json() == {"rented": False, "results": []}
     assert client.get("/v1/listings/missing/alternatives").json() == client.get(path).json()
+
+
+def test_distance_cutoff_budget_boundary_and_result_cap(
+    client: Client, make_listing: MakeListing
+) -> None:
+    make_listing(public_id="source")
+    make_listing(public_id="far", block="mirpur-1")
+    make_listing(public_id="at-cap", rent=6500)
+    make_listing(public_id="over-cap", rent=6501)
+    make_listing(public_id="partial", rent=5000, utilities_estimate=None)
+    path = "/v1/listings/source/alternatives"
+    assert [x["id"] for x in client.get(path).json()["results"]] == ["partial", "at-cap"]
+    make_listing(public_id="nearby", block="west-rampura", rent=5000)
+    make_listing(public_id="local", rent=4500)
+    make_listing(public_id="almost", rent=4900)
+    for _ in range(2):
+        assert [x["id"] for x in client.get(path).json()["results"]] == [
+            "almost",
+            "local",
+            "nearby",
+        ]
