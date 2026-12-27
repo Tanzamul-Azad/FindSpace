@@ -16,6 +16,10 @@ from .models import PendingJob
 logger = logging.getLogger(__name__)
 
 
+class PermanentDeliveryError(Exception):
+    """The provider declined this payload. Retrying it unchanged will not help."""
+
+
 def discard_messages(addresses: list[str]) -> None:
     if addresses:
         PendingJob.objects.filter(
@@ -39,7 +43,8 @@ def run_later(task: Any, *args: Any, transient: bool = False, coalesce: bool = F
             "pending-alert", json.dumps([task.name, args]), algorithm="sha256"
         ).hexdigest()
         PendingJob.objects.get_or_create(
-            dedupe_key=key, defaults={"task": task.name, "arguments": list(args), "due": timezone.now()}
+            dedupe_key=key,
+            defaults={"task": task.name, "arguments": list(args), "due": timezone.now()},
         )
     else:
         PendingJob.objects.create(task=task.name, arguments=list(args), due=timezone.now())
@@ -68,6 +73,9 @@ def drain() -> int:
                 with transaction.atomic():
                     task = current_app.tasks[job.task]
                     task.apply(args=job.arguments, task_id=str(job.pk), throw=True, retries=6)
+            except PermanentDeliveryError:
+                logger.error("Rejected job %s %s", job.pk, job.task)
+                job.delete()
             except Exception:
                 job.attempts += 1
                 job.due = timezone.now() + timedelta(seconds=min(2 ** min(10, job.attempts), 900))
