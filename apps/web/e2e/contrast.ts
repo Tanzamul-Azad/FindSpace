@@ -34,9 +34,17 @@ export async function expectReadableOverPhoto(page: Page, part: string) {
     }
     return found;
   });
+  // Hide the glyphs immediately, even when the links transition their text colour.
   const hidden = await page.addStyleTag({
-    content: `${part} * { color: transparent !important } nextjs-portal { display: none }`,
+    content: `${part} * { -webkit-text-fill-color: transparent !important } nextjs-portal { display: none }`,
   });
+  // WebKit may capture the previous frame of a composited header.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   const picture = (await page.screenshot({ clip: box, scale: 'css' })).toString('base64');
   await hidden.evaluate((tag) => (tag as HTMLStyleElement).remove());
 
@@ -45,7 +53,9 @@ export async function expectReadableOverPhoto(page: Page, part: string) {
       const image = new Image();
       image.src = `data:image/png;base64,${picture}`;
       await image.decode();
-      const canvas = new OffscreenCanvas(image.width, image.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
       const ink = canvas.getContext('2d', { willReadFrequently: true })!;
       const light = (r: number, g: number, b: number) => {
         const [lr, lg, lb] = [r, g, b].map((v) => {

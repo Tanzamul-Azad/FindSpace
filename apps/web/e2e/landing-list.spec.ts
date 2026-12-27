@@ -6,6 +6,7 @@ test('the landing opens results for the choices shown in the search form', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/bn');
   await expect(page.locator('html')).toHaveClass(/no-motion/);
+  await expect(page.locator('.preloader')).toBeHidden();
   await expectReadableOverPhoto(page, 'body header:not(main header)');
   await expectNoAxeViolations(page, 'body header:not(main header)');
   await page
@@ -32,9 +33,44 @@ test('the example cost receipt is readable as a description list', async ({ page
   await expectNoAxeViolations(page);
 });
 
-test('the first-visit cover releases the page even when application scripts fail', async ({
-  page,
-}) => {
+test('the roof settles before the square turns blue on first load and reload', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Record from first paint, even if hydration or the test runner is slow.
+  await page.addInitScript(() => {
+    for (const type of ['animationstart', 'animationend'] as const) {
+      document.addEventListener(type, (event) => {
+        if (event.target instanceof Element && event.target.closest('.preloader')) {
+          performance.mark(event.animationName + ':' + type);
+        }
+      });
+    }
+  });
+
+  for (const reload of [false, true]) {
+    if (reload) await page.reload({ waitUntil: 'domcontentloaded' });
+    else await page.goto('/bn', { waitUntil: 'domcontentloaded' });
+
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          performance
+            .getEntriesByType('mark')
+            .filter((mark) => mark.name.startsWith('pl-'))
+            .map((mark) => mark.name),
+        ),
+      )
+      .toEqual([
+        'pl-settle:animationstart',
+        'pl-settle:animationend',
+        'pl-ignite:animationstart',
+        'pl-ignite:animationend',
+      ]);
+    await expect(page.locator('.preloader path.pl-light')).toHaveAttribute('fill', '#2178DC');
+    await expect(page.locator('.preloader')).toBeHidden();
+  }
+});
+
+test('the loading cover releases the page even when application scripts fail', async ({ page }) => {
   await page.route('**/_next/**/*.js*', (route) => route.abort());
   await page.addInitScript(() => {
     const observer = new MutationObserver(() => {
@@ -62,6 +98,7 @@ test('Save-Data keeps the listing deck usable without video, a map or pinned scr
   });
   await page.goto('/en');
   await expect(page.locator('html')).toHaveClass(/no-motion/);
+  await expect(page.locator('.preloader')).toBeHidden();
   await expect(page.locator('html')).toHaveClass(/no-map/);
   // No clip is fetched: the hero stays on its photos.
   const clips = page.locator('.hero video');

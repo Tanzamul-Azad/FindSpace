@@ -463,61 +463,66 @@ html.no-motion .landing .cursor {
   inset: 0;
   z-index: 1000;
   display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
+  place-items: center;
   background: #fff;
   transition:
-    opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0.45s;
+    opacity 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 0.32s;
 }
 html.pl-on .landing .preloader {
-  display: flex;
+  display: grid;
+}
+html.pl-on:not(.pl-done) body {
+  overflow: hidden;
 }
 html.pl-done .landing .preloader {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
 }
-@media (min-width: 860px) {
-  html.pl-on:not(.pl-done) body {
-    overflow: hidden;
+.landing .preloader svg {
+  width: min(clamp(156px, 32vmin, 248px), 48vmin);
+  overflow: visible;
+  --roof-time: 800ms;
+}
+.landing .pl-roof {
+  animation: pl-settle var(--roof-time) cubic-bezier(0.36, 0.04, 0.24, 1) both;
+}
+.landing .pl-light {
+  animation: pl-ignite 680ms var(--roof-time) linear both;
+}
+@keyframes pl-settle {
+  0%, 12% {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+  35% {
+    opacity: 1;
+  }
+  84% {
+    transform: translateY(0.65px);
+  }
+  100% {
+    transform: translateY(0);
   }
 }
-@media (max-width: 859.98px) {
-  .landing .preloader {
-    inset: 0 var(--gut) auto;
-    background: transparent;
-    pointer-events: none;
+/* Two brief starts, then the lit window holds steady before the cover lifts. */
+@keyframes pl-ignite {
+  0%, 8%, 20%, 25% {
+    opacity: 0;
   }
-  .landing .preloader .brand {
-    display: none;
+  12%, 17% {
+    opacity: 0.64;
   }
-  .landing .preloader .pl-bar {
-    width: 100%;
+  30%, 36% {
+    opacity: 0.94;
   }
-}
-.landing .preloader .brand {
-  font-size: 30px;
-}
-.landing .pl-bar {
-  width: 132px;
-  height: 2px;
-  border-radius: 2px;
-  background: rgba(15, 31, 52, 0.12);
-  overflow: hidden;
-}
-.landing .pl-bar b {
-  display: block;
-  height: 100%;
-  background: var(--ink, #0f1f34);
-  transform: scaleX(var(--p, 0));
-  transform-origin: left;
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.landing .pl-note {
-  font-size: 13px;
-  color: var(--muted, #5a6b82);
+  40%, 44% {
+    opacity: 0.2;
+  }
+  52%, 100% {
+    opacity: 1;
+  }
 }
 .landing .sk {
   isolation: isolate;

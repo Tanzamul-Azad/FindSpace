@@ -105,44 +105,27 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     if (calm) flag('no-motion');
     if (touch) flag('touch');
 
-    // The document script arms the preloader on the first landing visit in a session.
+    // The animation starts at first paint, often before hydration. Wait for its
+    // remaining time alongside the hero assets, without replaying it on hydration.
     let release: () => void = () => undefined;
     const ready = new Promise<void>((resolve) => (release = resolve));
-    const roofs = page.querySelector<HTMLImageElement>('.hero-roofs');
     if (root.classList.contains('pl-on')) {
-      const started = performance.now();
-      const bar = page.querySelector<HTMLElement>('.pl-bar b');
-      let finished = false;
-      const finish = () => {
-        if (finished || !alive) return;
-        finished = true;
-        bar?.style.setProperty('--p', '1');
-        const timer = setTimeout(
-          () => {
-            flag('pl-done');
-            try {
-              sessionStorage.setItem('rah-seen', '1');
-            } catch {
-              // Private mode: the preloader simply shows again next visit.
-            }
-            release();
-          },
-          Math.max(0, 450 - (performance.now() - started)) + 180,
-        );
-        disposers.push(() => clearTimeout(timer));
-      };
-      const tasks = [
-        document.fonts.ready,
-        // Decoded, so the rooftops never pop in over the motto
-        roofs?.decode().catch(() => undefined) ?? Promise.resolve(),
-      ];
-      let done = 0;
-      tasks.forEach((task) =>
-        task.then(() => bar?.style.setProperty('--p', (++done / tasks.length).toFixed(3))),
-      );
-      void Promise.all(tasks).then(finish);
-      const cap = setTimeout(finish, 1600);
+      const light = page.querySelector('.pl-light');
+      const roofs = page.querySelector<HTMLImageElement>('.hero-roofs');
+      const cap = setTimeout(finish, 1850);
+      function finish() {
+        clearTimeout(cap);
+        if (!alive || root.classList.contains('pl-done')) return;
+        if (!root.classList.contains('pl-on')) return release();
+        flag('pl-done');
+        release();
+      }
       disposers.push(() => clearTimeout(cap));
+      void Promise.allSettled([
+        document.fonts.ready,
+        roofs?.decode(),
+        ...(light?.getAnimations() ?? []).map((animation) => animation.finished),
+      ]).then(finish);
     } else release();
 
     /** The photo that stands in when the 3D street cannot run. */

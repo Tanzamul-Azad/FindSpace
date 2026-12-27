@@ -36,7 +36,7 @@ export function LandingPage({ locale, t, searchParams }: LandingProps) {
 
   return (
     <div className="landing" data-motion="steady" lang={locale}>
-      <PreloaderGate name={t.common.brand} />
+      <PreloaderGate />
       <div className="tints" aria-hidden="true">
         {(['white', 'sky', 'mint', 'mist'] as const).map((tint) => (
           <i
