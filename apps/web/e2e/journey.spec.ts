@@ -167,6 +167,17 @@ test('a private visit update can be filtered, marked and dismissed', async ({ pa
     await expectNoAxeViolations(page);
     const conversation = '/en/messages/' + thread.id;
     await page.goto(conversation);
+    const calendar = page.getByRole('link', { name: /Add to calendar/ });
+    const utc = when.toISOString().replace(/[-:]/g, '').replace('.000Z', 'Z');
+    await expect(calendar).toHaveAttribute('href', /data:text\/calendar/);
+    expect(decodeURIComponent((await calendar.getAttribute('href')) ?? '')).toContain(
+      'DTSTART:' + utc,
+    );
+    const downloading = page.waitForEvent('download');
+    await calendar.click();
+    const event = await downloading;
+    expect(event.suggestedFilename()).toBe('FindSpace-visit.ics');
+    expect(await event.failure()).toBeNull();
     await page.getByRole('button', { name: 'Check before leaving' }).click();
     await expect(page.getByText(/Waiting for the owner to confirm vacancy/).first()).toBeVisible();
     await host.goto(conversation);
