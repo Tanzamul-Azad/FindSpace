@@ -211,10 +211,7 @@
       "title": "Ask {name}",
       "label": "Your message to {name}",
       "quick": "Quick questions",
-      "questions": [
-        "Is it still vacant?",
-        "What does the advance cover?"
-      ],
+      "questions": ["Is it still vacant?", "What does the advance cover?"],
       "send": "Send message",
       "sending": "Sending",
       "signIn": "Sign in to send",
@@ -278,7 +275,21 @@
       "empty": "No close match is listed nearby right now. Try a different area or budget."
     },
     "scanTitle": "Latest update for this board",
-    "scanNote": "Check the confirmation time before you travel. The printed price may have changed."
+    "scanNote": "Check the confirmation time before you travel. The printed price may have changed.",
+    "receipt": {
+      "title": "Move-in cost breakdown",
+      "open": "See or print the cost breakdown",
+      "first": "First month",
+      "deposit": "Advance on rent",
+      "formula": "Advance · {n} × {rent}",
+      "return": "Back to listing",
+      "print": "Print breakdown",
+      "copy": "Copy breakdown",
+      "copied": "Breakdown copied",
+      "updated": "Listing confirmed {date}",
+      "note": "This is an estimate, not proof of payment. Check the bills, deposit terms and any other charges in person before paying.",
+      "example": "Sample listing"
+    }
   },
   "messages": {
     "metaTitle": "Messages · FindSpace",
@@ -392,11 +403,7 @@
     "seen": "Seen",
     "quick": {
       "label": "Quick replies",
-      "renter": [
-        "Is it still vacant?",
-        "What does the advance cover?",
-        "Thank you."
-      ],
+      "renter": ["Is it still vacant?", "What does the advance cover?", "Thank you."],
       "lister": [
         "Yes, it is still vacant.",
         "Sorry, it has been rented.",
