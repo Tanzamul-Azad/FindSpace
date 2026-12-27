@@ -2,6 +2,16 @@
 
 Last updated: 27 Dec 2026. Update this file at the end of every working session.
 
+## Level 3 rental journey (31–40) · 27 December 2026
+
+- Search and assistant (31–32) handle more spoken amounts, dates, corrections and ambiguous references in Bangla, Banglish and English. Recommendations and follow-ups respect existing filters. Validate external model replies against the allowed actions and budget.
+- Sharing and offline use (33–34) include localized metadata, a public English PNG with a QR and a network-failure page. Only the fallback document and wordmark enter the service worker cache. Up to 12 optional public summaries stay on the device for seven days, expire on access and clear on sign-out. A secure production origin or localhost is required.
+- Visits and estimates (35–36) allow a renter to recheck a booked visit in the last 24 hours. The lister can confirm or cancel. The print and copy view separates the monthly estimate and first payment. Unknown charges remain explicit.
+- Alternatives and boards (37–38) recheck availability and suggest up to three comparable homes within roughly five kilometres of the same block centre. First prefer the indicated budget. No candidate may exceed the source estimate by more than 25%. Hidden listings remain undisclosed.
+- Owner activity and notifications (39–40) distinguish visible page views, inquiries, phone reveals, accepted visits, renter-reported visitors and replies. Views exclude the lister and repeat views for 30 minutes per account or browser session. A renter can report attendance for a week. The latest notice per subject is retained for 30 days. Dismissal leaves the underlying conversation or alert intact.
+- Apply analytics 0003, messaging 0004 and 0005, and notifications 0003 before updating the API, workers and web. New view counts and feed entries begin with rollout. External social platforms control their own preview caches.
+- Local verification included a production build, lint, types, migration and schema checks, 416 API tests, 115 web tests, 15 language tests and 53 applicable phone and desktop Chrome checks. Reviewed seven views in both languages at four widths. Tests used synthetic accounts. Physical devices, live AI or delivery providers and third-party social crawlers were outside the local checks.
+
 ## Level 2 reliability and privacy (24–30) · 27 December 2026
 
 - Search combines budget counts and relaxed-filter counts, reads smaller projections and uses signed continuation keys scoped to the filters and sort. Offset links still work. A moving catalog is not a frozen snapshot. The web list and sitemap reconcile repeated IDs.
