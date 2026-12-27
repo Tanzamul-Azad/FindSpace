@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signedIn, signedInAsLister, call } from './accounts';
 import { expectNoAxeViolations } from './axe';
 
 test.beforeEach(async ({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
@@ -58,4 +59,54 @@ test('offline reload shows just opted-in copies and always returns to live infor
   }
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(keep).toBeEnabled();
+});
+
+test('a private visit update can be filtered, marked and dismissed', async ({ page, browser }) => {
+  await signedIn(page);
+  const other = await browser.newContext();
+  try {
+    const host = await other.newPage();
+    await signedInAsLister(host);
+    const when = new Date();
+    // Pick a legal local hour guaranteed to be in the next 24 hours.
+    when.setUTCMinutes(0, 0, 0);
+    do {
+      when.setUTCHours(when.getUTCHours() + 1);
+    } while (
+      when.getTime() < Date.now() + 1800000 ||
+      when.getUTCHours() < 2 ||
+      when.getUTCHours() > 13
+    );
+    const thread = (await call(page.request, 'POST', '/v1/listings/s-101/visits', {
+      at: when.toISOString(),
+    })) as { id: string; messages: { id: number }[] };
+    await call(
+      host.request,
+      'POST',
+      '/v1/me/messages/' + thread.id + '/visits/' + thread.messages[0]?.id,
+      { state: 'agreed' },
+    );
+    await page.goto('/en/me/notifications');
+    await page.getByRole('combobox', { name: 'Filter updates' }).selectOption('visit');
+    await expect(page.getByText('Your visit plan has an update')).toBeVisible();
+    await page.getByRole('button', { name: 'Mark as read', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Mark as unread' })).toBeEnabled();
+    await page.getByText('Unread only').click();
+    await expect(page.getByText('No updates here yet.')).toBeVisible();
+    await page.getByText('Unread only').click();
+    await page.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(page.getByText('No updates here yet.')).toBeVisible();
+    await expectNoAxeViolations(page);
+    const conversation = '/en/messages/' + thread.id;
+    await page.goto(conversation);
+    await page.getByRole('button', { name: 'Check before leaving' }).click();
+    await expect(page.getByText(/Waiting for the owner to confirm vacancy/).first()).toBeVisible();
+    await host.goto(conversation);
+    await host.getByRole('button', { name: 'Still vacant', exact: true }).click();
+    await expect(host.getByText(/I confirmed the place is still vacant/).last()).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/The owner reconfirmed vacancy/).first()).toBeVisible();
+  } finally {
+    await other.close();
+  }
 });
