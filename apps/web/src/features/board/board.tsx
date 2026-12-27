@@ -65,15 +65,15 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
       </div>
       <footer className="board-foot">
         <a href={address} aria-label={bn.board.code} className="block">
-        <svg
-          viewBox={`-4 -4 ${matrix.length + 8} ${matrix.length + 8}`}
-          className="board-code"
-          role="img"
-          aria-label={bn.board.code}
-          shapeRendering="crispEdges"
-        >
-          <path d={qrPath(matrix)} fill="currentColor" />
-        </svg>
+          <svg
+            viewBox={`-4 -4 ${matrix.length + 8} ${matrix.length + 8}`}
+            className="board-code"
+            role="img"
+            aria-label={bn.board.code}
+            shapeRendering="crispEdges"
+          >
+            <path d={qrPath(matrix)} fill="currentColor" />
+          </svg>
         </a>
         <div>
           <p className="board-scan">{bn.board.scan}</p>

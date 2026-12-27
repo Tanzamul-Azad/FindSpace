@@ -50,5 +50,4 @@ export const ListingCard = z.object({
 });
 export type ListingCard = z.infer<typeof ListingCard>;
 
-
 export const Alternatives = z.object({ rented: z.boolean(), results: z.array(ListingCard).max(3) });

@@ -99,10 +99,12 @@ export function ListingChecksSkeleton() {
 }
 
 /** Unlike a city-wide fallback, this row only contains comparable public homes. */
-export async function NearbyListings({id,locale,t}:LiveProps){
+export async function NearbyListings({ id, locale, t }: LiveProps) {
   await connection();
   const nearby = await alternatives(id);
-  return <Row title={t.detail.more} places={nearby.results} now={new Date()} locale={locale} t={t}/>;
+  return (
+    <Row title={t.detail.more} places={nearby.results} now={new Date()} locale={locale} t={t} />
+  );
 }
 
 /** The three places confirmed most recently, for a link to a place that is gone. */

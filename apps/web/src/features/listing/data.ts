@@ -25,11 +25,14 @@ export async function findListingShell(id: string): Promise<ListingDetail | null
 }
 
 /** Only the public alternatives are returned when an approved home is rented. */
-export async function alternatives(id:string) {
+export async function alternatives(id: string) {
   try {
-    return await serverGet('/v1/listings/'+encodeURIComponent(id)+'/alternatives',Alternatives);
+    return await serverGet(
+      '/v1/listings/' + encodeURIComponent(id) + '/alternatives',
+      Alternatives,
+    );
   } catch {
-    return {rented:false,results:[]};
+    return { rented: false, results: [] };
   }
 }
 

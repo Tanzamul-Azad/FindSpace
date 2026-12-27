@@ -69,14 +69,29 @@ async function ListingContent({ params, searchParams }: ListingPageProps) {
   const scanned = (await searchParams).via === 'board';
   const listing = scanned ? await findListing(id) : await findListingShell(id);
   if (!listing) {
-    const options=await alternatives(id);
-    if(!options.rented) notFound();
-    return <div className="py-10 md:py-16">
-      <h1 className="text-3xl tracking-tight md:text-5xl">{t.detail.rented.title}</h1>
-      <p className="mt-4 max-w-prose text-lg text-muted">{options.results.length ? t.detail.rented.lead : t.detail.rented.empty}</p>
-      <Link href={'/'+locale+'/search'} className={buttonStyles({variant:'secondary'})+' mt-5'}>{t.detail.notFound.back}</Link>
-      <Row title={t.detail.more} places={options.results} now={new Date()} locale={locale} t={t}/>
-    </div>
+    const options = await alternatives(id);
+    if (!options.rented) notFound();
+    return (
+      <div className="py-10 md:py-16">
+        <h1 className="text-3xl tracking-tight md:text-5xl">{t.detail.rented.title}</h1>
+        <p className="mt-4 max-w-prose text-lg text-muted">
+          {options.results.length ? t.detail.rented.lead : t.detail.rented.empty}
+        </p>
+        <Link
+          href={'/' + locale + '/search'}
+          className={buttonStyles({ variant: 'secondary' }) + ' mt-5'}
+        >
+          {t.detail.notFound.back}
+        </Link>
+        <Row
+          title={t.detail.more}
+          places={options.results}
+          now={new Date()}
+          locale={locale}
+          t={t}
+        />
+      </div>
+    );
   }
   const live = { id, locale, t };
   const areaLink = (
@@ -89,41 +104,46 @@ async function ListingContent({ params, searchParams }: ListingPageProps) {
 
   return (
     <>
-    {scanned && <aside className="mt-4 rounded-md border border-line bg-tint-sky px-5 py-4"><p className="font-medium">{t.detail.scanTitle}</p><p className="mt-1 text-sm text-muted">{t.detail.scanNote}</p></aside>}
-    <ListingDetailView
-      resultsLink={
-        <Suspense fallback={areaLink}>
-          <SourceResults
-            id={id}
-            searchParams={searchParams}
-            locale={locale}
-            label={t.detail.back}
-            savedLabel={t.saved.title}
-            compareLabel={t.saved.compareTitle}
-            saveText={t.search.save}
-            fallback={areaLink}
-          />
-        </Suspense>
-      }
-      listing={listing}
-      locale={locale}
-      t={t}
-      status={
-        <Suspense fallback={<ListingStatusSkeleton />}>
-          <ListingStatus {...live} />
-        </Suspense>
-      }
-      checks={
-        <Suspense fallback={<ListingChecksSkeleton />}>
-          <ListingChecks {...live} />
-        </Suspense>
-      }
-      nearby={
-        <Suspense>
-          <NearbyListings {...live} />
-        </Suspense>
-      }
-    />
+      {scanned && (
+        <aside className="mt-4 rounded-md border border-line bg-tint-sky px-5 py-4">
+          <p className="font-medium">{t.detail.scanTitle}</p>
+          <p className="mt-1 text-sm text-muted">{t.detail.scanNote}</p>
+        </aside>
+      )}
+      <ListingDetailView
+        resultsLink={
+          <Suspense fallback={areaLink}>
+            <SourceResults
+              id={id}
+              searchParams={searchParams}
+              locale={locale}
+              label={t.detail.back}
+              savedLabel={t.saved.title}
+              compareLabel={t.saved.compareTitle}
+              saveText={t.search.save}
+              fallback={areaLink}
+            />
+          </Suspense>
+        }
+        listing={listing}
+        locale={locale}
+        t={t}
+        status={
+          <Suspense fallback={<ListingStatusSkeleton />}>
+            <ListingStatus {...live} />
+          </Suspense>
+        }
+        checks={
+          <Suspense fallback={<ListingChecksSkeleton />}>
+            <ListingChecks {...live} />
+          </Suspense>
+        }
+        nearby={
+          <Suspense>
+            <NearbyListings {...live} />
+          </Suspense>
+        }
+      />
     </>
   );
 }
