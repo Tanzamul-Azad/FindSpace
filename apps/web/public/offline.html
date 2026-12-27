@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>FindSpace</title>
+    <style>
+      :root {
+        --canvas: #f6f7f9;
+        --ink: #0f1f34;
+        --navy: #1a3358;
+        --surface: #fff;
+        --line: #e3e6ec;
+        --muted: #4d596b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font:
+          1rem/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(100% - 40px, 42rem);
+        margin: clamp(32px, 7vh, 80px) auto;
+      }
+      h1 {
+        margin: 36px 0 12px;
+        font-size: clamp(1.75rem, 5vw, 2.5rem);
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin: 40px 0 8px;
+        font-size: 1.3rem;
+      }
+      p {
+        margin: 6px 0;
+        color: var(--muted);
+      }
+      button,
+      a {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+        font: inherit;
+        color: var(--navy);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      button {
+        border: 0;
+        padding: 0 8px;
+        background: transparent;
+        text-decoration: underline;
+      }
+      #retry {
+        padding: 10px 24px;
+        border-radius: 10px;
+        background: var(--navy);
+        color: var(--surface);
+        text-decoration: none;
+        margin-top: 18px;
+      }
+      article {
+        padding: 12px 18px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        margin-top: 12px;
+      }
+      article div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      article p {
+        color: var(--ink);
+        font-size: 1.05rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/findspace.svg" alt="FindSpace" width="150" height="40" />
+      <h1 id="heading"></h1>
+      <p id="lead"></p>
+      <button id="retry"></button>
+      <h2 id="saved"></h2>
+      <p id="note"></p>
+      <section id="items" aria-live="polite"></section>
+      <noscript>You are offline. আবার সংযোগ পেলে পেজটি রিলোড করুন।</noscript>
+    </main>
+    <script>
+      (() => {
+        const shelf = location.pathname === '/offline.html';
+        const bn = shelf
+          ? new URLSearchParams(location.search).get('lang') === 'bn'
+          : /^\/bn(\/|$)/.test(location.pathname);
+        const lang = bn ? 'bn' : 'en';
+        const byId = (id) => document.getElementById(id);
+        const key = 'findspace:offline:1';
+        document.documentElement.lang = lang;
+        const retry = byId('retry');
+        const saved = bn ? 'অফলাইনে রাখা বাসা' : 'Offline copies';
+        byId('heading').textContent = shelf ? saved : bn ? 'ইন্টারনেট সংযোগ নেই' : 'You’re offline';
+        document.title = byId('heading').textContent + ' · FindSpace';
+        byId('lead').textContent = bn
+          ? 'আবার সংযোগ পেলে ভাড়া ও বাসা খালি আছে কি না যাচাই করুন।'
+          : 'Check the current price and availability when you reconnect.';
+        retry.textContent = shelf
+          ? bn
+            ? 'হোমপেজে যান'
+            : 'Go home'
+          : bn
+            ? 'আবার চেষ্টা করুন'
+            : 'Try again';
+        retry.onclick = () => (shelf ? location.assign('/' + lang) : location.reload());
+        byId('saved').textContent = shelf ? (bn ? 'এই ডিভাইসে' : 'On this device') : saved;
+        byId('note').textContent = bn
+          ? 'কপিগুলো ৭ দিন পর মুছে যায়। এগুলো বর্তমান তথ্য নয়।'
+          : 'Copies expire after 7 days. These are snapshots, not live listings.';
+        const items = byId('items');
+        const failed = () => {
+          items.textContent = bn
+            ? 'এই ডিভাইসে কপি খোলা যায়নি।'
+            : 'Could not access copies on this device.';
+        };
+        const add = (parent, tag, text) => {
+          const el = document.createElement(tag);
+          el.textContent = text;
+          parent.append(el);
+          return el;
+        };
+        function show(remove) {
+          items.replaceChildren();
+          try {
+            const all = JSON.parse(localStorage.getItem(key) || '[]');
+            const now = Date.now();
+            const rows = all
+              .filter(
+                (row) =>
+                  row &&
+                  row.id !== remove &&
+                  /^[A-Za-z0-9_-]{1,48}$/.test(row.id) &&
+                  typeof row.id === 'string' &&
+                  typeof row.title === 'string' &&
+                  typeof row.price === 'string' &&
+                  Number.isSafeInteger(row.at) &&
+                  row.at <= now &&
+                  now - row.at < 604800000,
+              )
+              .slice(0, 12);
+            if (rows.length !== all.length) localStorage.setItem(key, JSON.stringify(rows));
+            if (!rows.length)
+              items.textContent = bn ? 'এখনো কোনো বাসার কপি রাখা হয়নি।' : 'No copies saved yet.';
+            for (const row of rows) {
+              const card = add(items, 'article', '');
+              const link = add(card, 'a', row.title);
+              link.href = '/' + lang + '/listing/' + row.id;
+              add(card, 'p', row.price);
+              const line = add(card, 'div', '');
+              add(
+                line,
+                'span',
+                (bn ? 'রাখা হয়েছে ' : 'Saved ') +
+                  new Date(row.at).toLocaleDateString(bn ? 'bn-BD' : 'en-GB', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    timeZone: 'Asia/Dhaka',
+                  }),
+              );
+              const button = add(line, 'button', bn ? 'মুছুন' : 'Remove');
+              button.onclick = () => show(row.id);
+            }
+          } catch {
+            failed();
+          }
+        }
+        show();
+        window.addEventListener('storage', () => show());
+        window.addEventListener('pageshow', () => show());
+      })();
+    </script>
+  </body>
+</html>

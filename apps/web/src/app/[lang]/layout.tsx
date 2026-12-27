@@ -6,6 +6,7 @@ import { locales } from '@findspace/i18n/locales';
 import { Toaster } from '@findspace/ui/toast';
 import { getDictionary } from '@/i18n/dictionary';
 import { developer, isPreview, siteUrl } from '@/lib/site';
+import { OfflineRegistration } from '@/components/offline-registration';
 import '../globals.css';
 
 const bangla = Noto_Sans_Bengali({
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
       </head>
       <body className="min-h-dvh">
         {children}
+        <OfflineRegistration />
         <Toaster regionLabel={t.common.notifications} />
       </body>
     </html>
