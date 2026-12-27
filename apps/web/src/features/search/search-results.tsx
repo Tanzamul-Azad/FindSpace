@@ -346,6 +346,7 @@ function EmptyState({
         >
           {t.search.empty.title}
         </h1>
+        {!drop && <p className="mt-3 max-w-prose text-muted">{t.search.empty.hint}</p>}
         {drop && (
           <p className="mt-3 text-muted">
             {fill(t.search.empty.relax, {

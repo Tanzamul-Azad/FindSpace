@@ -55,6 +55,7 @@
       "price": "Lowest total"
     },
     "empty": {
+      "hint": "Try a nearby area or a higher budget. You can also set an alert for this search.",
       "title": "No place matches all of these filters.",
       "relax": "Matches without “{filter}”: {n}.",
       "relaxLink": "Remove it",
