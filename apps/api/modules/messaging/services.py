@@ -343,6 +343,10 @@ def _send(conversation: Conversation, sender: str, text: str, now: datetime, **v
     # Answering means having read what came before.
     setattr(conversation, _read_field(conversation, sender), now)
     conversation.save()
+    notifications.read_thread(sender, conversation.public_id)
+    notifications.notify(
+        _other(conversation, sender), "visit" if visit else "message", conversation.public_id, now
+    )
     _notify(conversation, sender)
 
 
@@ -460,6 +464,7 @@ def mark_read(account: str, public_id: str, now: datetime) -> None:
     field = _read_field(conversation, account)
     setattr(conversation, field, now)
     conversation.save(update_fields=[field])
+    notifications.read_thread(account, public_id)
 
 
 @transaction.atomic
@@ -496,6 +501,8 @@ def reveal(account: str, listing: str, now: datetime) -> dict[str, Any]:
 @transaction.atomic
 def forget(account: str) -> None:
     """A deleted account's words go with it; the other person keeps their own side."""
+    affected = Conversation.objects.filter(Q(renter=account) | Q(lister=account))
+    notifications.discard_threads(list(affected.values_list("public_id", flat=True)))
     Message.objects.filter(sender=account).delete()
     Reveal.objects.filter(Q(renter=account) | Q(lister=account)).delete()
     Conversation.objects.filter(renter=account).update(renter="")
