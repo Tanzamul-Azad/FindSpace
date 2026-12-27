@@ -59,6 +59,7 @@ def test_a_visit_is_asked_for_agreed_and_cancelled(renter: Api, owner: Api, plac
     assert answer(renter, thread, "agreed").status_code == 403
     agreed = answer(owner, thread, "agreed")
     assert states(agreed.json()) == ["agreed", "agreed"]
+    assert agreed.json()["messages"][1]["visit"]["replyTo"] == thread["messages"][0]["id"]
     # The answer is a message: the renter has something new to read.
     assert renter.get("/v1/me/messages/unread").json()["conversations"] == 1
     assert answer(owner, thread, "declined").json()["code"] == "ALREADY_DECIDED"

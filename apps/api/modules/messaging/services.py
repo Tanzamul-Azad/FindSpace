@@ -94,6 +94,7 @@ def _message_json(message: Message, account: str) -> dict[str, Any]:
             "at": _iso(message.visit_at),
             "state": message.visit_state,
             "answer": message.visit_of_id is not None,
+            "replyTo": message.visit_of_id,
         },
         "mine": mine,
         "at": _iso(message.sent_at),

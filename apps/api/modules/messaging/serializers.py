@@ -41,6 +41,7 @@ class NumberSerializer(serializers.Serializer[dict[str, Any]]):
 class VisitSerializer(serializers.Serializer[dict[str, Any]]):
     at = serializers.DateTimeField()
     state = serializers.ChoiceField(VisitState.choices)
+    replyTo = serializers.IntegerField(allow_null=True)  # noqa: N815
     answer = serializers.BooleanField(help_text="The answer to a visit, not the visit itself.")
 
 

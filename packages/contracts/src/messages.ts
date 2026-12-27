@@ -30,6 +30,7 @@ export const Visit = z.object({
     'changed',
   ]),
   answer: z.boolean(),
+  replyTo: z.number().int().positive().nullable().optional(),
 });
 export type Visit = z.infer<typeof Visit>;
 
