@@ -49,3 +49,6 @@ export const ListingCard = z.object({
   checks: z.array(z.object({ kind: CheckKind, at: z.iso.datetime() })),
 });
 export type ListingCard = z.infer<typeof ListingCard>;
+
+
+export const Alternatives = z.object({ rented: z.boolean(), results: z.array(ListingCard).max(3) });

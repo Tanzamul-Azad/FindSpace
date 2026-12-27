@@ -335,3 +335,33 @@ def load_sample(
         listing.public_id, [(check["kind"], moment(check["at"])) for check in item["checks"]]
     )
     listing_changed(listing.public_id)
+
+
+@dataclass(frozen=True)
+class RentalHint:
+    category: str
+    block: str
+    gender: str
+    monthly: int
+
+
+def rented_hint(public_id: str) -> RentalHint | None:
+    """Use only previously published rentals with valid consent."""
+    place = (
+        Listing.objects.filter(
+            public_id=public_id,
+            review=Review.APPROVED,
+            availability=Availability.RENTED,
+            confirmed_at__isnull=False,
+        )
+        .exclude(lister="")
+        .first()
+    )
+    if not place or not place.rent or not evidence_complete(place):
+        return None
+    return RentalHint(
+        place.category,
+        place.block,
+        place.gender,
+        place.rent + (place.service_charge or 0) + (place.utilities_estimate or 0),
+    )

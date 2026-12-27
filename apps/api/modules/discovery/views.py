@@ -20,9 +20,11 @@ from modules.analytics import services as analytics
 from modules.geo import services as geo
 
 from . import describe, services
+from .alternatives import alternatives
 from .cache import public_answer
 from .params import parse_page, parse_query, read_query
 from .serializers import (
+    AlternativesSerializer,
     DescribedSearchSerializer,
     ListingDetailListSerializer,
     ListingDetailSerializer,
@@ -139,6 +141,15 @@ class ListingCountView(APIView):
     def _count(self, request: Request) -> dict[str, int]:
         query = parse_query(request.query_params, geo.area_slugs())
         return {"total": services.count(query, timezone.now())}
+
+
+class AlternativesView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(responses=AlternativesSerializer, auth=[])
+    def get(self, request: Request, public_id: str) -> Response:
+        return Response(alternatives(public_id, timezone.now()))
 
 
 class ListingDetailView(APIView):
