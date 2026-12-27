@@ -1,5 +1,5 @@
 import { blocks, costOf, type ListingDetail } from '@findspace/contracts';
-import { fill, formatDay, formatTaka } from '@findspace/i18n/format';
+import { fill, formatDay, formatTaka, formatYear } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
 import { Wordmark } from '@/components/wordmark';
 import { dictionaryFor, type Dictionary } from '@/i18n/dictionary';
@@ -84,7 +84,11 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
             <Wordmark name={en.common.brand} />
           </p>
         </div>
-        <p className="board-note">{fill(bn.board.printed, { date: formatDay(today, 'bn') })}</p>
+        <p className="board-note">
+          {fill(bn.board.printed, {
+            date: formatDay(today, 'bn') + ' ' + formatYear(Number(today.slice(0, 4)), 'bn'),
+          })}
+        </p>
       </footer>
     </article>
   );
