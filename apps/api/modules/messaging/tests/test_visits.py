@@ -92,3 +92,62 @@ def test_the_reader_sees_when_the_other_last_looked(renter: Api, owner: Api, pla
     owner.call("POST", f"/v1/me/messages/{thread['id']}/read")
     assert renter.get(f"/v1/me/messages/{thread['id']}").json()["seenAt"]
     assert mail.outbox == []  # Neither gave an email address.
+
+
+def test_renter_checks_one_day_before_and_only_lister_can_confirm(
+    renter: Api, owner: Api, place: str, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+) -> None:
+    when = at(2)
+    thread = ask(renter, place, when).json()
+    assert answer(owner, thread, "agreed").status_code == 200
+    assert answer(renter, thread, "recheck").json()["code"] == "RECHECK_EARLY"
+    now = when - timedelta(hours=5)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    assert answer(owner, thread, "recheck").status_code == 403
+    assert answer(owner, thread, "confirmed").status_code == 409
+    requested = answer(renter, thread, "recheck").json()
+    assert requested["activeVisit"]["visit"]["state"] == "recheck"
+    assert answer(renter, thread, "recheck").status_code == 409
+    assert answer(renter, thread, "confirmed").status_code == 403
+    ready = answer(owner, thread, "confirmed").json()
+    assert states(ready) == ["confirmed", "agreed", "recheck", "confirmed"]
+    assert answer(owner, thread, "confirmed").status_code == 409
+    assert answer(owner, thread, "cancelled").json()["activeVisit"] is None
+
+
+def test_owner_proposal_can_be_rechecked_and_superseded(
+    renter: Api, owner: Api, place: str, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+) -> None:
+    thread = ask(renter, place, at(1)).json()
+    when = at(2)
+    path = f"/v1/me/messages/{thread['id']}/visits"
+    thread = owner.call("POST", path, {"at": when.isoformat()}).json()
+    assert answer(renter, thread, "agreed", 1).status_code == 200
+    now = when - timedelta(hours=4)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    assert answer(renter, thread, "recheck", 1).status_code == 200
+    assert (
+        owner.call("POST", path, {"at": (when + timedelta(days=1)).isoformat()}).json()[
+            "activeVisit"
+        ]
+        is None
+    )
+    assert answer(owner, thread, "confirmed", 1).status_code == 409
+
+
+def test_unlisted_place_cannot_be_reconfirmed(
+    renter: Api, owner: Api, place: str, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+) -> None:
+    from modules.inventory import services as inventory
+    from modules.inventory.models import Listing
+
+    when = at(2)
+    thread = ask(renter, place, when).json()
+    assert answer(owner, thread, "agreed").status_code == 200
+    now = when - timedelta(hours=5)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    assert answer(renter, thread, "recheck").status_code == 200
+    Listing.objects.filter(public_id=place).update(availability="rented")
+    inventory.listing_changed(place)
+    assert answer(owner, thread, "confirmed").status_code == 404
+    assert answer(owner, thread, "cancelled").status_code == 200
