@@ -93,18 +93,31 @@ export function Gallery({
           ref={track}
           tabIndex={photos.length > 1 ? 0 : undefined}
           onScroll={onScroll}
+          onKeyDown={(event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const next =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? photos.length - 1
+                  : current + (event.key === 'ArrowRight' ? 1 : -1);
+            show(Math.max(0, Math.min(next, photos.length - 1)));
+          }}
           className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {photos.map((photo, i) => {
-            const image = (
+            // Keep snap targets for all photos but fetch full frames only around the current one.
+            const image = Math.abs(i - current) <= 1 && (
               <ListingPhoto
                 src={photo.url}
                 alt={photo.kind}
                 unavailable={unavailable}
                 sizes={
                   count
-                    ? '(min-width: 1024px) 42vw, (min-width: 768px) 66vw, 100vw'
-                    : '(min-width: 1024px) 65vw, 100vw'
+                    ? '(min-width: 1488px) 652px, (min-width: 1024px) 44vw, (min-width: 768px) 66vw, calc(100vw - 32px)'
+                    : '(min-width: 1488px) 976px, (min-width: 1024px) 66vw, calc(100vw - 32px)'
                 }
                 priority={i === 0}
               />
@@ -292,7 +305,8 @@ export function Gallery({
                 src={photo.url}
                 alt={photo.kind}
                 unavailable={unavailable}
-                sizes="(min-width: 1024px) 24vw, 40vw"
+                sizes="(min-width: 1488px) 390px, (min-width: 1024px) 27vw, 40vw"
+                quality={60}
               />
               <span className="absolute bottom-2 left-2 rounded-xs bg-midnight/85 px-2 py-1 text-xs text-on-midnight">
                 {photo.kind}
