@@ -47,3 +47,6 @@ class Notice(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["account", "kind", "ref"], name="one_current_notice")
         ]
+
+    def __str__(self) -> str:
+        return f"{self.kind} notice {self.pk}"

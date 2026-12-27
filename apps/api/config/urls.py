@@ -18,6 +18,7 @@ urlpatterns = [
     path("v1/", include("modules.trust.urls")),
     path("v1/", include("modules.inventory.urls")),
     path("v1/", include("modules.messaging.urls")),
+    path("v1/", include("modules.notifications.urls")),
     path("v1/", include("modules.availability.urls")),
     path("v1/", include("modules.analytics.urls")),
     path("v1/", include("modules.reputation.urls")),
