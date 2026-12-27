@@ -122,7 +122,7 @@ function Feed({
         });
         if (!ctrl.signal.aborted)
           setFeed((old) =>
-            before && old ? { items: [...old.items, ...page.items], next: page.next } : page,
+            before && old ? { ...page, items: [...old.items, ...page.items] } : page,
           );
       } catch {
         if (!ctrl.signal.aborted) setFailed(true);
@@ -151,19 +151,35 @@ function Feed({
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [load]);
-  const act = async (id: number, action: Action) => {
+  const submit = async (
+    body: { id: number; action: Action } | { kind: (typeof noticeKinds)[number]; muted: boolean },
+  ) => {
     if (pending.current) return;
     const ctrl = new AbortController();
     pending.current = ctrl;
     setBusy(true);
     setFailed(false);
     try {
-      await api(path, {
+      await api('kind' in body ? path + '/preferences' : path, {
         method: 'POST',
-        body: { id, action },
+        body,
         schema: { safeParse: () => ({ success: true, data: true }) },
       });
       if (ctrl.signal.aborted) return;
+      if ('kind' in body) {
+        const { kind, muted } = body;
+        setFeed(
+          (old) =>
+            old && {
+              ...old,
+              muted: muted
+                ? [...new Set([...old.muted, kind])]
+                : old.muted.filter((k) => k !== kind),
+            },
+        );
+        return;
+      }
+      const { id, action } = body;
       setFeed(
         (old) =>
           old && {
@@ -184,9 +200,32 @@ function Feed({
       }
     }
   };
+  const act = (id: number, action: Action) => submit({ id, action });
   const top = feed?.items[0];
   return (
     <div aria-busy={busy}>
+      {feed && (
+        <details className="mt-4 rounded-md border border-line bg-surface px-4">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium text-navy">
+            {t.settings}
+          </summary>
+          <p className="max-w-prose text-sm text-muted">{t.hint}</p>
+          <div className="grid gap-x-5 py-3 sm:grid-cols-2">
+            {noticeKinds.map((kind) => (
+              <label key={kind} className="flex min-h-11 items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-navy"
+                  disabled={busy}
+                  checked={!feed.muted.includes(kind)}
+                  onChange={(e) => void submit({ kind, muted: !e.target.checked })}
+                />
+                {t.types[kind]}
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="my-3 flex flex-wrap items-center justify-between gap-1">
         <button className={actionStyle} disabled={busy} onClick={() => void load()}>
           <RefreshCw size={16} aria-hidden="true" />

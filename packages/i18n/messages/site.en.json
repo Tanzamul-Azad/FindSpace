@@ -2132,6 +2132,8 @@
       "match": "New homes match your search",
       "review": "Your listing has a review decision",
       "availability": "Is your place still vacant?"
-    }
+    },
+    "settings": "Choose updates",
+    "hint": "Checked topics appear here. Changes affect future in-app updates only. Your messages, email and SMS settings stay the same."
   }
 }

@@ -10,6 +10,7 @@ export const NoticeFeed = z.object({
       read: z.boolean(),
     }),
   ),
+  muted: z.array(z.enum(noticeKinds)).default([]),
   next: z.number().int().positive().nullable(),
 });
 export type NoticeFeed = z.infer<typeof NoticeFeed>;
