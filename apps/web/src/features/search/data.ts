@@ -39,34 +39,32 @@ export interface Results {
   hidden: number;
 }
 
-/** The places the results page opens, fetched in API-sized pages in parallel. */
+/** Only a deep link needs an offset. Continue from the last actual sort key thereafter. */
 export async function searchListings(query: SearchQuery): Promise<Results> {
   const wanted = openCount(query, Number.POSITIVE_INFINITY);
-  const page = (offset: number) => {
-    const params = filterParams(query);
-    params.set('offset', String(offset));
-    params.set('limit', String(Math.min(API_PAGE_SIZE, wanted - offset)));
-    return serverGet(`/v1/listings?${params}`, SearchResult);
-  };
-  // Keep a bounded window even for links deep into large result sets.
   const start = Math.max(0, wanted - 10 * PAGE_SIZE);
-  const first = await page(start);
-  if (start && first.total <= start)
-    return searchListings({ ...query, shown: Math.max(1, first.total) });
-  const offsets: number[] = [];
-  for (
-    let offset = start + API_PAGE_SIZE;
-    offset < Math.min(wanted, first.total);
-    offset += API_PAGE_SIZE
-  ) {
-    offsets.push(offset);
+  const params = filterParams(query);
+  const unique = new Map<string, ListingCard>();
+  let total = 0;
+  let hidden = 0;
+  for (let offset = start; offset < wanted; offset += API_PAGE_SIZE) {
+    if (!params.has('after')) params.set('offset', String(offset));
+    params.set('limit', String(Math.min(API_PAGE_SIZE, wanted - offset)));
+    const page = await serverGet(`/v1/listings?${params}`, SearchResult);
+    total = page.total;
+    hidden = page.hiddenByUnknown;
+    if (start && total <= start) {
+      // One bounded restart if the original window has disappeared.
+      return searchListings({ ...query, shown: Math.min(total || 1, 10 * PAGE_SIZE) });
+    }
+    for (const card of page.results) unique.set(card.id, card);
+    if (!page.results.length || page.nextCursor === null) break;
+    if (page.nextCursor) {
+      params.delete('offset');
+      params.set('after', page.nextCursor);
+    } else if (offset + API_PAGE_SIZE >= total) break;
   }
-  const rest = await Promise.all(offsets.map(page));
-  return {
-    listings: [first, ...rest].flatMap((result) => result.results),
-    total: first.total,
-    hidden: first.hiddenByUnknown,
-  };
+  return { listings: [...unique.values()], total, hidden };
 }
 
 /** Map markers, the oldest confirmation and the counts without each filter, for all matches. */
