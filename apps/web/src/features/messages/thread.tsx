@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Thread as ThreadData } from '@findspace/contracts';
 import {
   ArrowLeft,
@@ -69,10 +69,13 @@ function dayName(day: string, { t, locale }: MessagesProps): string {
 }
 
 /** One conversation: who it is with and about which place, the messages, and the writing line. */
-export function Thread({ id, data }: { id: string; data: MessagesProps }) {
+export function Thread({ id, userId, data }: { id: string; userId: string; data: MessagesProps }) {
   const { t, locale, words } = data;
   const [thread, setThread] = useState<ThreadData>();
   const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const revision = useRef(0);
   const [missing, setMissing] = useState(false);
   const [picking, setPicking] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -80,47 +83,77 @@ export function Thread({ id, data }: { id: string; data: MessagesProps }) {
   const end = useRef<HTMLDivElement>(null);
   const count = (thread?.messages.at(-1)?.id ?? 0) + ':' + outgoing.length;
 
-  const accept = (next: ThreadData) => {
-    setThread((previous) => {
-      if (!previous || previous.id !== next.id || !next.hasEarlier) return next;
-      const cut = previous.messages.findIndex((m) => m.id === next.messages[0]?.id);
-      return cut <= 0
-        ? next
-        : {
-            ...next,
-            hasEarlier: previous.hasEarlier ?? false,
-            messages: [...previous.messages.slice(0, cut), ...next.messages],
-          };
-    });
-    setNow(Date.now());
-    inbox.update((rows) =>
-      [{ ...next, unread: 0 }, ...rows.filter((row) => row.id !== next.id)].sort(
-        (a, b) => Date.parse(b.last?.at ?? '') - Date.parse(a.last?.at ?? ''),
-      ),
-    );
-  };
+  const accept = useCallback(
+    (next: ThreadData) => {
+      if (inbox.get().owner !== userId) return;
+      revision.current++;
+      setFailed(false);
+      setThread((previous) => {
+        if (!previous || previous.id !== next.id || !next.hasEarlier) return next;
+        const cut = previous.messages.findIndex((m) => m.id === next.messages[0]?.id);
+        return cut <= 0
+          ? next
+          : {
+              ...next,
+              hasEarlier: previous.hasEarlier ?? false,
+              messages: [...previous.messages.slice(0, cut), ...next.messages],
+            };
+      });
+      setNow(Date.now());
+      // Keep only the preview in the shared list, never the full message history.
+      const { id: threadId, role, place, whatsapp, with: person, last, blocked } = next;
+      const preview = {
+        id: threadId,
+        role,
+        place,
+        whatsapp,
+        with: person,
+        last,
+        blocked,
+        unread: 0,
+      };
+      inbox.update((page) => ({
+        ...page,
+        conversations: [preview, ...page.conversations.filter((row) => row.id !== threadId)].sort(
+          (a, b) => Date.parse(b.last?.at ?? '') - Date.parse(a.last?.at ?? ''),
+        ),
+      }));
+    },
+    [userId],
+  );
 
   useEffect(() => {
     const stop = new AbortController();
+    let running = false;
     const look = async () => {
-      if (document.visibilityState !== 'visible') return;
+      if (running || document.visibilityState !== 'visible') return;
+      const start = revision.current;
+      running = true;
       try {
         const next = await fetchThread(id, stop.signal);
+        if (stop.signal.aborted || start !== revision.current || inbox.get().owner !== userId)
+          return;
         accept(next);
         if (next.unread > 0) void markRead(id).then(refreshUnread, () => undefined);
       } catch (error) {
+        if (stop.signal.aborted || start !== revision.current) return;
         if (error instanceof ApiError && error.code === 'NOT_FOUND') setMissing(true);
+        else setFailed(true);
+      } finally {
+        running = false;
       }
     };
+    window.addEventListener('online', look);
     void look();
     const timer = setInterval(() => void look(), LOOK_EVERY);
     document.addEventListener('visibilitychange', look);
     return () => {
       stop.abort();
+      window.removeEventListener('online', look);
       clearInterval(timer);
       document.removeEventListener('visibilitychange', look);
     };
-  }, [id]);
+  }, [id, userId, attempt, accept]);
 
   // The newest message is what people came for.
   useLayoutEffect(() => {
@@ -146,6 +179,20 @@ export function Thread({ id, data }: { id: string; data: MessagesProps }) {
   };
 
   if (missing) return <p className="p-8 text-lg text-muted">{t.pick}</p>;
+  if (failed && !thread)
+    return (
+      <div className="space-y-3 p-6">
+        <p role="alert">{t.loadFailed}</p>
+        <Button
+          onClick={() => {
+            setFailed(false);
+            setAttempt((n) => n + 1);
+          }}
+        >
+          {t.retry}
+        </Button>
+      </div>
+    );
   if (!thread)
     return (
       <div role="status" className="grid content-start gap-4 p-5 md:p-7">

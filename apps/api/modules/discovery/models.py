@@ -42,7 +42,10 @@ class DiscoverableUnit(models.Model):
         db_table = "discoverable_units"
         indexes = [
             models.Index(fields=["category", "area", "monthly_total"], name="du_filter_idx"),
-            models.Index(fields=["-confirmed_at"], name="du_fresh_idx"),
+            models.Index(fields=["-confirmed_at", "public_id"], name="du_recent_order"),
+            models.Index(
+                fields=["monthly_total", "-confirmed_at", "public_id"], name="du_price_order"
+            ),
             GinIndex(fields=["features"], name="du_features_idx"),
         ]
 

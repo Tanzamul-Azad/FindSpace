@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -18,6 +18,7 @@ from .serializers import (
     BlockSerializer,
     InboxSerializer,
     NumberSerializer,
+    OwnerQuestionsSerializer,
     TextSerializer,
     ThreadSerializer,
     UnreadSerializer,
@@ -56,15 +57,27 @@ class InboxView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(responses=InboxSerializer, operation_id="v1_me_messages_list")
+    @extend_schema(
+        responses=InboxSerializer,
+        operation_id="v1_me_messages_list",
+        parameters=[OpenApiParameter("after", str), OpenApiParameter("offset", int)],
+    )
     def get(self, request: Request) -> Response:
-        return Response(
-            {
-                "conversations": services.inbox(
-                    _account(request), timezone.now(), _position(request, "offset")
-                )
-            }
+        page = services.inbox(
+            _account(request),
+            timezone.now(),
+            _position(request, "offset"),
+            request.query_params.get("after"),
         )
+        return Response({"conversations": page.conversations, "nextCursor": page.next_cursor})
+
+
+class OwnerQuestionsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=OwnerQuestionsSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(services.owner_questions(_account(request)))
 
 
 class UnreadView(APIView):

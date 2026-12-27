@@ -32,8 +32,8 @@ def test_inbox_has_a_bounded_query_count(
         ]
     )
     with django_assert_max_num_queries(8):
-        assert len(messaging.inbox(listing.lister, now)) == 50
-    assert len(messaging.inbox(listing.lister, now, 200)) == 1
+        assert len(messaging.inbox(listing.lister, now).conversations) == 50
+    assert len(messaging.inbox(listing.lister, now, 200).conversations) == 1
 
 
 def test_protective_advice_is_not_a_payment_request() -> None:

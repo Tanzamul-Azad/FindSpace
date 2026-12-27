@@ -6,7 +6,7 @@ from django.db import models
 class IdempotencyRecord(models.Model):
     """The answer to one state-changing request, replayed when the same key is sent again."""
 
-    # Who sent it: a signed-in account ("u:<id>") or a browser session ("s:<key>").
+    # Who sent it: a signed-in account ("u:<id>") or a browser session digest.
     scope = models.CharField(max_length=80)
     key = models.CharField(max_length=64)
     fingerprint = models.CharField(max_length=64, default="")
@@ -31,6 +31,8 @@ class PendingJob(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     task = models.CharField(max_length=160)
     arguments = models.JSONField()
+    # Only identical alerts awaiting delivery share a key. Deletion frees it for a later event.
+    dedupe_key = models.CharField(max_length=64, null=True, blank=True, unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     due = models.DateTimeField(db_index=True)
     attempts = models.PositiveIntegerField(default=0)

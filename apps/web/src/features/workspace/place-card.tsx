@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { Conversation, ListerPlace } from '@findspace/contracts';
+import type { OwnerQuestion, ListerPlace } from '@findspace/contracts';
 import { ArrowUpRight, Check, Printer } from 'lucide-react';
 import { fill, listFormat } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
@@ -40,7 +40,7 @@ export function PlaceCard({
   /** Photo beside the words, for an owner with one or two places. */
   wide: boolean;
   /** A renter's message about this place that nobody has read yet. */
-  question: Conversation | undefined;
+  question: OwnerQuestion | undefined;
   data: WorkspaceProps;
   actions: ReactNode;
 }) {

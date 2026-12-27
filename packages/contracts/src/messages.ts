@@ -64,7 +64,19 @@ export const Conversation = z.object({
 });
 export type Conversation = z.infer<typeof Conversation>;
 
-export const Inbox = z.object({ conversations: z.array(Conversation) });
+export const Inbox = z.object({
+  conversations: z.array(Conversation),
+  nextCursor: z.string().min(1).nullable(),
+});
+export const OwnerQuestion = Conversation.pick({ id: true, with: true, last: true }).extend({
+  listing: z.string(),
+});
+export type OwnerQuestion = z.infer<typeof OwnerQuestion>;
+export type OwnerQuestions = z.infer<typeof OwnerQuestions>;
+export const OwnerQuestions = z.object({
+  total: z.number().int().nonnegative(),
+  questions: z.array(OwnerQuestion),
+});
 export type Inbox = z.infer<typeof Inbox>;
 
 export const Thread = Conversation.extend({

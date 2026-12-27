@@ -37,6 +37,7 @@ class ListingCardSerializer(serializers.Serializer[dict[str, object]]):
 
 class SearchResultSerializer(serializers.Serializer[dict[str, object]]):
     results = ListingCardSerializer(many=True)
+    nextCursor = serializers.CharField(allow_null=True)  # noqa: N815
     total = serializers.IntegerField(min_value=0)
     hiddenByUnknown = serializers.IntegerField(  # noqa: N815
         min_value=0,

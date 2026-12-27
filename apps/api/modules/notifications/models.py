@@ -10,6 +10,8 @@ class Delivery(models.Model):
     """One message sent, for support and rate questions. Holds no message text and only a masked
     address, so the log never becomes a copy of people's numbers or codes."""
 
+    # Absent on legacy deliveries. Retries and redeliveries carry the same task ID.
+    job_id = models.UUIDField(null=True, unique=True, editable=False)
     channel = models.CharField(max_length=8, choices=Channel.choices)
     to_masked = models.CharField(max_length=80)
     template = models.CharField(max_length=40)

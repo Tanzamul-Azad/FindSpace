@@ -91,3 +91,15 @@ class UnreadSerializer(serializers.Serializer[dict[str, int]]):
 
 class InboxSerializer(serializers.Serializer[dict[str, Any]]):
     conversations = ConversationSerializer(many=True)
+    nextCursor = serializers.CharField(allow_null=True)  # noqa: N815
+
+
+class OwnerQuestionSerializer(_WithField):
+    id = serializers.CharField()
+    listing = serializers.CharField()
+    last = MessageSerializer()
+
+
+class OwnerQuestionsSerializer(serializers.Serializer[dict[str, Any]]):
+    total = serializers.IntegerField()
+    questions = OwnerQuestionSerializer(many=True)

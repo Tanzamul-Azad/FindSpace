@@ -6,6 +6,7 @@ from .views import (
     ListingMessageView,
     ListingNumberView,
     ListingVisitView,
+    OwnerQuestionsView,
     ReadView,
     ReplyView,
     ThreadView,
@@ -25,6 +26,7 @@ urlpatterns = [
     path("me/messages", InboxView.as_view(), name="me-messages"),
     # Before the threads: a conversation id always starts with "c-".
     path("me/messages/unread", UnreadView.as_view(), name="me-messages-unread"),
+    path("me/messages/questions", OwnerQuestionsView.as_view(), name="me-questions"),
     path(THREAD, ThreadView.as_view(), name="me-thread"),
     path(f"{THREAD}/reply", ReplyView.as_view(), name="me-thread-reply"),
     path(f"{THREAD}/read", ReadView.as_view(), name="me-thread-read"),

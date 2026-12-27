@@ -13,16 +13,20 @@ that is down is retried there with back-off instead of failing the person's requ
 import json
 import logging
 from datetime import datetime, timedelta
+from smtplib import SMTPDataError, SMTPRecipientsRefused
 from typing import Any
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-from uuid import uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from celery import current_task
 from django.conf import settings
 from django.core.mail import EmailMessage
+from django.db import transaction
 
-from common.jobs import run_later
+from common import locks
+from common.jobs import PermanentDeliveryError, run_later
 from common.problems import ApiProblem
 
 from .models import Channel, Delivery
@@ -73,7 +77,7 @@ def send_sms(to: str, text: str, template: str) -> None:
         raise ApiProblem(503, "SMS_UNAVAILABLE")
     from . import tasks
 
-    run_later(tasks.deliver_sms, to, text, template)
+    run_later(tasks.deliver_sms, to, text, template, coalesce=template == "new_matches")
 
 
 def send_email(
@@ -81,46 +85,95 @@ def send_email(
 ) -> None:
     from . import tasks
 
-    if reply_to:
-        run_later(tasks.deliver_email, to, subject, text, template, reply_to)
-    else:
-        run_later(tasks.deliver_email, to, subject, text, template)
+    args = (to, subject, text, template)
+    run_later(
+        tasks.deliver_email,
+        *args,
+        *((reply_to,) if reply_to else ()),
+        transient=template in ("sign_in_code", "owner_code"),
+        coalesce=template == "new_matches",
+    )
 
 
+def _delivery_id() -> UUID | None:
+    """Serialize redeliveries, including concurrent workers, until the receipt is durable."""
+    raw = current_task.request.id if current_task else None
+    if not raw:
+        return uuid4()
+    try:
+        key = UUID(str(raw))
+    except ValueError:
+        key = uuid5(NAMESPACE_URL, str(raw))
+    locks.until_commit(f"delivery:{key}")
+    return None if Delivery.objects.filter(job_id=key).exists() else key
+
+
+@transaction.atomic
 def deliver_sms(to: str, text: str, template: str) -> None:
     """Hand one SMS to the gateway. Called by the background job."""
+    job = _delivery_id()
+    if job is None:
+        return
     if not sms_available():
         raise ApiProblem(503, "SMS_UNAVAILABLE")
     if settings.SMS_BACKEND == "console":
         logger.info("SMS to %s: %s", to, text)
     else:
-        job = current_task.request.id if current_task else None
         request = Request(  # noqa: S310 (HTTPS checked above)
             settings.SMS_URL,
             data=json.dumps({"to": to, "text": text, "template": template}).encode(),
             headers={
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + settings.SMS_TOKEN,
-                "Idempotency-Key": job or str(uuid4()),
+                "Idempotency-Key": str(job),
             },
         )
         try:
             with build_opener(_NoRedirect).open(request, timeout=5) as result:
                 if not 200 <= result.status < 300:
                     raise OSError
+        except HTTPError as exc:
+            exc.close()
+            if exc.code in (400, 410, 413, 422):
+                raise PermanentDeliveryError("SMS rejected") from None
+            raise OSError("SMS gateway unavailable") from None
         except OSError:
             raise OSError("SMS gateway unavailable") from None
-    Delivery.objects.create(channel=Channel.SMS, to_masked=mask(to), template=template)
+    Delivery.objects.create(job_id=job, channel=Channel.SMS, to_masked=mask(to), template=template)
 
 
+@transaction.atomic
 def deliver_email(
     to: str, subject: str, text: str, template: str, reply_to: str | None = None
 ) -> None:
     """Hand one email to the mail server. Called by the background job."""
-    message = EmailMessage(subject, text, to=[to], reply_to=[reply_to] if reply_to else [])
-    if not email_available() or message.send() != 1:
-        raise OSError("Email unavailable")
-    Delivery.objects.create(channel=Channel.EMAIL, to_masked=mask(to), template=template)
+    job = _delivery_id()
+    if job is None:
+        return
+    domain = urlsplit(settings.SITE_URL).hostname or "localhost"
+    message = EmailMessage(
+        subject,
+        text,
+        to=[to],
+        reply_to=[reply_to] if reply_to else [],
+        headers={"Message-ID": f"<{job.hex}@{domain}>"},
+    )
+    try:
+        if not email_available() or message.send() != 1:
+            raise OSError("Email unavailable")
+    except SMTPRecipientsRefused as exc:
+        if exc.recipients and all(500 <= code < 600 for code, _ in exc.recipients.values()):
+            raise PermanentDeliveryError("Recipient rejected") from None
+        raise OSError("Email unavailable") from None
+    except SMTPDataError as exc:
+        if 500 <= exc.smtp_code < 600:
+            raise PermanentDeliveryError("Email rejected") from None
+        raise OSError("Email unavailable") from None
+    except OSError:
+        raise OSError("Email unavailable") from None
+    Delivery.objects.create(
+        job_id=job, channel=Channel.EMAIL, to_masked=mask(to), template=template
+    )
 
 
 def purge_log(now: datetime) -> int:
