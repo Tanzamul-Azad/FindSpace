@@ -36,7 +36,8 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
   const today = day(now);
   const b = facts(listing, 'bn', bn, today);
   const e = facts(listing, 'en', en, today);
-  const matrix = qrMatrix(`${siteUrl()}/bn/listing/${listing.id}`);
+  const address = `${siteUrl()}/bn/listing/${encodeURIComponent(listing.id)}?via=board`;
+  const matrix = qrMatrix(address);
   const list = (parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
   return (
     <article className="board" lang="bn">
@@ -63,6 +64,7 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
         </p>
       </div>
       <footer className="board-foot">
+        <a href={address} aria-label={bn.board.code} className="block">
         <svg
           viewBox={`-4 -4 ${matrix.length + 8} ${matrix.length + 8}`}
           className="board-code"
@@ -72,6 +74,7 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
         >
           <path d={qrPath(matrix)} fill="currentColor" />
         </svg>
+        </a>
         <div>
           <p className="board-scan">{bn.board.scan}</p>
           <p className="board-en" lang="en">
