@@ -14,7 +14,7 @@ from urllib.parse import parse_qsl, urlencode
 from django.conf import settings
 from django.utils import timezone
 
-from common.words import in_bangla
+from common.words import clean, in_bangla
 from modules.discovery import services as discovery
 from modules.geo import services as geo
 
@@ -23,6 +23,7 @@ from .facts import FACTS
 from .private import redact
 from .reply import Ask, Reply
 from .tools import Desk, declarations
+from .topics import page_asked
 from .wire import NoAnswerError, spend
 
 # Rounds of tools before the model has to answer.
@@ -124,6 +125,23 @@ def answer(ask: Ask, now: datetime, chosen: ModuleType) -> Reply:
             # Facts including short travel times are rendered from typed tool output only.
             if not used or re.search(r"\d", text):
                 raise NoAnswerError("use structured answer")
+            if redact(text) != text or re.search(
+                r"www\.|\b(?:guaranteed|guarantee)\b|নিশ্চয়তা দিচ্ছি", text, re.I
+            ):
+                raise NoAnswerError("unsupported external reference or guarantee")
+            if desk.reply.go and desk.reply.go != page_asked(clean(ask.text)):
+                raise NoAnswerError("navigation was not requested")
+            if desk.reply.search:
+                applied = dict(parse_qsl(desk.reply.search.params))
+                requested = dict(
+                    discovery.understand(ask.text, geo.areas(), timezone.localdate(now)).params
+                )
+                for key, value in requested.items():
+                    if key in {"area", "type", "has"}:
+                        if not set(value.split(",")).issubset(applied.get(key, "").split(",")):
+                            raise NoAnswerError("missing search preference")
+                    elif applied.get(key) != value:
+                        raise NoAnswerError("changed search preference")
             desk.reply.text = text
             return desk.reply
         results = [(call, name, desk.run(name, given)) for call, name, given in calls]

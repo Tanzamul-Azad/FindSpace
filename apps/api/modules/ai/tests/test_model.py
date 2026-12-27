@@ -191,3 +191,24 @@ def test_contact_details_are_taken_out() -> None:
     assert redact("mail rafi@example.com, budget 12000 to 15000") == (
         "mail [email], budget 12000 to 15000"
     )
+
+
+@pytest.mark.parametrize("words", ["Visit https://example.invalid", "Guaranteed vacancy"])
+def test_model_cannot_send_the_user_outside_or_guarantee_a_home(
+    api: Api, make_listing: MakeListing, model: Model, words: str
+) -> None:
+    make_listing(category="room")
+    model.answers += [model.says(SEARCH), model.says(text=words)]
+    body = post(api, "room in rampura under 7000")
+    assert body["text"] is None
+    assert body["search"]["total"] == 1
+
+
+def test_preserve_budget_when_model_changes_it(
+    api: Api, make_listing: MakeListing, model: Model
+) -> None:
+    make_listing(category="room")
+    model.answers += [model.says(SEARCH), model.says(text="Here are your rooms.")]
+    body = post(api, "room in rampura under 4000")
+    assert body["search"]["total"] == 0
+    assert "max=4000" in body["search"]["params"]
