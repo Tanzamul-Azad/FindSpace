@@ -280,6 +280,7 @@
     "signInLede": "Your conversations with owners and renters are kept in your account.",
     "signIn": "Sign in",
     "loading": "Loading your messages",
+    "loadHelp": "Check your connection and try again. Your conversations are still in your account.",
     "loadFailed": "Your messages did not load.",
     "retry": "Try again",
     "renter": "asked about it",
