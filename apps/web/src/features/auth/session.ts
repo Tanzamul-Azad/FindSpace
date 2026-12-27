@@ -31,6 +31,12 @@ if (channel)
   };
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
+const clearAccountData = new Set<() => void>();
+
+/** Private modules register only when imported, so sign-out doesn't download them. */
+export function onAccountExit(clear: () => void) {
+  clearAccountData.add(clear);
+}
 
 function emit(next: State) {
   if (next !== undefined) {
@@ -44,6 +50,9 @@ function emit(next: State) {
     }
     if (before && before !== next?.id) clearAssistant();
     if (before && before !== next?.id && (next || state?.id)) clearLocalDrafts();
+  }
+  if (state && state.id !== next?.id) {
+    for (const clear of clearAccountData) clear();
   }
   state = next;
   listeners.forEach((listener) => listener());

@@ -1,4 +1,5 @@
 import { Inbox, NumberShown, Thread, type Conversation } from '@findspace/contracts';
+import { onAccountExit } from '@/features/auth/session';
 import { userResource } from '@/features/saved/user-resource';
 import { api, ApiError, type Schema } from '@/lib/api';
 import type { Dictionary } from '@/i18n/dictionary';
@@ -24,6 +25,7 @@ export async function fetchInbox(): Promise<Conversation[]> {
 
 /** The signed-in person's conversations, latest first. */
 export const inbox = userResource<Conversation[]>(fetchInbox, []);
+onAccountExit(() => inbox.follow(null));
 
 export const fetchThread = (id: string, signal?: AbortSignal, before?: number) =>
   api(one(id) + (before ? '?before=' + before : ''), {

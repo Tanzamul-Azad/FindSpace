@@ -6,13 +6,13 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { Button, buttonStyles } from '@findspace/ui/button';
 import { cn } from '@findspace/ui/cn';
-import { InboxSkeleton } from './inbox-skeleton';
 import { PersonHero } from '@/components/person-hero';
 import { useUserResource } from '@/features/saved/user-resource';
 import student from '@/images/scenes/student.webp';
 import { rememberPanel } from '@/lib/panels';
 import { smoothly } from '@/lib/smoothly';
 import { InboxList } from './inbox-list';
+import { InboxSkeleton } from './inbox-skeleton';
 import { fetchInbox, inbox } from './messages-api';
 import type { MessagesProps } from './messages-page';
 
@@ -32,10 +32,13 @@ export default function InboxView({ data, userId }: { data: MessagesProps; userI
     let running = false;
     const look = async () => {
       if (running || document.visibilityState !== 'visible' || !navigator.onLine) return;
+      const snapshot = inbox.get();
       running = true;
       try {
         const next = await fetchInbox();
-        if (active && inbox.get().owner === userId) inbox.update(() => next);
+        // An older poll must not replace a newly sent message or a different account's list.
+        if (active && snapshot.owner === userId && inbox.get() === snapshot)
+          inbox.update(() => next);
       } catch {
         // Keep the last successful list until the next refresh.
       } finally {
@@ -98,7 +101,13 @@ export default function InboxView({ data, userId }: { data: MessagesProps; userI
       </div>
       <div className={cn('min-h-0 min-w-0', !open && 'max-lg:hidden')}>
         {open ? (
-          <Suspense fallback={<div role="status" className="p-5">{t.loading}</div>}>
+          <Suspense
+            fallback={
+              <div role="status" className="p-5">
+                {t.loading}
+              </div>
+            }
+          >
             <Thread key={open} id={open} data={data} />
           </Suspense>
         ) : (

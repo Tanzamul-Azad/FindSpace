@@ -2,6 +2,7 @@
 
 import type { AvailabilityAction, ListerPlace } from '@findspace/contracts';
 import { Button } from '@findspace/ui/button';
+import { onAccountExit } from '@/features/auth/session';
 import { userResource, useUserResource } from '@/features/saved/user-resource';
 import { inbox } from '@/features/messages/messages-api';
 import { ApiError, newIdempotencyKey } from '@/lib/api';
@@ -11,6 +12,7 @@ import { changeAvailability, fetchPlaces } from './places-api';
 import type { WorkspaceProps } from './workspace-page';
 
 const places = userResource<ListerPlace[]>(fetchPlaces, []);
+onAccountExit(() => places.follow(null));
 
 /** The owner workspace for the signed-in lister, over their own places from the API. */
 export default function OwnerContent({
@@ -24,6 +26,7 @@ export default function OwnerContent({
   async function onChange(place: ListerPlace, action: AvailabilityAction): Promise<ChangeResult> {
     try {
       const next = await changeAvailability(place, action, newIdempotencyKey());
+      if (places.get().owner !== owner) return 'saved';
       places.update((list) =>
         list.map((item) => (item.id === next.id ? { ...next, fee: item.fee } : item)),
       );
@@ -34,7 +37,9 @@ export default function OwnerContent({
         // in place, so the workspace (and its conflict notice) stays on screen; if this read fails
         // too, the notice still says to try again and the next change reads afresh.
         void fetchPlaces().then(
-          (latest) => places.update(() => latest),
+          (latest) => {
+            if (places.get().owner === owner) places.update(() => latest);
+          },
           () => undefined,
         );
         return 'conflict';
