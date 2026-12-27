@@ -15,7 +15,7 @@ html.lenis,
 html.lenis body {
   height: auto;
 }
-.landing .lenis.lenis-smooth {
+html.lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
 .landing {
@@ -2407,11 +2407,6 @@ html.how-story .landing .how-txt {
     gap: 10px;
     margin-bottom: 22px;
   }
-  .landing .plans-all {
-    gap: 12px;
-    margin-top: 0;
-    padding-top: 22px;
-  }
   .landing .faqg {
     gap: 14px;
   }
@@ -2441,9 +2436,6 @@ html.how-story .landing .how-txt {
   }
   .landing .own li {
     width: auto;
-  }
-  .landing .plans-all ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .landing .foot-cols {
     grid-template-columns: repeat(4, minmax(0, 1fr));
