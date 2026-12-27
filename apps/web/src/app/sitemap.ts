@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { cacheLife } from 'next/cache';
 import { connection } from 'next/server';
-import { SearchResult, areaIds, categories } from '@findspace/contracts';
+import { SearchResult } from '@findspace/contracts';
 import { locales } from '@findspace/i18n/locales';
 import { serverGet } from '@/lib/server-api';
+import { pageLinks, publicPaths } from '@/lib/public-pages';
 import { siteUrl, isPreview } from '@/lib/site';
 
 const PAGE = 100;
@@ -30,29 +31,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   if (isPreview()) return [];
   const base = siteUrl();
-  const fixed = ['', '/search', '/safety', '/about', '/help', '/terms', '/privacy', '/list'];
-  const searches = [
-    ...areaIds.map((area) => `/search?area=${area}`),
-    ...categories.map((type) => `/search?type=${type}`),
-  ];
-  const pages = [...fixed, ...searches].flatMap((path) =>
-    locales.map((lang) => ({
-      url: `${base}/${lang}${path}`,
-      alternates: {
-        languages: Object.fromEntries(locales.map((other) => [other, `${base}/${other}${path}`])),
-      },
-    })),
-  );
+  const entries = (path: string, lastModified?: string) =>
+    locales.map((lang) => {
+      const { canonical, languages } = pageLinks(base, lang, path);
+      return { url: canonical, alternates: { languages }, ...(lastModified && { lastModified }) };
+    });
+  const pages = publicPaths.flatMap((path) => entries(path));
   const listings = (await listedIds()).flatMap(({ id, confirmedAt }) =>
-    locales.map((lang) => ({
-      url: `${base}/${lang}/listing/${id}`,
-      lastModified: confirmedAt,
-      alternates: {
-        languages: Object.fromEntries(
-          locales.map((other) => [other, `${base}/${other}/listing/${id}`]),
-        ),
-      },
-    })),
+    entries(`/listing/${encodeURIComponent(id)}`, confirmedAt),
   );
   return [...pages, ...listings];
 }
