@@ -1,4 +1,5 @@
 from datetime import timedelta
+from typing import Any
 
 import pytest
 from django.utils import timezone
@@ -86,3 +87,26 @@ def test_listing_window_is_independent_and_retries_never_count_twice(
     assert visitor.call("POST", path, {"listing": first}).status_code == 204
     assert ListingDay.objects.get(listing=first).views == 2
     assert ListingDay.objects.get(listing=second).views == 1
+
+
+def test_owner_rollup_does_not_query_per_conversation(django_assert_max_num_queries: Any) -> None:
+    from modules.messaging import services as messages
+    from modules.messaging.models import Conversation
+
+    now = timezone.now()
+    Conversation.objects.bulk_create(
+        [
+            Conversation(
+                renter=f"guest-{n}",
+                lister="host",
+                listing=f"listing-{n % 8}",
+                created_at=now,
+                last_at=now,
+            )
+            for n in range(400)
+        ]
+    )
+    with django_assert_max_num_queries(4):
+        counts = messages.performance("host", now - timedelta(days=30))
+    assert len(counts) == 8
+    assert all(item["inquiries"] == 50 for item in counts.values())
