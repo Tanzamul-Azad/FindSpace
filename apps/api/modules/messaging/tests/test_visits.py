@@ -95,7 +95,10 @@ def test_the_reader_sees_when_the_other_last_looked(renter: Api, owner: Api, pla
 
 
 def test_renter_checks_one_day_before_and_only_lister_can_confirm(
-    renter: Api, owner: Api, place: str, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+    renter: Api,  # noqa: F811
+    owner: Api,  # noqa: F811
+    place: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     when = at(2)
     thread = ask(renter, place, when).json()
@@ -116,7 +119,10 @@ def test_renter_checks_one_day_before_and_only_lister_can_confirm(
 
 
 def test_owner_proposal_can_be_rechecked_and_superseded(
-    renter: Api, owner: Api, place: str, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+    renter: Api,  # noqa: F811
+    owner: Api,  # noqa: F811
+    place: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     thread = ask(renter, place, at(1)).json()
     when = at(2)
@@ -136,7 +142,10 @@ def test_owner_proposal_can_be_rechecked_and_superseded(
 
 
 def test_unlisted_place_cannot_be_reconfirmed(
-    renter: Api, owner: Api, place: str, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+    renter: Api,  # noqa: F811
+    owner: Api,  # noqa: F811
+    place: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from modules.inventory import services as inventory
     from modules.inventory.models import Listing
