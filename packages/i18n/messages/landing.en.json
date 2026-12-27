@@ -17,15 +17,15 @@
       "widget": "Live from FindSpace",
       "live": {
         "locate": "Near me",
-        "locating": "Finding you…",
+        "locating": "Finding your location…",
         "vacantIn": "listings in {area}",
         "vacantAll": "listings across Dhaka",
-        "noneNow": "Nothing vacant right this minute",
+        "noneNow": "No vacancies right now",
         "away": "{km} km from you",
         "live": "Live",
         "lastConfirmed": "Last confirmed {ago}",
         "blocked": "Location is blocked for this site. Choose your area instead.",
-        "notFound": "We could not tell where you are. Choose your area instead.",
+        "notFound": "We couldn’t find your location. Choose your area instead.",
         "locatePrivacy": "Your location stays on this device and is never sent to us."
       },
       "scenes": {
@@ -203,7 +203,7 @@
         ]
       },
       "boost": {
-        "title": "Boost a listing when you choose",
+        "title": "Choose when to boost a listing",
         "body": "Owners will be able to choose a listing and give it extra visibility for a set period.",
         "note": "Proposed launch rates · one payment per boosted listing",
         "rates": "Proposed Boost packages",
@@ -247,7 +247,7 @@
         },
         {
           "title": "Visit",
-          "body": "Every place shows the day its owner last said it is vacant."
+          "body": "Each listing shows when the owner last confirmed it was vacant."
         }
       ],
       "count": "{n} listings",

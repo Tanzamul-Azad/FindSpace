@@ -14,8 +14,8 @@
   },
   "search": {
     "metaTitle": "Vacant seats, rooms and mess across Dhaka · FindSpace",
-    "metaDescription": "Seats, rooms and mess with move-in dates, each with who checked it, when it was last confirmed, and the full monthly cost.",
-    "demo": "Preview · Sample listings for exploring the site. No bookings or payments.",
+    "metaDescription": "Compare move-in dates and total monthly costs for seats, rooms and mess accommodation. See who checked each place and when the owner last confirmed availability.",
+    "demo": "Preview · These are sample listings. Bookings and payments are unavailable.",
     "availability": "{today} today · {week} in the next 7 days · {later} later",
     "headingMany": "{n} listings",
     "headingOne": "1 listing",
@@ -56,7 +56,7 @@
     },
     "empty": {
       "title": "No place matches all of these filters.",
-      "relax": "{n} would show without “{filter}”.",
+      "relax": "Matches without “{filter}”: {n}.",
       "relaxLink": "Remove it",
       "clear": "Clear all filters",
       "closest": "Closest to what you asked for",
@@ -89,7 +89,7 @@
       "noChannel": "Choose at least one way to reach you.",
       "frequency": "How often",
       "instant": "As soon as one is vacant",
-      "instantHint": "A message the moment a home that matches is vacant.",
+      "instantHint": "Get a message when a matching home becomes available.",
       "daily": "Once a day",
       "dailyHint": "One message a day with every new match.",
       "submit": "Turn on alert",
