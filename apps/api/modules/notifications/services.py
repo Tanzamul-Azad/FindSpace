@@ -73,7 +73,7 @@ def send_sms(to: str, text: str, template: str) -> None:
         raise ApiProblem(503, "SMS_UNAVAILABLE")
     from . import tasks
 
-    run_later(tasks.deliver_sms, to, text, template)
+    run_later(tasks.deliver_sms, to, text, template, coalesce=template == "new_matches")
 
 
 def send_email(
@@ -81,10 +81,11 @@ def send_email(
 ) -> None:
     from . import tasks
 
-    if reply_to:
-        run_later(tasks.deliver_email, to, subject, text, template, reply_to)
-    else:
-        run_later(tasks.deliver_email, to, subject, text, template)
+    args = (to, subject, text, template)
+    run_later(
+        tasks.deliver_email, *args, *((reply_to,) if reply_to else ()),
+        transient=template in ("sign_in_code", "owner_code"), coalesce=template == "new_matches"
+    )
 
 
 def deliver_sms(to: str, text: str, template: str) -> None:

@@ -1,5 +1,6 @@
 """Transactional queue. Never persist a one-time sign-in secret in this table."""
 
+import json
 import logging
 from datetime import timedelta
 from typing import Any
@@ -8,6 +9,7 @@ from celery import current_app
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from .models import PendingJob
 
@@ -21,14 +23,23 @@ def discard_messages(addresses: list[str]) -> None:
         ).delete()
 
 
-def run_later(task: Any, *args: Any) -> None:
+def run_later(task: Any, *args: Any, transient: bool = False, coalesce: bool = False) -> None:
     if settings.CELERY_TASK_ALWAYS_EAGER:
         transaction.on_commit(lambda: task.delay(*args))
-    elif args[-1] in ("sign_in_code", "owner_code"):
+    elif transient or args[-1] in ("sign_in_code", "owner_code"):
         transaction.on_commit(
             lambda: task.apply_async(
                 args=args, expires=settings.AUTH_CODE_TTL, argsrepr="(redacted)"
             )
+        )
+    elif coalesce:
+        # A unique key closes the race between two matching alerts on different workers.
+        # Once delivered, the same place closing and reopening is a new event.
+        key = salted_hmac(
+            "pending-alert", json.dumps([task.name, args]), algorithm="sha256"
+        ).hexdigest()
+        PendingJob.objects.get_or_create(
+            dedupe_key=key, defaults={"task": task.name, "arguments": list(args), "due": timezone.now()}
         )
     else:
         PendingJob.objects.create(task=task.name, arguments=list(args), due=timezone.now())
