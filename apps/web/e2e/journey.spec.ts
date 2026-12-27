@@ -42,6 +42,16 @@ test('a printed board has a current status, safe share preview and itemized esti
   await expectNoAxeViolations(page);
 });
 
+test('a Bengali card opens the current home without printed-board wording', async ({ page }) => {
+  await page.goto('/bn/listing/s-104?via=card');
+  await expect(page.getByText('শেয়ার করা বাসার সর্বশেষ তথ্য')).toBeVisible();
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    'content',
+    /\/bn\/listing\/s-104$/,
+  );
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'bn_BD');
+});
+
 test('trying a personal budget never rewrites the listed receipt', async ({ page }) => {
   await page.goto('/en/listing/s-104/cost');
   await page.getByText('Try my own budget').click();

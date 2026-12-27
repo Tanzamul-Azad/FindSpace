@@ -316,7 +316,9 @@
       "fits": "Matches your monthly budget.",
       "missing": "Add the missing bills to check your monthly budget.",
       "reset": "Clear estimates"
-    }
+    },
+    "cardTitle": "Latest update for this shared home",
+    "cardNote": "The price on the card may have changed. Check the latest confirmation before you travel."
   },
   "messages": {
     "metaTitle": "Messages · FindSpace",

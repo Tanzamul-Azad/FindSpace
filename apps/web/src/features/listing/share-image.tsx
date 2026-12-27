@@ -23,7 +23,7 @@ export async function shareImage(listing: ListingDetail, locale: Locale) {
     timeZone: 'Asia/Dhaka',
   }).format(new Date(listing.confirmedAt));
   const matrix = qrMatrix(
-    siteUrl() + '/' + locale + '/listing/' + encodeURIComponent(listing.id) + '?via=board',
+    siteUrl() + '/' + locale + '/listing/' + encodeURIComponent(listing.id) + '?via=card',
   );
   const side = matrix.length + 8;
   const size = side * Math.floor(320 / side);

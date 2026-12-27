@@ -87,7 +87,8 @@ async function ListingContent({ params, searchParams }: ListingPageProps) {
   const { id } = await params;
   const { locale, t } = await getDictionary();
   await connection();
-  const scanned = (await searchParams).via === 'board';
+  const { via } = await searchParams;
+  const scanned = via === 'board' || via === 'card';
   const listing = await findListing(id);
   if (!listing) {
     const options = await alternatives(id);
@@ -127,8 +128,10 @@ async function ListingContent({ params, searchParams }: ListingPageProps) {
     <>
       {scanned && (
         <aside className="mt-4 rounded-md border border-line bg-tint-sky px-5 py-4">
-          <p className="font-medium">{t.detail.scanTitle}</p>
-          <p className="mt-1 text-sm text-muted">{t.detail.scanNote}</p>
+          <p className="font-medium">{via === 'card' ? t.detail.cardTitle : t.detail.scanTitle}</p>
+          <p className="mt-1 text-sm text-muted">
+            {via === 'card' ? t.detail.cardNote : t.detail.scanNote}
+          </p>
         </aside>
       )}
       <ListingDetailView
