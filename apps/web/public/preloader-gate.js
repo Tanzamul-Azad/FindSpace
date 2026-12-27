@@ -3,8 +3,8 @@
   const root = document.documentElement;
   const landing = `/${root.lang}`;
   if (location.pathname !== landing && location.pathname !== `${landing}/`) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData)
-    return;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (reducedMotion.matches || navigator.connection?.saveData) return;
 
   // The page paints underneath. Never hold it for the app bundle or a slow image.
   const maxCoverMs = 1250;
@@ -42,6 +42,9 @@
   }
 
   root.classList.add('pl-on');
+  // A page restored from the back/forward cache should never resume the cover.
+  window.addEventListener('pagehide', () => reveal(true), { signal });
+  reducedMotion.addEventListener('change', () => reveal(true), { signal });
   document.addEventListener(
     'animationstart',
     (event) => {
