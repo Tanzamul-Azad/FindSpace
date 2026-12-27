@@ -268,9 +268,17 @@ def owner_questions(account: str) -> dict[str, Any]:
     }
 
 
+_BOOKED = (VisitState.AGREED, VisitState.RECHECK, VisitState.CONFIRMED)
+
+
 def thread(account: str, public_id: str, now: datetime, before: int = 0) -> dict[str, Any]:
     conversation = _own(account, public_id)
+    # An appointment can predate the newest page of messages.
+    active = conversation.messages.filter(
+        visit_of=None, visit_at__gt=now, visit_state__in=_BOOKED
+    ).last()
     return {
+        "activeVisit": _message_json(active, account) if active else None,
         **_summary(conversation, account, now),
         **_messages(conversation, account, before),
         # When the other person last looked, for "Seen" under the reader's own last message.
@@ -386,7 +394,7 @@ def _suggest(conversation: Conversation, account: str, at: datetime, now: dateti
     if not now < at <= now + _VISIT_WITHIN or timezone.localtime(at).hour not in _VISIT_HOURS:
         raise ApiProblem(400, "VISIT_TIME")
     conversation.messages.filter(
-        visit_of=None, visit_state__in=[VisitState.ASKED, VisitState.AGREED]
+        visit_of=None, visit_state__in=[VisitState.ASKED, *_BOOKED]
     ).update(visit_state=VisitState.CHANGED)
     _send(conversation, account, "", now, visit_at=at, visit_state=VisitState.ASKED)
 
@@ -418,15 +426,25 @@ def answer_visit(
     visit = conversation.messages.filter(pk=message, visit_of=None, visit_at__isnull=False).first()
     if visit is None:
         raise ApiProblem(404, "NOT_FOUND")
-    open_now = visit.visit_state == VisitState.ASKED
-    cancelling = state == VisitState.CANCELLED
-    if not open_now and not (cancelling and visit.visit_state == VisitState.AGREED):
-        raise ApiProblem(409, "ALREADY_DECIDED")
-    if open_now and cancelling != (visit.sender == account):
-        raise ApiProblem(403, "FORBIDDEN")
     if visit.visit_at is None or visit.visit_at <= now:
         raise ApiProblem(409, "VISIT_OVER")
-    if state == VisitState.AGREED and not discovery.is_shown(conversation.listing, now):
+    if state in (VisitState.RECHECK, VisitState.CONFIRMED):
+        asking = state == VisitState.RECHECK
+        if account != (conversation.renter if asking else conversation.lister):
+            raise ApiProblem(403, "FORBIDDEN")
+        required = VisitState.AGREED if asking else VisitState.RECHECK
+        if visit.visit_state != required:
+            raise ApiProblem(409, "ALREADY_DECIDED")
+        if visit.visit_at > now + timedelta(hours=24):
+            raise ApiProblem(409, "RECHECK_EARLY")
+    else:
+        open_now = visit.visit_state == VisitState.ASKED
+        cancelling = state == VisitState.CANCELLED
+        if not open_now and not (cancelling and visit.visit_state in _BOOKED):
+            raise ApiProblem(409, "ALREADY_DECIDED")
+        if open_now and cancelling != (visit.sender == account):
+            raise ApiProblem(403, "FORBIDDEN")
+    if state in _BOOKED and not discovery.is_shown(conversation.listing, now):
         raise ApiProblem(404, "NOT_FOUND")
     visit.visit_state = state
     visit.save(update_fields=["visit_state"])

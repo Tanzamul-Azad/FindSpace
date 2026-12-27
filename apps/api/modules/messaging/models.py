@@ -45,6 +45,8 @@ class Conversation(models.Model):
 class VisitState(models.TextChoices):
     ASKED = "asked"
     AGREED = "agreed"
+    RECHECK = "recheck"
+    CONFIRMED = "confirmed"
     DECLINED = "declined"
     CANCELLED = "cancelled"
     # Another time was suggested instead.
