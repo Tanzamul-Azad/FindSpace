@@ -166,6 +166,12 @@ test('the building keeps one caption readable on forward and reverse scroll with
 }) => {
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // This case exercises the full scroll story even on small CI runners. Lite mode is tested separately.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 });
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
+    Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g' } });
+  });
   await page.context().route('https://dl.polyhaven.org/**', (route) => route.abort());
   await page.goto('/en', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveClass(/how-story/, { timeout: 15000 });
