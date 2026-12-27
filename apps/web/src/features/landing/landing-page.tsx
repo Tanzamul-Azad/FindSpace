@@ -87,7 +87,7 @@ export function LandingPage({ locale, t, searchParams }: LandingProps) {
             </p>
             <div className="how-fallback">
               {/* eslint-disable-next-line @next/next/no-img-element -- shown only when 3D is off */}
-              <img id="howImg" alt={l.how.fallback} />
+              <img id="howImg" loading="lazy" decoding="async" alt={l.how.fallback} />
             </div>
             {[0, 1, 2].map((i) => (
               <div key={i} className="anchor" id={`aTag${i}`}>
