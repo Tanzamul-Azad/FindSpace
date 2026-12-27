@@ -7,6 +7,7 @@ import { fill } from '@findspace/i18n/format';
 import { Skeleton } from '@findspace/ui/skeleton';
 import { Wordmark } from '@/components/wordmark';
 import { findListing } from '@/features/listing/data';
+import { BudgetPlanner } from '@/features/listing/budget-planner';
 import { receipt } from '@/features/listing/receipt';
 import { ReceiptActions } from '@/features/listing/receipt-actions';
 import { getDictionary } from '@/i18n/dictionary';
@@ -110,6 +111,19 @@ async function Content({ params }: PageProps<'/[lang]/listing/[id]/cost'>) {
             <p key={note}>{note}</p>
           ))}
         </div>
+        <BudgetPlanner
+          key={id}
+          charges={{
+            rent: listing.rent,
+            serviceCharge: listing.serviceCharge,
+            utilitiesEstimate: listing.utilitiesEstimate,
+            advanceMonths: listing.advanceMonths,
+          }}
+          locale={locale}
+          t={t.detail.planner}
+          c={c}
+          from={t.listing.from}
+        />
       </article>
       <ReceiptActions text={text} t={r} />
     </>

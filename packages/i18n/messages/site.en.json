@@ -299,7 +299,23 @@
       "unsupported": "Offline copies need a supported browser and a secure connection.",
       "note": "Anyone on this device can see the area, home type and price for 7 days. Up to 12 copies."
     },
-    "downloadCard": "Download card (PNG)"
+    "downloadCard": "Download card (PNG)",
+    "planner": {
+      "title": "Try my own budget",
+      "note": "Fill in any missing bills to try an estimate. Your numbers stay on this page and won’t appear in the printed or copied breakdown.",
+      "budget": "Monthly budget (৳)",
+      "serviceCharge": "Service charge (৳)",
+      "utilitiesEstimate": "Utilities (৳)",
+      "advanceMonths": "Advance (months)",
+      "error": "Enter a whole amount from 0 to 99,99,99,999.",
+      "monthsError": "Enter 0 to 99 months.",
+      "less": "You have {amount} left each month.",
+      "over": "Over budget by {amount} a month.",
+      "minimum": "At least {amount} over budget each month.",
+      "fits": "Matches your monthly budget.",
+      "missing": "Add the missing bills to check your monthly budget.",
+      "reset": "Clear estimates"
+    }
   },
   "messages": {
     "metaTitle": "Messages · FindSpace",
