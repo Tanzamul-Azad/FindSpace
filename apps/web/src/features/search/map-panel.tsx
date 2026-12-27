@@ -2,7 +2,6 @@
 
 import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { Map as MapIcon, X } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
 import { preferLiteMode } from '@/lib/lite-mode';
 import { cn } from '@findspace/ui/cn';
 import type { MapBlock, MapText } from './map-types';
@@ -32,15 +31,11 @@ interface MapPanelProps {
   text: MapPanelText;
 }
 
-const noSubscription = () => () => {};
-const autoLoad = () => !preferLiteMode(navigator);
-const deferToBrowser = () => false;
-
 /** Keep the list usable without a map download. A deliberate tap always takes precedence. */
 function OptionalMap({ children, label }: { children: React.ReactNode; label: string }) {
-  const automatic = useSyncExternalStore(noSubscription, autoLoad, deferToBrowser);
-  const [requested, setRequested] = useState(false);
-  if (automatic || requested) return children;
+  // Both callers mount this only after a media or visibility check in the browser.
+  const [requested, setRequested] = useState(() => !preferLiteMode(navigator));
+  if (requested) return children;
   return (
     <div className={cn(placeholder, 'grid place-items-center')}>
       <button
