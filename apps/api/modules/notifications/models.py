@@ -23,3 +23,27 @@ class Delivery(models.Model):
 
     def __str__(self) -> str:
         return f"{self.template} by {self.channel} to {self.to_masked}"
+
+
+class Kind(models.TextChoices):
+    MESSAGE = "message"
+    VISIT = "visit"
+    MATCH = "match"
+    REVIEW = "review"
+    AVAILABILITY = "availability"
+
+
+class Notice(models.Model):
+    """Only a pointer to the source. Never copy personal details or message bodies."""
+
+    account = models.SlugField(db_index=False)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    ref = models.SlugField(db_index=False)
+    at = models.DateTimeField(db_index=True)
+    read = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["account", "-id"])]
+        constraints = [
+            models.UniqueConstraint(fields=["account", "kind", "ref"], name="one_current_notice")
+        ]
