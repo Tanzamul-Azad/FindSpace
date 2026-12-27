@@ -38,6 +38,29 @@ test('a printed board has a current status, safe share preview and itemized esti
   await expectNoAxeViolations(page);
 });
 
+test('trying a personal budget never rewrites the listed receipt', async ({ page }) => {
+  await page.goto('/en/listing/s-104/cost');
+  await page.getByText('Try my own budget').click();
+  const plan = page.locator('article details');
+  const budget = plan.getByLabel('Monthly budget (৳)');
+  await budget.fill('৭,০০০');
+  await expect(plan).toContainText('Add the missing bills');
+  const bill = plan.getByLabel('Utilities (৳)');
+  await bill.fill('800');
+  await expect(plan).toContainText('৳19,300');
+  await expect(plan).toContainText('Over budget by ৳300 a month.');
+  await expect(page.locator('article section').first()).toContainText('from ৳6,500');
+  await page.emulateMedia({ media: 'print' });
+  await expect(plan).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await bill.fill('-1');
+  await expect(bill).toHaveAttribute('aria-invalid', 'true');
+  await expectNoAxeViolations(page);
+  await plan.getByRole('button', { name: 'Clear estimates' }).click();
+  await expect(budget).toHaveValue('');
+  await expect(bill).toHaveValue('');
+});
+
 test('offline reload shows just opted-in copies and always returns to live information', async ({
   page,
   context,
