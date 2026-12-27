@@ -212,10 +212,7 @@
       "title": "Ask {name}",
       "label": "Your message to {name}",
       "quick": "Quick questions",
-      "questions": [
-        "Is it still vacant?",
-        "What does the advance cover?"
-      ],
+      "questions": ["Is it still vacant?", "What does the advance cover?"],
       "send": "Send message",
       "sending": "Sending",
       "signIn": "Sign in to send",
@@ -293,6 +290,14 @@
       "updated": "Listing confirmed {date}",
       "note": "This is an estimate, not proof of payment. Check the bills, deposit terms and any other charges in person before paying.",
       "example": "Sample listing"
+    },
+    "offline": {
+      "save": "Keep offline",
+      "remove": "Remove offline copy",
+      "all": "View copies",
+      "failed": "Could not access storage on this device.",
+      "unsupported": "Offline copies need a supported browser and a secure connection.",
+      "note": "Anyone on this device can see the area, home type and price for 7 days. Up to 12 copies."
     }
   },
   "messages": {
@@ -411,11 +416,7 @@
     "seen": "Seen",
     "quick": {
       "label": "Quick replies",
-      "renter": [
-        "Is it still vacant?",
-        "What does the advance cover?",
-        "Thank you."
-      ],
+      "renter": ["Is it still vacant?", "What does the advance cover?", "Thank you."],
       "lister": [
         "Yes, it is still vacant.",
         "Sorry, it has been rented.",

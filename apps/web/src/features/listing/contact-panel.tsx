@@ -10,6 +10,7 @@ import { AskButton } from '@/features/assistant/ask-button';
 import type { Dictionary } from '@/i18n/dictionary';
 import { isSample } from '../search/data';
 import { AskOwner } from './ask-owner';
+import { OfflineCopy } from './offline-copy';
 import { CostBar } from './cost-bar';
 
 interface ContactProps {
@@ -118,6 +119,14 @@ export function ContactPanel({ listing, locale, t }: ContactProps) {
         >
           {d.receipt.open}
         </Link>
+        <OfflineCopy
+          key={listing.id}
+          id={listing.id}
+          title={place}
+          price={totalText(listing, locale, t) + ' ' + t.listing.perMonthOnly}
+          locale={locale}
+          t={d.offline}
+        />
       </div>
 
       <div className="border-line max-md:border-t md:max-lg:border-l lg:border-t">
