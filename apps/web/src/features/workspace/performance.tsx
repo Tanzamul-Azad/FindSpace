@@ -62,14 +62,24 @@ export function Performance({
         return (
           <article key={row.id} className="border-t border-line py-5">
             <h2 className="text-xl font-medium">{row.name}</h2>
-            {m && (m.views || m.inquiries || m.visits || m.reveals) ? (
-              <dl className="mt-5 grid grid-cols-2 gap-5 tabular-nums md:grid-cols-3">
+            {m && (m.views || m.inquiries || m.visits || m.reveals || m.attended) ? (
+              <dl className="mt-5 grid grid-cols-2 gap-5 tabular-nums md:grid-cols-4">
                 {[
                   [t.views, n(m.views)],
                   [t.inquiries, n(m.inquiries)],
                   [t.reveals, n(m.reveals)],
                   [t.visits, n(m.visits)],
-                  [t.answered, n(m.answered) + ' / ' + n(m.inquiries)],
+                  [t.attended, n(m.attended)],
+                  [
+                    t.answered,
+                    m.inquiries === 0
+                      ? t.noRate
+                      : fill(t.rate, {
+                          percent: n(Math.round((100 * m.answered) / m.inquiries)),
+                          answered: n(m.answered),
+                          total: n(m.inquiries),
+                        }),
+                  ],
                   [t.minutes, m.minutes === null ? t.none : fill(t.minute, { n: n(m.minutes) })],
                 ].map(([k, v]) => (
                   <div key={k}>

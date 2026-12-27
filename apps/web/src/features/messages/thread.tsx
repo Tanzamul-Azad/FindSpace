@@ -230,6 +230,7 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
   const actions: VisitActions | undefined = open
     ? {
         busy,
+        renter: thread.role === 'renter',
         answer: (message, state) => act(answerVisit(id, message, state)),
         another: () => setPicking(true),
       }

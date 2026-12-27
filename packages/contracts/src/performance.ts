@@ -9,6 +9,7 @@ export const OwnerPerformance = z.array(
     answered: count,
     minutes: count.nullable(),
     visits: count,
+    attended: count,
     reveals: count,
   }),
 );

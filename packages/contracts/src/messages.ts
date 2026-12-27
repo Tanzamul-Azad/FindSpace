@@ -19,7 +19,16 @@ export const messageMax = 1000;
 /** A time to see the place, or the answer to one. "changed" gave way to another time. */
 export const Visit = z.object({
   at,
-  state: z.enum(['asked', 'agreed', 'recheck', 'confirmed', 'declined', 'cancelled', 'changed']),
+  state: z.enum([
+    'asked',
+    'agreed',
+    'recheck',
+    'confirmed',
+    'attended',
+    'declined',
+    'cancelled',
+    'changed',
+  ]),
   answer: z.boolean(),
 });
 export type Visit = z.infer<typeof Visit>;
