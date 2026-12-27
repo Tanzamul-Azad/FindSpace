@@ -347,16 +347,19 @@ def summary(query: Query, now: datetime) -> Summary:
     )
     oldest = totals.pop("oldest")
     loose_filters = _without_each(query)
-    counts = (
+    # Django resolves references against earlier aggregate aliases. Keep them
+    # distinct from real columns such as "area" regardless of filter order.
+    aggregates = (
         fresh(now).aggregate(
             **{
-                key: Count("pk", filter=_conditions(loose, loose.include_unknown))
+                f"without_{key}": Count("pk", filter=_conditions(loose, loose.include_unknown))
                 for key, loose in loose_filters.items()
             }
         )
         if loose_filters
         else {}
     )
+    counts = {key: aggregates[f"without_{key}"] for key in loose_filters}
     return Summary(blocks, oldest, totals, counts)
 
 
