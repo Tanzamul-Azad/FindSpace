@@ -42,6 +42,7 @@ import { PlaceStrip } from './place-strip';
 import { placeName } from './place-name';
 import { refreshUnread } from './unread';
 import type { VisitActions } from './visit-card';
+import { mergeHistory } from './visit-history';
 import { visitCalendar } from './calendar';
 import { visitTime } from './visit-words';
 import { writeOnWhatsApp } from './whatsapp';
@@ -97,7 +98,7 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
           : {
               ...next,
               hasEarlier: previous.hasEarlier ?? false,
-              messages: [...previous.messages.slice(0, cut), ...next.messages],
+              messages: mergeHistory(previous.messages.slice(0, cut), next.messages),
             };
       });
       setNow(Date.now());
@@ -361,7 +362,7 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
 
         {active && agreed && Date.parse(agreed.at) > now && open && place.shown && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-tint-mint px-4 py-2 text-sm text-ink md:px-6">
-            <p className="flex min-w-0 flex-1 items-center gap-2">
+            <p className="flex min-w-0 flex-[1_1_10rem] items-center gap-2">
               <CalendarCheck aria-hidden="true" className="size-5 shrink-0 text-fresh-ink" />
               <span>
                 <span className="block">
