@@ -87,7 +87,9 @@ async function ListingContent({ params, searchParams }: ListingPageProps) {
   const { locale, t } = await getDictionary();
   await connection();
   const scanned = (await searchParams).via === 'board';
-  const listing = scanned ? await findListing(id) : await findListingShell(id);
+  // Reuse the same live fetch as the streamed status. A recently rented
+  // listing should reach its alternatives even during the metadata cache window.
+  const listing = await findListing(id);
   if (!listing) {
     const options = await alternatives(id);
     if (!options.rented) notFound();
