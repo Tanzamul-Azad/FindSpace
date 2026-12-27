@@ -1170,7 +1170,10 @@
       "retry": "Try again",
       "attended": "Reported visitors",
       "rate": "{percent}% ({answered}/{total})",
-      "noRate": "No inquiries"
+      "noRate": "No inquiries",
+      "tab": "Insights",
+      "noPlaces": "Add a place to start tracking activity.",
+      "about": "How are these numbers counted?"
     }
   },
   "terms": {

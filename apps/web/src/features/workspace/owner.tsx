@@ -167,7 +167,7 @@ export function Owner(
           label: t.listings,
           count: items.filter(({ state }) => state === 'hidden' || state === 'sentBack').length,
         },
-        { id: 'performance', icon: ChartColumn, label: t.performance.title },
+        { id: 'performance', icon: ChartColumn, label: t.performance.tab },
         { id: 'verification', icon: ShieldCheck, label: t.verification },
       ]}
       links={[
@@ -179,11 +179,14 @@ export function Owner(
         },
       ]}
       action={
+        tab !== 'performance' &&
         items.length > 0 && (
           <StartButton locale={locale} start={t.add} resume={props.resume} className={secondary} />
         )
       }
-      title={tab === 'listings' ? status.title : undefined}
+      title={
+        tab === 'listings' ? status.title : tab === 'performance' ? t.performance.title : undefined
+      }
       lede={
         tab === 'listings' ? status.next : tab === 'performance' ? t.performance.lead : t.checksLede
       }
