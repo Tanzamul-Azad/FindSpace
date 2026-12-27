@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useSyncExternalStore } from 'react';
 import type { Locale } from '@findspace/i18n/locales';
 
 interface LanguageLinkProps {
@@ -35,6 +35,19 @@ function SamePage(props: LanguageLinkProps) {
   );
 }
 
+// Fragments are browser-only. Keep the server and first hydration render identical.
+function watchFragment(update: () => void) {
+  window.addEventListener('hashchange', update);
+  window.addEventListener('popstate', update);
+  return () => {
+    window.removeEventListener('hashchange', update);
+    window.removeEventListener('popstate', update);
+  };
+}
+
+const fragment = () => window.location.hash;
+const noFragment = () => '';
+
 function SameSearch({ path, ...props }: LanguageLinkProps & { path: string }) {
   const params = new URLSearchParams(useSearchParams().toString());
   const next = params.get('next');
@@ -42,8 +55,9 @@ function SameSearch({ path, ...props }: LanguageLinkProps & { path: string }) {
     // Sign-in only accepts a return address in its own language.
     params.set('next', `/${otherThan(props.locale)}${next.slice(props.locale.length + 1)}`);
   }
+  const hash = useSyncExternalStore(watchFragment, fragment, noFragment);
   const query = params.toString();
-  return <To {...props} address={query ? `${path}?${query}` : path} />;
+  return <To {...props} address={(query ? `${path}?${query}` : path) + hash} />;
 }
 
 /** `address` is everything after the language. */

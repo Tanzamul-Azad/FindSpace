@@ -154,3 +154,17 @@ test('an unavailable listing photo keeps its gallery frame and an accessible nex
   await page.getByRole('button', { name: 'পরের ছবি' }).click();
   await expect(gallery.getByRole('listitem').nth(1)).toBeInViewport({ ratio: 0.9 });
 });
+
+test('changing language keeps the report section and listing reference', async ({ page }) => {
+  await page.goto('/en/help?listing=s-101#report');
+  const header = page.getByRole('banner');
+  const switcher = header.locator('a[hreflang="bn"]');
+  await expect(switcher).toHaveAttribute('href', '/bn/help?listing=s-101#report');
+  await switcher.click();
+  await expect(page).toHaveURL('/bn/help?listing=s-101#report');
+  await expect(page.locator('#report')).toBeVisible();
+  await expect(header.locator('a[hreflang="en"]')).toHaveAttribute(
+    'href',
+    '/en/help?listing=s-101#report',
+  );
+});
