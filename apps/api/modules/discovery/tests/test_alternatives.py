@@ -1,4 +1,5 @@
 from datetime import timedelta
+from typing import Any
 
 import pytest
 from django.test import Client
@@ -53,3 +54,16 @@ def test_distance_cutoff_budget_boundary_and_result_cap(
             "local",
             "nearby",
         ]
+
+
+def test_active_suggestions_have_a_fixed_query_budget(
+    make_listing: MakeListing, django_assert_max_num_queries: Any
+) -> None:
+    from modules.discovery.alternatives import alternatives
+
+    make_listing(public_id="source")
+    for i in range(15):
+        make_listing(rent=4500 + i)
+    with django_assert_max_num_queries(3):
+        result = alternatives("source", timezone.now())
+    assert len(result["results"]) == 3
