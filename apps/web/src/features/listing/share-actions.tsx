@@ -1,13 +1,17 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import Image from 'next/image';
+import { Copy, Check, Download } from 'lucide-react';
 import { Button } from '@findspace/ui/button';
 import type { ShareProps } from './share-listing';
 
 export default function ShareActions({ t, title, url }: ShareProps & { url: string }) {
   const field = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
+  const [showPreview, setShowPreview] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const cardSrc = new URL(url).pathname.replace(/^\/(bn|en)\/listing\//, '/share/$1/');
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -19,6 +23,18 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
   };
   return (
     <>
+      {showPreview && (
+        <Image
+          src={cardSrc}
+          className="mt-3 w-full rounded-md border border-line"
+          width={1200}
+          height={630}
+          alt={title}
+          unoptimized
+          onLoad={() => setLoaded(true)}
+          onError={() => setShowPreview(false)}
+        />
+      )}
       <label className="my-4 block">
         {title}
         <input
@@ -46,7 +62,7 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
           className="mt-3"
           onClick={async () => {
             try {
-              await navigator.share({ title, url });
+              await navigator.share({ title, text: title, url });
             } catch (e) {
               if (!(e instanceof DOMException && e.name === 'AbortError')) setStatus(t.manual);
             }
@@ -54,6 +70,16 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
         >
           {t.openShare}
         </Button>
+      )}
+      {showPreview && loaded && (
+        <a
+          className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-sm font-medium text-navy underline underline-offset-4"
+          href={cardSrc}
+          download="FindSpace-listing.png"
+        >
+          <Download size={17} aria-hidden="true" />
+          {t.downloadCard}
+        </a>
       )}
       <p role="status" className={status === t.manual ? 'mt-2 text-sm text-navy' : 'sr-only'}>
         {status}

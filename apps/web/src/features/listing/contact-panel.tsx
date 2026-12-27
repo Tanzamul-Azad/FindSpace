@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { formatTotal } from './format-total';
 import { MessageCircle } from 'lucide-react';
@@ -9,6 +10,7 @@ import { AskButton } from '@/features/assistant/ask-button';
 import type { Dictionary } from '@/i18n/dictionary';
 import { isSample } from '../search/data';
 import { AskOwner } from './ask-owner';
+import { OfflineCopy } from './offline-copy';
 import { CostBar } from './cost-bar';
 
 interface ContactProps {
@@ -110,6 +112,21 @@ export function ContactPanel({ listing, locale, t }: ContactProps) {
           </div>
         </dl>
         {cost.monthlyIsPartial && <p className="mt-3 text-[13px] text-muted">{d.cost.partial}</p>}
+        <Link
+          prefetch={false}
+          className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-navy underline underline-offset-4"
+          href={'/' + locale + '/listing/' + encodeURIComponent(listing.id) + '/cost'}
+        >
+          {d.receipt.open}
+        </Link>
+        <OfflineCopy
+          key={listing.id}
+          id={listing.id}
+          title={place}
+          price={totalText(listing, locale, t) + ' ' + t.listing.perMonthOnly}
+          locale={locale}
+          t={d.offline}
+        />
       </div>
 
       <div className="border-line max-md:border-t md:max-lg:border-l lg:border-t">

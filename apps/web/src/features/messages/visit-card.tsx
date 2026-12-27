@@ -6,10 +6,12 @@ import { cn } from '@findspace/ui/cn';
 import type { Dictionary } from '@/i18n/dictionary';
 import { visitLine, visitTime } from './visit-words';
 
-export type VisitAnswer = 'agreed' | 'declined' | 'cancelled';
+export type VisitAnswer =
+  'agreed' | 'declined' | 'cancelled' | 'recheck' | 'confirmed' | 'attended';
 
 export interface VisitActions {
   busy: boolean;
+  renter: boolean;
   answer: (message: number, state: VisitAnswer) => void;
   another: () => void;
 }
@@ -36,7 +38,9 @@ export function VisitCard({
   if (visit.answer) {
     return (
       <p className="flex max-w-[min(34rem,85%)] items-start gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-[15px] text-ink">
-        {visit.state === 'agreed' ? (
+        {visit.state === 'recheck' ? (
+          <CalendarClock aria-hidden="true" className="mt-0.5 size-4.5 shrink-0" />
+        ) : ['agreed', 'confirmed', 'attended'].includes(visit.state) ? (
           <CalendarCheck aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-fresh-ink" />
         ) : (
           <CalendarX aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-muted" />
@@ -47,7 +51,9 @@ export function VisitCard({
   }
   const coming = at.getTime() > now;
   const waiting = visit.state === 'asked' && coming;
-  const live = waiting || (visit.state === 'agreed' && coming);
+  const agreed = ['agreed', 'recheck', 'confirmed'].includes(visit.state);
+  const live = waiting || (agreed && coming);
+  const reportable = !coming && agreed && now - at.getTime() <= 7 * 86400000;
   return (
     <div
       className={cn(
@@ -66,12 +72,22 @@ export function VisitCard({
       </div>
       <div className="px-4 py-3">
         <p className="text-sm">
-          {visit.state === 'asked' && !coming
+          {!coming && !['cancelled', 'declined', 'changed', 'attended'].includes(visit.state)
             ? t.over
             : waiting && !mine
               ? t.yourTurn
               : t.state[visit.state]}
         </p>
+        {reportable && actions?.renter && (
+          <Button
+            variant="secondary"
+            className="mt-3"
+            loading={actions.busy}
+            onClick={() => actions.answer(id, 'attended')}
+          >
+            {t.attended}
+          </Button>
+        )}
         {live && actions && (
           <div className="mt-2.5 flex flex-wrap gap-2">
             {waiting && !mine && (

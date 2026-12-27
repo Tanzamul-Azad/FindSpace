@@ -34,6 +34,7 @@ export function AccountCard({
   ].filter((way) => !!way);
   const pages = [
     { href: `/${locale}/me/saved`, label: links.saved },
+    { href: '/' + locale + '/me/notifications', label: links.notifications },
     { href: `/${locale}/messages`, label: links.messages },
     { href: `/${locale}/host`, label: links.host },
   ];

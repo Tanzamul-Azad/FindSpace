@@ -185,9 +185,23 @@ def public_ids() -> list[str]:
     return list(Listing.objects.values_list("public_id", flat=True))
 
 
-def glimpses(public_ids: list[str]) -> dict[str, dict[str, Any]]:
+def glimpses(public_ids: list[str], *, complete_only: bool = False) -> dict[str, dict[str, Any]]:
     """What staff need to recognise places by in a list (contracts PlaceGlimpse), by id."""
-    rows = Listing.objects.filter(public_id__in=public_ids).prefetch_related("photos")
+    rows = Listing.objects.filter(public_id__in=public_ids)
+    if complete_only:
+        # Preserve the public_facts draft guard without assembling an entire detail page.
+        rows = (
+            rows.filter(
+                rent__isnull=False,
+                available_from__isnull=False,
+                floor__isnull=False,
+                floors__isnull=False,
+            )
+            .exclude(category="")
+            .exclude(block="")
+            .exclude(gender="")
+        )
+    rows = rows.only("public_id", "category", "block").prefetch_related("photos")
     return {
         listing.public_id: {
             "category": listing.category or None,
@@ -335,3 +349,33 @@ def load_sample(
         listing.public_id, [(check["kind"], moment(check["at"])) for check in item["checks"]]
     )
     listing_changed(listing.public_id)
+
+
+@dataclass(frozen=True)
+class RentalHint:
+    category: str
+    block: str
+    gender: str
+    monthly: int
+
+
+def rented_hint(public_id: str) -> RentalHint | None:
+    """Use only previously published rentals with valid consent."""
+    place = (
+        Listing.objects.filter(
+            public_id=public_id,
+            review=Review.APPROVED,
+            availability=Availability.RENTED,
+            confirmed_at__isnull=False,
+        )
+        .exclude(lister="")
+        .first()
+    )
+    if not place or not place.rent or not evidence_complete(place):
+        return None
+    return RentalHint(
+        place.category,
+        place.block,
+        place.gender,
+        place.rent + (place.service_charge or 0) + (place.utilities_estimate or 0),
+    )

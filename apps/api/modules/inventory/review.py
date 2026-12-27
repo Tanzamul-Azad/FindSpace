@@ -11,6 +11,7 @@ from common.problems import ApiProblem
 from modules.audit import services as audit
 from modules.authority import services as authority
 from modules.commerce import services as commerce
+from modules.notifications import services as notifications
 from modules.verification import services as verification
 
 from . import lister, photos
@@ -104,6 +105,7 @@ def decide_review(public_id: str, expected: int, verdict: Verdict) -> None:
     listing.version += 1
     listing.save(update_fields=["review", "version", "updated_at"])
     listing_changed(public_id)
+    notifications.notify(listing.lister, "review", public_id, verdict.at)
 
 
 @transaction.atomic
@@ -135,6 +137,7 @@ def take_down(public_id: str, verdict: Verdict) -> bool:
     listing.version += 1
     listing.save(update_fields=["review", "version", "updated_at"])
     listing_changed(public_id)
+    notifications.notify(listing.lister, "review", public_id, verdict.at)
     return True
 
 

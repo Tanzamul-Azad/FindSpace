@@ -86,17 +86,19 @@ def send_due(now: datetime) -> int:
         # A missed day never sends two at once: only the latest stage counts.
         stage = _stage(now - place.confirmed_at)
         with transaction.atomic():
-            reservation, new = Reminder.objects.get_or_create(
+            reservation, new = Reminder.objects.select_for_update().get_or_create(
                 listing=place.public_id,
                 confirmed_at=place.confirmed_at,
                 stage=stage,
-                defaults={"sent_at": now},
             )
             if new:
-                if _remind(place, contacts.get(place.lister), blocks.get(place.block)):
-                    sent += 1
-                else:
-                    reservation.delete()
+                notifications.notify(place.lister, "availability", place.public_id, now)
+            if reservation.sent_at is None and _remind(
+                place, contacts.get(place.lister), blocks.get(place.block)
+            ):
+                reservation.sent_at = now
+                reservation.save(update_fields=["sent_at"])
+                sent += 1
     return sent
 
 

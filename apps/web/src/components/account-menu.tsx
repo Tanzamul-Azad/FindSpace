@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {
+  Bell,
   Building2,
   ListChecks,
   LogOut,
@@ -49,6 +50,12 @@ export default function AccountMenu({ locale, user, t }: AccountMenuProps) {
         <Link href={`/${locale}/me`}>
           <UserRound aria-hidden="true" className="text-navy" strokeWidth={1.75} />
           {t.settings}
+        </Link>
+      </MenuLink>
+      <MenuLink>
+        <Link href={'/' + locale + '/me/notifications'}>
+          <Bell aria-hidden="true" className="text-navy" strokeWidth={1.75} />
+          {t.notifications}
         </Link>
       </MenuLink>
       <MenuLink>

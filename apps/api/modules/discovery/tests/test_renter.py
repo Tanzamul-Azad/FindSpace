@@ -120,6 +120,11 @@ def test_alert_outage_retries_once(api: Api, make_listing: MakeListing, settings
     make_listing(utilities_estimate=None)
     settings.SMS_BACKEND = "disabled"
     assert renter.send_due(timezone.now()) == 0
+    path = "/v1/me/notifications?kind=match"
+    new = api.get(path).json()["items"]
+    assert len(new) == 1
+    assert renter.send_due(timezone.now()) == 0
+    assert api.get(path).json()["items"] == new
     settings.SMS_BACKEND = "console"
     assert renter.send_due(timezone.now()) == 1
     assert renter.send_due(timezone.now()) == 0

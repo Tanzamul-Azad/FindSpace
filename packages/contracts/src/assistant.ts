@@ -46,6 +46,8 @@ export const assistantTopics = [
   'gone',
   'opening',
   'unclear',
+  'choose_landmark',
+  'choose_home',
 ] as const;
 
 export const sitePages = [

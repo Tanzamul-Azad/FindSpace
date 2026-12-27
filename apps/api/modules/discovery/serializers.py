@@ -140,5 +140,10 @@ class ListingDetailSerializer(ListingCardSerializer):
     commutes = TravelSerializer(many=True)
 
 
+class AlternativesSerializer(serializers.Serializer[dict[str, object]]):
+    rented = serializers.BooleanField()
+    results = ListingCardSerializer(many=True)
+
+
 class ListingDetailListSerializer(serializers.Serializer[dict[str, object]]):
     listings = ListingDetailSerializer(many=True)

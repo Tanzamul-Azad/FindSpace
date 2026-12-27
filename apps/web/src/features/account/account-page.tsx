@@ -27,6 +27,7 @@ export async function AccountPage() {
             links: {
               saved: t.saved.title,
               messages: nav.account.messages,
+              notifications: nav.account.notifications,
               host: nav.account.host,
               finish: nav.account.finish,
               signOut: nav.account.signOut,

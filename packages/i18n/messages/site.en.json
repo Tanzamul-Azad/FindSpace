@@ -50,7 +50,8 @@
       "newMessages": "{n} new",
       "host": "Owner dashboard",
       "desk": "Admin",
-      "settings": "Your account"
+      "settings": "Your account",
+      "notifications": "Notifications"
     },
     "signup": "Sign up"
   },
@@ -268,7 +269,56 @@
       "balcony": "Balcony",
       "cook": "Cook (bua)",
       "fridge": "Fridge"
-    }
+    },
+    "rented": {
+      "title": "This place has been rented",
+      "lead": "These nearby homes are the same type and within 25% above the listed monthly cost or less. Check any missing bills before you visit.",
+      "empty": "No close match is listed nearby right now. Try a different area or budget."
+    },
+    "scanTitle": "Latest update for this board",
+    "scanNote": "Check the confirmation time before you travel. The printed price may have changed.",
+    "receipt": {
+      "title": "Move-in cost breakdown",
+      "open": "See or print the cost breakdown",
+      "first": "First month",
+      "deposit": "Advance on rent",
+      "formula": "Advance · {n} × {rent}",
+      "return": "Back to listing",
+      "print": "Print breakdown",
+      "copy": "Copy breakdown",
+      "copied": "Breakdown copied",
+      "updated": "Listing confirmed {date}",
+      "note": "This is an estimate, not proof of payment. Check the bills, deposit terms and any other charges in person before paying.",
+      "example": "Sample listing"
+    },
+    "offline": {
+      "save": "Keep offline",
+      "remove": "Remove offline copy",
+      "all": "View copies",
+      "failed": "Could not access storage on this device.",
+      "unsupported": "Offline copies need a supported browser and a secure connection.",
+      "note": "Anyone on this device can see the area, home type and price for 7 days. Up to 12 copies.",
+      "update": "Update offline copy"
+    },
+    "downloadCard": "Download card (PNG)",
+    "planner": {
+      "title": "Try my own budget",
+      "note": "Fill in any missing bills to try an estimate. Your numbers stay on this page and won’t appear in the printed or copied breakdown.",
+      "budget": "Monthly budget (৳)",
+      "serviceCharge": "Service charge (৳)",
+      "utilitiesEstimate": "Utilities (৳)",
+      "advanceMonths": "Advance (months)",
+      "error": "Enter a whole amount from 0 to 99,99,99,999.",
+      "monthsError": "Enter 0 to 99 months.",
+      "less": "You have {amount} left each month.",
+      "over": "Over budget by {amount} a month.",
+      "minimum": "At least {amount} over budget each month.",
+      "fits": "Matches your monthly budget.",
+      "missing": "Add the missing bills to check your monthly budget.",
+      "reset": "Clear estimates"
+    },
+    "cardTitle": "Latest update for this shared home",
+    "cardNote": "The price on the card may have changed. Check the latest confirmation before you travel."
   },
   "messages": {
     "metaTitle": "Messages · FindSpace",
@@ -327,7 +377,8 @@
       "failed": "That did not work. Check your connection and try again.",
       "VISIT_TIME": "Pick a time in the next 30 days, between 8 am and 8 pm.",
       "VISIT_OVER": "That time has already passed. Suggest another one.",
-      "ALREADY_DECIDED": "This visit was already answered."
+      "ALREADY_DECIDED": "This visit was already answered.",
+      "RECHECK_EARLY": "Check again in the 24 hours before your visit."
     },
     "finish": "Finish sign-up",
     "more": "More about this conversation",
@@ -349,7 +400,10 @@
         "agreed": "You both agreed to this time.",
         "declined": "This time was not possible.",
         "cancelled": "This visit was cancelled.",
-        "changed": "Another time was suggested."
+        "changed": "Another time was suggested.",
+        "recheck": "Waiting for the owner to confirm vacancy.",
+        "confirmed": "The owner reconfirmed vacancy for this visit.",
+        "attended": "Visit reported by the renter."
       },
       "agree": "Agree",
       "another": "Another time",
@@ -360,14 +414,27 @@
         "asked": "You suggested a visit: {when}",
         "agreed": "You agreed to {when}.",
         "declined": "You said {when} is not possible.",
-        "cancelled": "You cancelled the visit on {when}."
+        "cancelled": "You cancelled the visit on {when}.",
+        "recheck": "Is the place still vacant for my visit on {when}?",
+        "confirmed": "I confirmed the place is still vacant for {when}.",
+        "attended": "I visited this place on {when}."
       },
       "theirs": {
         "asked": "Suggested a visit: {when}",
         "agreed": "Agreed to {when}.",
         "declined": "Said {when} is not possible.",
-        "cancelled": "Cancelled the visit on {when}."
-      }
+        "cancelled": "Cancelled the visit on {when}.",
+        "recheck": "Is the place still vacant for the visit on {when}?",
+        "confirmed": "The owner confirmed the place is still vacant for {when}.",
+        "attended": "The renter reported a visit on {when}."
+      },
+      "askAgain": "Check before leaving",
+      "stillVacant": "Still vacant",
+      "soon": "You can check again in the 24 hours before your visit.",
+      "attended": "I visited this place",
+      "calendar": "Add to calendar",
+      "calendarTitle": "FindSpace visit · {place}",
+      "calendarNote": "30-minute appointment. Includes a reminder one hour before when possible. Update your calendar if plans change."
     },
     "seen": "Seen",
     "quick": {
@@ -1108,7 +1175,29 @@
     "asked": "{name} asked",
     "reply": "Reply",
     "messages": "Messages",
-    "board": "Print a To-Let board"
+    "board": "Print a To-Let board",
+    "performance": {
+      "title": "Performance",
+      "lead": "Activity for each listing over the last 30 days, including today.",
+      "views": "Views",
+      "inquiries": "New conversations",
+      "answered": "Reply rate",
+      "minutes": "Typical first reply",
+      "visits": "Agreed visits",
+      "reveals": "Number requests",
+      "minute": "{n} min",
+      "none": "No replies yet",
+      "noActivity": "No activity in this period.",
+      "note": "Views exclude your own and repeats within 30 minutes. We track new conversations and the median time to the first reply. Agreed visits count bookings proposed in this period, excluding cancellations. Visitors count individual renters who reported attending during the period.",
+      "error": "Could not load performance.",
+      "retry": "Try again",
+      "attended": "Reported visitors",
+      "rate": "{percent}% ({answered}/{total})",
+      "noRate": "No inquiries",
+      "tab": "Insights",
+      "noPlaces": "Add a place to start tracking activity.",
+      "about": "How are these numbers counted?"
+    }
   },
   "terms": {
     "metaTitle": "Terms of use · FindSpace",
@@ -1827,7 +1916,7 @@
     "from": "Free from {date}",
     "phone": "Phone",
     "code": "Code that opens this place on FindSpace",
-    "scan": "Scan for photos, the full cost and whether it is still vacant.",
+    "scan": "Scan for current availability, costs and nearby options.",
     "printed": "Printed {date}. The page behind the code is always up to date."
   },
   "account": {
@@ -2036,5 +2125,35 @@
     "contactBody": "Write to us through the help page. A person on our team will answer.",
     "contactCta": "Write to us",
     "note": "A lawyer will review this policy before launch, and we will name here the companies that host the site and send our emails and SMS."
+  },
+  "activity": {
+    "description": "Updates from the last 30 days. Only the latest update for each topic is kept.",
+    "all": "All updates",
+    "unread": "Unread only",
+    "allRead": "Mark all as read",
+    "read": "Mark as read",
+    "undo": "Mark as unread",
+    "dismiss": "Dismiss",
+    "refresh": "Refresh",
+    "older": "Show older",
+    "empty": "No updates here yet.",
+    "failed": "Could not update your notifications. Please try again.",
+    "filter": "Filter updates",
+    "types": {
+      "message": "Messages",
+      "visit": "Visits",
+      "match": "Saved searches",
+      "review": "Listing reviews",
+      "availability": "Vacancy reminders"
+    },
+    "labels": {
+      "message": "You have a new message",
+      "visit": "Your visit plan has an update",
+      "match": "New homes match your search",
+      "review": "Your listing has a review decision",
+      "availability": "Is your place still vacant?"
+    },
+    "settings": "Choose updates",
+    "hint": "Checked topics appear here. Changes affect future in-app updates only. Your messages, email and SMS settings stay the same."
   }
 }

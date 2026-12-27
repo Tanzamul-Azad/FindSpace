@@ -11,11 +11,15 @@ from datetime import date
 from common.words import BANGLA, clean, word
 from modules.geo.services import AreaInfo, BlockInfo
 
+from .phrases import explicit_day, normalize
+
 
 @dataclass(frozen=True)
 class Described:
     params: list[tuple[str, str]]
     unused: list[str]
+    removed: tuple[str, ...] = ()
+    multiple_landmarks: bool = False
 
 
 # In order: the first type found wins, so "a seat in a mess" is a seat.
@@ -96,12 +100,13 @@ _FEATURES = {
     "ips": word("ips", "আইপিএস"),
     "lift": word("lift", "elevator", "লিফট"),
     "meals": word("meal", "food", "khabar", "khawa", "খাবার", "খাওয়া"),
-    "wifi": word("wi-?fi", "internet", "ওয়াই-?ফাই", "ইন্টারনেট"),
+    "wifi": word("wi[ -]?fi", "internet", "ওয়াই[ -]?ফাই", "ইন্টারনেট"),
 }
 # "lift lagbe na", "গ্যাস ছাড়া", "no lift": mentioned, but not wanted.
-_NOT_BEFORE = re.compile(r"\b(?:no|without|not)\s*$")
+_NOT_BEFORE = re.compile(r"\b(?:remove|drop|ignore|no|without|not|skip)(?: the)?\s*$")
 _NOT_AFTER = re.compile(
-    r"^\s*(?:(?:na lagle|(?:lagbe|dorkar|chai) na|chara|charao)\b|না লাগলে|(?:লাগবে|দরকার|চাই) না|ছাড়া)"
+    r"^\s*(?:(?:bad|baad|not needed|na lagle|(?:lagbe|dorkar|chai) na|chara|charao)\b"
+    r"|বাদ|নেই|না লাগলে|(?:লাগবে|দরকার|চাই) না|ছাড়া)"
 )
 
 _CHEAP = word(
@@ -110,7 +115,7 @@ _CHEAP = word(
     "সস্তা", "কম দাম", "কম ভাড়া",
 )  # fmt: skip
 
-_THOUSAND = r"(?:k|hajar|hazar|thousand|হাজার)"
+_THOUSAND = r"(?:k\b|hajar|hazar|thousand|হাজার|lakh|lac|লক্ষ|লাখ)"
 _AMOUNT = re.compile(
     rf"(?<![\d.])(?:\d[\d,.]*\s*{_THOUSAND}?\s*(?:-|to|theke|থেকে)\s*)?"
     rf"(\d[\d,]*(?:\.\d+)?)\s*({_THOUSAND})?(?![\d])[{BANGLA}]*"
@@ -130,7 +135,8 @@ _FILLER = set(
         "a an the i we me my in at on of for to from by with and or near around within under "
         "below less than max maximum upto up budget need want looking find rent month monthly per "
         "please if possible prefer preferably maybe some also good available dhaka area side "
-        "single place taka tk bdt only "
+        "single place taka tk bdt only between ceiling move moving either ba othoba kingba "
+        "অথবা কিংবা "
         "ami amar amra amader chai lagbe dorkar khujchi khujtesi ekta ekti ek jon jonno jonne er e "
         "te theke moddhe modhe moddhey vitore bhitore niche porjonto kache kacha pashe pase ache "
         "soho shoho sathe shathe vara bhara mash mase mashe masher khali elaka elakay kono hobe "
@@ -166,7 +172,7 @@ def _budget(reader: _Reader) -> int | None:
     for found in list(_AMOUNT.finditer(reader.text)):
         amount = float(found[1].replace(",", ""))
         if found[2]:
-            amount *= 1000
+            amount *= 100_000 if found[2] in {"lakh", "lac", "লক্ষ", "লাখ"} else 1000
         # Smaller numbers are counts, larger ones phone numbers: neither is a monthly budget.
         if 1000 <= amount <= 300_000 and not found[1].startswith("0"):
             best = max(best or 0, round(amount))
@@ -209,18 +215,19 @@ def _areas(areas: list[AreaInfo]) -> list[tuple[str, str]]:
     return [(slug, _place(part)) for slug, part in names]
 
 
-def _near(reader: _Reader) -> str | None:
+def _near(reader: _Reader) -> list[str]:
     found = [slug for slug, pattern in _NEAR.items() if reader.take(pattern)]
     found += [
         slug
         for slug, pattern in _NEAR_IF_SAID.items()
         if reader.take(f"{_SAID_BEFORE}{pattern}|{pattern}{_SAID_AFTER}")
     ]
-    return found[0] if found else None
+    return found
 
 
-def _wanted(reader: _Reader) -> list[str]:
-    wanted = []
+def _wanted(reader: _Reader) -> tuple[list[str], list[str]]:
+    wanted: list[str] = []
+    removed: list[str] = []
     for feature, pattern in _FEATURES.items():
         found = reader.take(pattern)
         if found is None:
@@ -229,18 +236,24 @@ def _wanted(reader: _Reader) -> list[str]:
         refused = _NOT_AFTER.match(after)
         if refused:
             reader.take(re.escape(refused[0]))
-        if not refused and not _NOT_BEFORE.search(before):
+        prefix = _NOT_BEFORE.search(before)
+        if prefix:
+            reader.take(re.escape(prefix[0]))
+        if refused or prefix:
+            removed.append(feature)
+        else:
             wanted.append(feature)
-    return wanted
+    return wanted, removed
 
 
 def understand(text: str, areas: list[AreaInfo], today: date) -> Described:
-    reader = _Reader(clean(text))
+    normalized, requested = explicit_day(normalize(text), today)
+    reader = _Reader(normalized)
     found: dict[str, str] = {}
 
     near = _near(reader)
     in_area = [slug for slug, pattern in _areas(areas) if reader.take_all(pattern)]
-    alternative = bool(re.search(r"\bor\b|অথবা| বা | kimba ", reader.text))
+    alternative = bool(re.search(r"\b(?:or|othoba|ba|kimba|kingba)\b|অথবা| বা |কিংবা|/", reader.text))
     counted = reader.take(_ROOM_COUNT)
     types = [slug for slug, pattern in _TYPES.items() if reader.take_all(pattern)]
     women, men = reader.take_all(_WOMEN), reader.take_all(_MEN)
@@ -254,9 +267,9 @@ def understand(text: str, areas: list[AreaInfo], today: date) -> Described:
         found["type"] = ",".join(sorted(set(types))) if alternative else types[0]
     if in_area:
         found["area"] = ",".join(sorted(set(in_area)))
-    if near:
-        found["near"] = near
-    move_in = _move_in(reader, today)
+    if len(near) == 1:
+        found["near"] = near[0]
+    move_in = requested or _move_in(reader, today)
     budget = _budget(reader)
     if budget:
         found["max"] = str(budget)
@@ -265,7 +278,7 @@ def understand(text: str, areas: list[AreaInfo], today: date) -> Described:
         found["women" if women else "men"] = "1"
     if move_in:
         found["by"] = move_in.isoformat()
-    features = _wanted(reader)
+    features, removed = _wanted(reader)
     if features:
         found["has"] = ",".join(features)
     if reader.take_all(_CHEAP):
@@ -273,4 +286,6 @@ def understand(text: str, areas: list[AreaInfo], today: date) -> Described:
 
     left = re.findall(rf"[a-z]+|[{BANGLA}]+", reader.text)
     unused = [word for word in dict.fromkeys(left) if word not in _FILLER and len(word) > 1]
-    return Described(params=list(found.items()), unused=unused[:5])
+    if len(near) > 1:
+        unused = [*near, *unused]
+    return Described(list(found.items()), unused[:5], tuple(removed), len(near) > 1)

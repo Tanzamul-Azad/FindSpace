@@ -21,6 +21,7 @@ from .facts import (
     load_sample,
     public_facts,
     public_ids,
+    rented_hint,
     vacancy,
 )
 from .lister import Change, change_availability, lock_represented, payable, withdraw_permission
@@ -70,6 +71,7 @@ __all__ = [
     "places",
     "public_facts",
     "public_ids",
+    "rented_hint",
     "review_decisions",
     "review_history",
     "review_hours",

@@ -1,5 +1,5 @@
 import { blocks, costOf, type ListingDetail } from '@findspace/contracts';
-import { fill, formatDay, formatTaka } from '@findspace/i18n/format';
+import { fill, formatDay, formatTaka, formatYear } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
 import { Wordmark } from '@/components/wordmark';
 import { dictionaryFor, type Dictionary } from '@/i18n/dictionary';
@@ -36,7 +36,8 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
   const today = day(now);
   const b = facts(listing, 'bn', bn, today);
   const e = facts(listing, 'en', en, today);
-  const matrix = qrMatrix(`${siteUrl()}/bn/listing/${listing.id}`);
+  const address = `${siteUrl()}/bn/listing/${encodeURIComponent(listing.id)}?via=board`;
+  const matrix = qrMatrix(address);
   const list = (parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
   return (
     <article className="board" lang="bn">
@@ -63,15 +64,17 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
         </p>
       </div>
       <footer className="board-foot">
-        <svg
-          viewBox={`-4 -4 ${matrix.length + 8} ${matrix.length + 8}`}
-          className="board-code"
-          role="img"
-          aria-label={bn.board.code}
-          shapeRendering="crispEdges"
-        >
-          <path d={qrPath(matrix)} fill="currentColor" />
-        </svg>
+        <a href={address} aria-label={bn.board.code} className="block">
+          <svg
+            viewBox={`-4 -4 ${matrix.length + 8} ${matrix.length + 8}`}
+            className="board-code"
+            role="img"
+            aria-label={bn.board.code}
+            shapeRendering="crispEdges"
+          >
+            <path d={qrPath(matrix)} fill="currentColor" />
+          </svg>
+        </a>
         <div>
           <p className="board-scan">{bn.board.scan}</p>
           <p className="board-en" lang="en">
@@ -81,7 +84,11 @@ export async function Board({ listing, now }: { listing: ListingDetail; now: Dat
             <Wordmark name={en.common.brand} />
           </p>
         </div>
-        <p className="board-note">{fill(bn.board.printed, { date: formatDay(today, 'bn') })}</p>
+        <p className="board-note">
+          {fill(bn.board.printed, {
+            date: formatDay(today, 'bn') + ' ' + formatYear(Number(today.slice(0, 4)), 'bn'),
+          })}
+        </p>
       </footer>
     </article>
   );

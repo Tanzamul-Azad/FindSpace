@@ -50,7 +50,8 @@ test('a new renter signs up with a phone number and lands on their first search'
   await expectNoAxeViolations(page);
 
   await page.getByLabel('First name').fill('Rafi');
-  await page.getByRole('radio', { name: 'Find a place' }).check({ force: true });
+  await main(page).getByText('Find a place', { exact: true }).click();
+  await expect(main(page).getByRole('radio', { name: 'Find a place' })).toBeChecked();
   await page.getByText('Prefer not to say', { exact: true }).click();
   await page.getByText('Student', { exact: true }).click();
   await expect(page.getByLabel('University or college')).toBeVisible();
@@ -81,7 +82,8 @@ test('what a new renter asks for is what every visit shows', async ({ page }) =>
   };
   await enter();
   await page.getByLabel('First name').fill('Rafi');
-  await page.getByRole('radio', { name: 'Find a place' }).check({ force: true });
+  await main(page).getByText('Find a place', { exact: true }).click();
+  await expect(main(page).getByRole('radio', { name: 'Find a place' })).toBeChecked();
   await page.getByText('Prefer not to say', { exact: true }).click();
   await page.getByText('Student', { exact: true }).click();
   await page.getByText("I'm 18 or older").click();

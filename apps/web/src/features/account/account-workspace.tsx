@@ -21,6 +21,7 @@ export interface AccountText extends Pick<Dictionary, 'account'> {
   sentence: SentenceText;
   links: Record<
     | 'saved'
+    | 'notifications'
     | 'messages'
     | 'host'
     | 'finish'

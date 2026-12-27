@@ -63,29 +63,15 @@ def _read_field(conversation: Conversation, account: str) -> str:
 
 
 def _place(public_id: str, now: datetime) -> dict[str, Any]:
-    facts = inventory.public_facts(public_id)
+    facts = inventory.glimpses([public_id], complete_only=True).get(public_id, {})
     return {
         "id": public_id,
-        "category": facts.category if facts else None,
-        "block": facts.block if facts else None,
-        "photoUrl": facts.photos[0].url if facts and facts.photos else None,
+        "category": facts.get("category"),
+        "block": facts.get("block"),
+        "photoUrl": facts.get("photo"),
         # A place that left search has no page to open.
         "shown": discovery.is_shown(public_id, now),
     }
-
-
-def _on_whatsapp(conversation: Conversation, now: datetime) -> bool:
-    """The lister chose WhatsApp too, so the renter may ask for the number (`reveal`)."""
-    choice = inventory.contact_choice(conversation.listing)
-    if choice is None or not (choice.reveal and choice.whatsapp) or conversation.blocked_by:
-        return False
-    lister = identity.lister(choice.lister)
-    return lister is not None and lister.has_phone and discovery.is_shown(conversation.listing, now)
-
-
-def _person(account: str) -> dict[str, Any] | None:
-    """The first name and picture of the other person, or None once their account is gone."""
-    return _person_json(identity.lister(account) if account else None)
 
 
 def _person_json(person: identity.Lister | None) -> dict[str, Any] | None:
@@ -108,6 +94,7 @@ def _message_json(message: Message, account: str) -> dict[str, Any]:
             "at": _iso(message.visit_at),
             "state": message.visit_state,
             "answer": message.visit_of_id is not None,
+            "replyTo": message.visit_of_id,
         },
         "mine": mine,
         "at": _iso(message.sent_at),
@@ -116,21 +103,40 @@ def _message_json(message: Message, account: str) -> dict[str, Any]:
     }
 
 
-def _summary(conversation: Conversation, account: str, now: datetime) -> dict[str, Any]:
-    last = conversation.messages.last()
+def _summary(
+    conversation: Conversation, account: str, now: datetime, page: list[Message], before: int
+) -> dict[str, Any]:
+    last = conversation.messages.last() if before else (page[0] if page else None)
     seen: datetime | None = getattr(conversation, _read_field(conversation, account))
-    unread = conversation.messages.exclude(sender=account)
-    if seen:
-        unread = unread.filter(sent_at__gt=seen)
+    if before or len(page) > 50:
+        unread = conversation.messages.exclude(sender=account)
+        if seen:
+            unread = unread.filter(sent_at__gt=seen)
+        count = unread.count()
+    else:
+        count = sum(1 for row in page if row.sender != account and (not seen or row.sent_at > seen))
     blocked = conversation.blocked_by
+    place = _place(conversation.listing, now)
+    other = _other(conversation, account)
+    person = identity.lister(other) if other else None
+    whatsapp = False
+    if (
+        conversation.renter == account
+        and not blocked
+        and place["shown"]
+        and person
+        and person.has_phone
+    ):
+        choice = inventory.contact_choice(conversation.listing)
+        whatsapp = bool(choice and choice.lister == other and choice.reveal and choice.whatsapp)
     return {
         "id": conversation.public_id,
         "role": "renter" if conversation.renter == account else "lister",
-        "place": _place(conversation.listing, now),
-        "whatsapp": conversation.renter == account and _on_whatsapp(conversation, now),
-        "with": _person(_other(conversation, account)),
+        "place": place,
+        "whatsapp": whatsapp,
+        "with": _person_json(person),
         "last": _message_json(last, account) if last else None,
-        "unread": unread.count(),
+        "unread": count,
         "blocked": None if not blocked else "you" if blocked == account else "them",
     }
 
@@ -268,11 +274,33 @@ def owner_questions(account: str) -> dict[str, Any]:
     }
 
 
+_BOOKED = (VisitState.AGREED, VisitState.RECHECK, VisitState.CONFIRMED)
+
+
 def thread(account: str, public_id: str, now: datetime, before: int = 0) -> dict[str, Any]:
     conversation = _own(account, public_id)
+    page = _message_page(conversation, before)
+    # A complete thread already contains every fact needed by the header.
+    active = next(
+        (
+            row
+            for row in page
+            if not row.visit_of_id
+            and row.visit_state in _BOOKED
+            and row.visit_at
+            and row.visit_at > now
+        ),
+        None,
+    )
+    if before or (active is None and len(page) > 50):
+        active = conversation.messages.filter(
+            visit_of=None, visit_at__gt=now, visit_state__in=_BOOKED
+        ).last()
     return {
-        **_summary(conversation, account, now),
-        **_messages(conversation, account, before),
+        "activeVisit": _message_json(active, account) if active else None,
+        **_summary(conversation, account, now, page, before),
+        "messages": [_message_json(m, account) for m in reversed(page[:50])],
+        "hasEarlier": len(page) > 50,
         # When the other person last looked, for "Seen" under the reader's own last message.
         "seenAt": _iso(
             getattr(conversation, _read_field(conversation, _other(conversation, account)))
@@ -280,7 +308,7 @@ def thread(account: str, public_id: str, now: datetime, before: int = 0) -> dict
     }
 
 
-def _messages(conversation: Conversation, account: str, before: int) -> dict[str, Any]:
+def _message_page(conversation: Conversation, before: int) -> list[Message]:
     messages = conversation.messages.order_by("-sent_at", "-id")
     if before:
         pivot = messages.filter(pk=before).first()
@@ -289,11 +317,7 @@ def _messages(conversation: Conversation, account: str, before: int) -> dict[str
         messages = messages.filter(
             Q(sent_at__lt=pivot.sent_at) | Q(sent_at=pivot.sent_at, pk__lt=before)
         )
-    page = list(messages[:51])
-    return {
-        "messages": [_message_json(m, account) for m in reversed(page[:50])],
-        "hasEarlier": len(page) > 50,
-    }
+    return list(messages[:51])
 
 
 def _notify(conversation: Conversation, sender: str) -> None:
@@ -335,6 +359,10 @@ def _send(conversation: Conversation, sender: str, text: str, now: datetime, **v
     # Answering means having read what came before.
     setattr(conversation, _read_field(conversation, sender), now)
     conversation.save()
+    notifications.read_thread(sender, conversation.public_id)
+    notifications.notify(
+        _other(conversation, sender), "visit" if visit else "message", conversation.public_id, now
+    )
     _notify(conversation, sender)
 
 
@@ -386,7 +414,7 @@ def _suggest(conversation: Conversation, account: str, at: datetime, now: dateti
     if not now < at <= now + _VISIT_WITHIN or timezone.localtime(at).hour not in _VISIT_HOURS:
         raise ApiProblem(400, "VISIT_TIME")
     conversation.messages.filter(
-        visit_of=None, visit_state__in=[VisitState.ASKED, VisitState.AGREED]
+        visit_of=None, visit_at__gt=now, visit_state__in=[VisitState.ASKED, *_BOOKED]
     ).update(visit_state=VisitState.CHANGED)
     _send(conversation, account, "", now, visit_at=at, visit_state=VisitState.ASKED)
 
@@ -418,15 +446,34 @@ def answer_visit(
     visit = conversation.messages.filter(pk=message, visit_of=None, visit_at__isnull=False).first()
     if visit is None:
         raise ApiProblem(404, "NOT_FOUND")
-    open_now = visit.visit_state == VisitState.ASKED
-    cancelling = state == VisitState.CANCELLED
-    if not open_now and not (cancelling and visit.visit_state == VisitState.AGREED):
-        raise ApiProblem(409, "ALREADY_DECIDED")
-    if open_now and cancelling != (visit.sender == account):
-        raise ApiProblem(403, "FORBIDDEN")
-    if visit.visit_at is None or visit.visit_at <= now:
+    if visit.visit_at is None:
         raise ApiProblem(409, "VISIT_OVER")
-    if state == VisitState.AGREED and not discovery.is_shown(conversation.listing, now):
+    if state == VisitState.ATTENDED:
+        if account != conversation.renter:
+            raise ApiProblem(403, "FORBIDDEN")
+        if visit.visit_state not in _BOOKED:
+            raise ApiProblem(409, "ALREADY_DECIDED")
+        if not now - timedelta(days=7) <= visit.visit_at <= now:
+            raise ApiProblem(409, "VISIT_OVER")
+    elif visit.visit_at <= now:
+        raise ApiProblem(409, "VISIT_OVER")
+    elif state in (VisitState.RECHECK, VisitState.CONFIRMED):
+        asking = state == VisitState.RECHECK
+        if account != (conversation.renter if asking else conversation.lister):
+            raise ApiProblem(403, "FORBIDDEN")
+        required = VisitState.AGREED if asking else VisitState.RECHECK
+        if visit.visit_state != required:
+            raise ApiProblem(409, "ALREADY_DECIDED")
+        if visit.visit_at > now + timedelta(hours=24):
+            raise ApiProblem(409, "RECHECK_EARLY")
+    else:
+        open_now = visit.visit_state == VisitState.ASKED
+        cancelling = state == VisitState.CANCELLED
+        if not open_now and not (cancelling and visit.visit_state in _BOOKED):
+            raise ApiProblem(409, "ALREADY_DECIDED")
+        if open_now and cancelling != (visit.sender == account):
+            raise ApiProblem(403, "FORBIDDEN")
+    if state in _BOOKED and not discovery.is_shown(conversation.listing, now):
         raise ApiProblem(404, "NOT_FOUND")
     visit.visit_state = state
     visit.save(update_fields=["visit_state"])
@@ -442,6 +489,7 @@ def mark_read(account: str, public_id: str, now: datetime) -> None:
     field = _read_field(conversation, account)
     setattr(conversation, field, now)
     conversation.save(update_fields=[field])
+    notifications.read_thread(account, public_id)
 
 
 @transaction.atomic
@@ -478,6 +526,8 @@ def reveal(account: str, listing: str, now: datetime) -> dict[str, Any]:
 @transaction.atomic
 def forget(account: str) -> None:
     """A deleted account's words go with it; the other person keeps their own side."""
+    affected = Conversation.objects.filter(Q(renter=account) | Q(lister=account))
+    notifications.discard_threads(list(affected.values_list("public_id", flat=True)))
     Message.objects.filter(sender=account).delete()
     Reveal.objects.filter(Q(renter=account) | Q(lister=account)).delete()
     Conversation.objects.filter(renter=account).update(renter="")
@@ -535,3 +585,62 @@ def qualified_connections(since: datetime) -> tuple[int, int]:
     answers = _answers(since)
     good = [a for a in answers if a.answered_at and a.answered_at - a.asked_at <= QUALIFIED_WITHIN]
     return len(good), len(answers)
+
+
+def performance(account: str, since: datetime) -> dict[str, dict[str, int | None]]:
+    """One opening per conversation. Measure the first reply, not subsequent activity."""
+    first = Message.objects.filter(conversation=OuterRef("pk"), sender=account).order_by(
+        "sent_at", "id"
+    )
+    rows = (
+        Conversation.objects.filter(lister=account, created_at__gte=since)
+        .exclude(renter="")
+        .annotate(answered=Subquery(first.values("sent_at")[:1]))
+        .values_list("listing", "created_at", "answered")
+        .order_by()
+    )
+    delays: dict[str, list[int]] = defaultdict(list)
+    started: dict[str, int] = defaultdict(int)
+    for listing, created, answered in rows.iterator():
+        started[listing] += 1
+        if answered:
+            delays[listing].append(max(0, math.ceil((answered - created).total_seconds() / 60)))
+    visits = dict(
+        Message.objects.filter(
+            conversation__lister=account,
+            visit_of__isnull=True,
+            visit_state__in=[*_BOOKED, VisitState.ATTENDED],
+            sent_at__gte=since,
+        )
+        .order_by()
+        .values_list("conversation__listing")
+        .annotate(total=Count("pk"))
+    )
+    attended = dict(
+        Message.objects.filter(
+            conversation__lister=account,
+            visit_of__isnull=False,
+            visit_state=VisitState.ATTENDED,
+            visit_at__gte=since,
+        )
+        .order_by()
+        .values_list("conversation__listing")
+        .annotate(total=Count("sender", distinct=True))
+    )
+    reveals = dict(
+        Reveal.objects.filter(lister=account, at__gte=since)
+        .order_by()
+        .values_list("listing")
+        .annotate(total=Count("pk"))
+    )
+    return {
+        key: {
+            "inquiries": started[key],
+            "answered": len(delays[key]),
+            "minutes": round(median(delays[key])) if delays[key] else None,
+            "visits": visits.get(key, 0),
+            "attended": attended.get(key, 0),
+            "reveals": reveals.get(key, 0),
+        }
+        for key in started.keys() | visits.keys() | reveals.keys() | attended.keys()
+    }

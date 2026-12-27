@@ -17,7 +17,14 @@ class VisitTimeSerializer(serializers.Serializer[dict[str, Any]]):
 
 class VisitAnswerSerializer(serializers.Serializer[dict[str, str]]):
     state = serializers.ChoiceField(
-        [VisitState.AGREED, VisitState.DECLINED, VisitState.CANCELLED],
+        [
+            VisitState.AGREED,
+            VisitState.DECLINED,
+            VisitState.CANCELLED,
+            VisitState.RECHECK,
+            VisitState.CONFIRMED,
+            VisitState.ATTENDED,
+        ],
     )
 
 
@@ -34,6 +41,7 @@ class NumberSerializer(serializers.Serializer[dict[str, Any]]):
 class VisitSerializer(serializers.Serializer[dict[str, Any]]):
     at = serializers.DateTimeField()
     state = serializers.ChoiceField(VisitState.choices)
+    replyTo = serializers.IntegerField(allow_null=True)  # noqa: N815
     answer = serializers.BooleanField(help_text="The answer to a visit, not the visit itself.")
 
 
@@ -80,6 +88,7 @@ class ConversationSerializer(_WithField):
 
 
 class ThreadSerializer(ConversationSerializer):
+    activeVisit = MessageSerializer(allow_null=True)  # noqa: N815
     hasEarlier = serializers.BooleanField()  # noqa: N815
     messages = MessageSerializer(many=True)
     seenAt = serializers.DateTimeField(allow_null=True)  # noqa: N815

@@ -59,6 +59,7 @@ def test_a_visit_is_asked_for_agreed_and_cancelled(renter: Api, owner: Api, plac
     assert answer(renter, thread, "agreed").status_code == 403
     agreed = answer(owner, thread, "agreed")
     assert states(agreed.json()) == ["agreed", "agreed"]
+    assert agreed.json()["messages"][1]["visit"]["replyTo"] == thread["messages"][0]["id"]
     # The answer is a message: the renter has something new to read.
     assert renter.get("/v1/me/messages/unread").json()["conversations"] == 1
     assert answer(owner, thread, "declined").json()["code"] == "ALREADY_DECIDED"
@@ -92,3 +93,103 @@ def test_the_reader_sees_when_the_other_last_looked(renter: Api, owner: Api, pla
     owner.call("POST", f"/v1/me/messages/{thread['id']}/read")
     assert renter.get(f"/v1/me/messages/{thread['id']}").json()["seenAt"]
     assert mail.outbox == []  # Neither gave an email address.
+
+
+def test_renter_checks_one_day_before_and_only_lister_can_confirm(
+    renter: Api,  # noqa: F811
+    owner: Api,  # noqa: F811
+    place: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    when = at(2)
+    thread = ask(renter, place, when).json()
+    assert answer(owner, thread, "agreed").status_code == 200
+    assert answer(renter, thread, "recheck").json()["code"] == "RECHECK_EARLY"
+    now = when - timedelta(hours=5)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    assert answer(owner, thread, "recheck").status_code == 403
+    assert answer(owner, thread, "confirmed").status_code == 409
+    requested = answer(renter, thread, "recheck").json()
+    assert requested["activeVisit"]["visit"]["state"] == "recheck"
+    assert answer(renter, thread, "recheck").status_code == 409
+    assert answer(renter, thread, "confirmed").status_code == 403
+    ready = answer(owner, thread, "confirmed").json()
+    assert states(ready) == ["confirmed", "agreed", "recheck", "confirmed"]
+    assert answer(owner, thread, "confirmed").status_code == 409
+    assert answer(owner, thread, "cancelled").json()["activeVisit"] is None
+
+
+def test_owner_proposal_can_be_rechecked_and_superseded(
+    renter: Api,  # noqa: F811
+    owner: Api,  # noqa: F811
+    place: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    thread = ask(renter, place, at(1)).json()
+    when = at(2)
+    path = f"/v1/me/messages/{thread['id']}/visits"
+    thread = owner.call("POST", path, {"at": when.isoformat()}).json()
+    assert answer(renter, thread, "agreed", 1).status_code == 200
+    now = when - timedelta(hours=4)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    assert answer(renter, thread, "recheck", 1).status_code == 200
+    assert (
+        owner.call("POST", path, {"at": (when + timedelta(days=1)).isoformat()}).json()[
+            "activeVisit"
+        ]
+        is None
+    )
+    assert answer(owner, thread, "confirmed", 1).status_code == 409
+
+
+def test_unlisted_place_cannot_be_reconfirmed(
+    renter: Api,  # noqa: F811
+    owner: Api,  # noqa: F811
+    place: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from modules.inventory import services as inventory
+    from modules.inventory.models import Listing
+
+    when = at(2)
+    thread = ask(renter, place, when).json()
+    assert answer(owner, thread, "agreed").status_code == 200
+    now = when - timedelta(hours=5)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    assert answer(renter, thread, "recheck").status_code == 200
+    Listing.objects.filter(public_id=place).update(availability="rented")
+    inventory.listing_changed(place)
+    assert answer(owner, thread, "confirmed").status_code == 404
+    assert answer(owner, thread, "cancelled").status_code == 200
+
+
+def test_recheck_is_reachable_across_pages_and_attendance_expires(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from modules.messaging.models import Conversation, Message
+
+    host: Api = request.getfixturevalue("owner")
+    visitor: Api = request.getfixturevalue("renter")
+    unit: str = request.getfixturevalue("place")
+    when = at(2)
+    thread = ask(visitor, unit, when).json()
+    assert answer(host, thread, "agreed").status_code == 200
+    room = Conversation.objects.get(public_id=thread["id"])
+    Message.objects.bulk_create(
+        [
+            Message(
+                conversation=room, sender=room.renter, text="A question", sent_at=timezone.now()
+            )
+            for _ in range(55)
+        ]
+    )
+    path = "/v1/me/messages/" + thread["id"]
+    latest = visitor.get(path).json()
+    assert len(latest["messages"]) == 50
+    assert latest["activeVisit"]["id"] == thread["messages"][0]["id"]
+    monkeypatch.setattr(timezone, "now", lambda: when - timedelta(hours=24))
+    assert answer(visitor, thread, "recheck").status_code == 200
+    assert answer(host, thread, "confirmed").status_code == 200
+    monkeypatch.setattr(timezone, "now", lambda: when + timedelta(days=7, seconds=1))
+    assert visitor.get(path).json()["activeVisit"] is None
+    assert answer(visitor, thread, "attended").status_code == 409

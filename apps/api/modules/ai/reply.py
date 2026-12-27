@@ -12,6 +12,7 @@ Topic = Literal[
     "fresh", "taken", "address", "number", "women", "areas", "post", "vacant", "photos", "alerts",
     "save", "compare", "message", "signin", "account", "erase", "language", "phone_app", "broken",
     "person", "privacy", "rent_guide", "place", "gone", "opening", "papers", "unclear",
+    "choose_landmark", "choose_home",
 ]  # fmt: skip
 TOPICS: tuple[Topic, ...] = get_args(Topic)
 

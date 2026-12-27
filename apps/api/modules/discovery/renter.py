@@ -71,11 +71,13 @@ def alerts(account: str, now: datetime) -> list[dict[str, Any]]:
 def stop_alert(account: str, alert: str) -> None:
     """Stop one of the person's own alerts. Safe to repeat."""
     Alert.objects.filter(account=account, public_id=alert).delete()
+    notifications.resolve_match(account, alert, remove=True)
 
 
 def seen(account: str, alert: str) -> None:
     """The person has opened what this alert found. Safe to repeat."""
     Alert.objects.filter(account=account, public_id=alert).update(unseen=[])
+    notifications.resolve_match(account, alert)
 
 
 def _suiting(alert: Alert, areas: set[str], now: datetime) -> QuerySet[DiscoverableUnit]:
@@ -115,7 +117,7 @@ def set_alert(
     query = signature(query)
     for previous in Alert.objects.filter(account=account):
         if signature(previous.query) == query:
-            previous.delete()
+            stop_alert(account, previous.public_id)
     alert = Alert(
         account=account,
         query=query,
@@ -245,11 +247,17 @@ def _tell(alert: Alert, new: list[str], now: datetime) -> int:
     """Save what the alert knows and send what is new. Returns how many messages went out."""
     sent = 0
     if new:
+        # In-app matches do not have to wait for an external gateway. Only a
+        # change to the visible batch should reset an already delivered notice.
+        unseen = [*new, *(old for old in alert.unseen if old not in new)][:MAX_UNSEEN]
+        if unseen != alert.unseen:
+            notifications.notify(alert.account, "match", alert.public_id, now)
+            alert.unseen = unseen
         sent = _notify(alert, new)
         if not sent:
+            alert.save(update_fields=["unseen"])
             return 0
         alert.last_sent_at = now
-        alert.unseen = [*new, *(old for old in alert.unseen if old not in new)][:MAX_UNSEEN]
     alert.initialized = True
     alert.checked_at = now
     alert.save(update_fields=["checked_at", "last_sent_at", "initialized", "unseen"])

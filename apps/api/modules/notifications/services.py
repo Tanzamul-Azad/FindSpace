@@ -29,6 +29,11 @@ from common import locks
 from common.jobs import PermanentDeliveryError, run_later
 from common.problems import ApiProblem
 
+from . import center
+from .center import discard_threads as discard_threads
+from .center import notify as notify
+from .center import read_thread as read_thread
+from .center import resolve_match as resolve_match
 from .models import Channel, Delivery
 
 logger = logging.getLogger(__name__)
@@ -178,4 +183,5 @@ def deliver_email(
 
 def purge_log(now: datetime) -> int:
     """The log of sent messages is kept 180 days, as the privacy policy says."""
+    center.expire(now)
     return Delivery.objects.filter(sent_at__lt=now - timedelta(days=180)).delete()[0]

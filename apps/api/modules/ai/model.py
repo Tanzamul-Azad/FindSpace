@@ -14,7 +14,7 @@ from urllib.parse import parse_qsl, urlencode
 from django.conf import settings
 from django.utils import timezone
 
-from common.words import in_bangla
+from common.words import clean, in_bangla
 from modules.discovery import services as discovery
 from modules.geo import services as geo
 
@@ -23,6 +23,7 @@ from .facts import FACTS
 from .private import redact
 from .reply import Ask, Reply
 from .tools import Desk, declarations
+from .topics import page_asked
 from .wire import NoAnswerError, spend
 
 # Rounds of tools before the model has to answer.
@@ -69,12 +70,12 @@ def companies() -> list[ModuleType]:
     return [one for one in (gemini, openai) if one.available()]
 
 
-def _instructions(ask: Ask, now: datetime) -> str:
+def _instructions(ask: Ask, now: datetime, areas: list[geo.AreaInfo]) -> str:
     ids = list(ask.shown)
     if ask.listing:
         ids.append(ask.listing)
     allowed = {item["id"] for item in discovery.details(ids, now)} if ids else set()
-    params = discovery.known_params(dict(parse_qsl(ask.params)), geo.area_slugs())
+    params = discovery.known_params(dict(parse_qsl(ask.params)), {area.slug for area in areas})
     ask = replace(
         ask,
         params=redact(urlencode(params)),
@@ -97,7 +98,7 @@ def _instructions(ask: Ask, now: datetime) -> str:
         else "English",
         today=timezone.localdate(now).strftime("%A %d %B %Y"),
         context=" ".join(context),
-        areas="; ".join(f"{area.slug} {area.name_en}" for area in geo.areas()),
+        areas="; ".join(f"{area.slug} {area.name_en}" for area in areas),
         facts=FACTS,
     )
 
@@ -107,10 +108,18 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def answer(ask: Ask, now: datetime, chosen: ModuleType) -> Reply:
+def answer(
+    ask: Ask,
+    now: datetime,
+    chosen: ModuleType,
+    areas: list[geo.AreaInfo],
+    parsed: discovery.Described,
+) -> Reply:
     desk = Desk(now)
     turns = [replace(turn, text=redact(turn.text)) for turn in ask.turns]
-    talk = chosen.Talk(turns, _instructions(ask, now), declarations(sorted(geo.area_slugs())))
+    talk = chosen.Talk(
+        turns, _instructions(ask, now, areas), declarations(sorted(area.slug for area in areas))
+    )
     used = False
     for _ in range(ROUNDS):
         spend(chosen.COMPANY, now)
@@ -124,6 +133,21 @@ def answer(ask: Ask, now: datetime, chosen: ModuleType) -> Reply:
             # Facts including short travel times are rendered from typed tool output only.
             if not used or re.search(r"\d", text):
                 raise NoAnswerError("use structured answer")
+            if redact(text) != text or re.search(
+                r"www\.|\b(?:guaranteed|guarantee)\b|নিশ্চয়তা দিচ্ছি", text, re.I
+            ):
+                raise NoAnswerError("unsupported external reference or guarantee")
+            if desk.reply.go and desk.reply.go != page_asked(clean(ask.text)):
+                raise NoAnswerError("navigation was not requested")
+            if desk.reply.search:
+                applied = dict(parse_qsl(desk.reply.search.params))
+                requested = dict(parsed.params)
+                for key, value in requested.items():
+                    if key in {"area", "type", "has"}:
+                        if not set(value.split(",")).issubset(applied.get(key, "").split(",")):
+                            raise NoAnswerError("missing search preference")
+                    elif applied.get(key) != value:
+                        raise NoAnswerError("changed search preference")
             desk.reply.text = text
             return desk.reply
         results = [(call, name, desk.run(name, given)) for call, name, given in calls]

@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SessionUser } from '@findspace/contracts';
+import { clearCopies } from '@/lib/offline';
 import { clearLocalDrafts } from '../list/draft';
 import { clearAssistant } from '../assistant/store';
 import { fetchSession, signOutRequest } from './session-api';
@@ -48,7 +49,10 @@ function emit(next: State) {
     } catch {
       /* storage blocked */
     }
-    if (before && before !== next?.id) clearAssistant();
+    if (before && before !== next?.id) {
+      clearAssistant();
+      clearCopies();
+    }
     if (before && before !== next?.id && (next || state?.id)) clearLocalDrafts();
   }
   if (state && state.id !== next?.id) {
@@ -82,6 +86,7 @@ export async function sessionKnown(): Promise<SessionUser | null> {
 export function setSessionUser(user: SessionUser | null) {
   epoch++;
   if (!user) {
+    clearCopies();
     clearAssistant();
     if (!state?.id) clearLocalDrafts();
   }

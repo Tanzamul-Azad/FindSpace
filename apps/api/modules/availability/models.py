@@ -9,7 +9,8 @@ class Reminder(models.Model):
     # The confirmation that is growing old; a new one starts the stages again.
     confirmed_at = models.DateTimeField()
     stage = models.PositiveSmallIntegerField()
-    sent_at = models.DateTimeField()
+    # A null timestamp reserves the in-app reminder while the external channel retries.
+    sent_at = models.DateTimeField(null=True)
 
     class Meta:
         ordering = ["-sent_at"]

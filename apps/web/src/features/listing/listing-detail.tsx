@@ -2,7 +2,7 @@ import { samplePhoto } from '@/features/listing/sample-photo';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Flag, ImageOff } from 'lucide-react';
-import { blocks, placeName, type ListingDetail as Listing } from '@findspace/contracts';
+import { blocks, costOf, placeName, type ListingDetail as Listing } from '@findspace/contracts';
 import { fill, formatNumber } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
 import { SaveButton } from '@/features/saved/save-button';
@@ -10,6 +10,7 @@ import type { Dictionary } from '@/i18n/dictionary';
 import { ListingArea } from '../search/map-panel';
 import { ContactPanel, MobileContactBar } from './contact-panel';
 import { ListingFacts } from './listing-facts';
+import { formatTotal } from './format-total';
 import { ShareListing } from './share-listing';
 import { Gallery } from './gallery';
 
@@ -40,6 +41,12 @@ export function ListingDetailView({
   const title = fill(t.listing.categoryIn, { category, block });
   const n = (value: number) => formatNumber(value, locale);
   const total = listing.photos.length;
+  const cost = costOf(listing);
+  const summary = fill(d.metaDescription, {
+    category,
+    block,
+    amount: formatTotal(cost.monthly, cost.monthlyIsPartial, locale, t.listing.from),
+  });
 
   // What a renter asks first, under the name on the cover.
   const glance = [
@@ -83,7 +90,7 @@ export function ListingDetailView({
             }
           >
             <ShareListing
-              title={title}
+              title={summary}
               t={{
                 share: d.share,
                 close: d.close,
@@ -91,6 +98,7 @@ export function ListingDetailView({
                 copy: d.copy,
                 manual: d.manual,
                 openShare: d.openShare,
+                downloadCard: d.downloadCard,
               }}
             />
             <SaveButton

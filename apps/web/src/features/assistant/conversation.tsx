@@ -156,8 +156,17 @@ export function Conversation({
 }
 
 /** What people usually say next to a search: at most two, and only what would change it. */
-function nextSteps({ search }: AssistantReply, a: AssistantText['a']): string[] {
+function nextSteps({ search, topic }: AssistantReply, a: AssistantText['a']): string[] {
+  if (topic === 'unclear') return [a.next.example, a.next.help];
   if (!search) return [];
+  if (search.total === 0) {
+    const filters = queryOf(search.params);
+    return [
+      ...(filters.has.length ? [a.next.without[filters.has[0]!]] : []),
+      ...(filters.max ? [a.next.budget] : []),
+      ...(filters.area.length || filters.near ? [a.next.anywhere] : []),
+    ].slice(0, 2);
+  }
   const query = queryOf(search.params);
   return [
     ...(search.total > 1 && query.sort !== 'price' ? [a.next.price] : []),

@@ -16,3 +16,6 @@ export * from './staff';
 export * from './console';
 export * from './story';
 export * from './vacancy';
+
+export * from './performance';
+export * from './notifications';

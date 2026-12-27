@@ -263,3 +263,15 @@ def test_reply_time_is_measured_from_real_answers(db: None) -> None:
     assert unknown is not None
     assert unknown.replies_within_hours is None
     assert messaging.qualified_connections(now - timedelta(days=7)) == (3, 4)
+
+
+def test_short_thread_reuses_loaded_messages_and_people(
+    renter: Api, place: str, django_assert_max_num_queries: Any
+) -> None:
+    thread = write(renter, place).json()
+    visitor = account(renter)
+    with django_assert_max_num_queries(8):
+        result = messaging.thread(visitor, thread["id"], timezone.now())
+    assert result["last"] == result["messages"][-1]
+    assert result["whatsapp"] is True
+    assert result["unread"] == 0

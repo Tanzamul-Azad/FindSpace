@@ -2,6 +2,16 @@
 
 Last updated: 27 Dec 2026. Update this file at the end of every working session.
 
+## Level 3 rental journey (31–40) · 27 December 2026
+
+- Search and assistant (31–32) handle more spoken amounts, dates, corrections and ambiguous references in Bangla, Banglish and English. Recommendations and follow-ups respect existing filters. Validate external model replies against the allowed actions and budget.
+- Sharing and offline use (33–34) include localized metadata, a downloadable public English PNG with a QR and a network-failure page. Only the fallback document and wordmark enter the service worker cache. Up to 12 optional public summaries stay on the device for seven days, expire on access and clear on sign-out. A secure production origin or localhost is required.
+- Visits and estimates (35–36) allow a renter to recheck a booked visit in the last 24 hours. The lister can confirm or cancel. A local calendar export includes a one-hour reminder when there is sufficient time. The print and copy view separates the monthly estimate and first payment. Unknown charges remain explicit. Private estimates and a monthly budget stay out of the printed and copied totals.
+- Alternatives and boards (37–38) recheck availability and suggest up to three comparable homes within roughly five kilometres of the same block centre. First prefer the indicated budget. No candidate may exceed the source estimate by more than 25%. Hidden listings remain undisclosed.
+- Owner activity and notifications (39–40) distinguish visible page views, inquiries, phone reveals, accepted visits, renter-reported visitors and replies. Views exclude the lister and repeat views for 30 minutes per account or browser session. A renter can report attendance for a week. The latest notice per subject is retained for 30 days. Dismissal leaves the underlying conversation or alert intact. Each account can mute individual in-app topics.
+- Apply analytics 0003, availability 0002, messaging 0004 and 0005, and notifications 0003 and 0004 before updating the API, workers and web. New view counts and feed entries begin with rollout. External social platforms control their own preview caches.
+- Local verification included a production build, lint, types, migration and schema checks, 432 API tests, 132 web tests, 15 language tests and 59 targeted Chrome checks. The broader desktop and phone suite covered 208 applicable cases across runs, with 20 layout-specific exclusions. The Google flow used the CI test configuration on an isolated local server. Two sign-up checks now select the visible intent card and verify its radio state. See the [acceptance review](design/pages/level-3-checks.md) for the 120 behavior and design criteria. Checked both languages at 390, 768, 1024 and 1440 px. Tests used synthetic accounts. Physical devices, live AI or delivery providers and third-party social crawlers were outside the local checks.
+
 ## Level 2 reliability and privacy (24–30) · 27 December 2026
 
 - Search combines budget counts and relaxed-filter counts, reads smaller projections and uses signed continuation keys scoped to the filters and sort. Offset links still work. A moving catalog is not a frozen snapshot. The web list and sitemap reconcile repeated IDs.

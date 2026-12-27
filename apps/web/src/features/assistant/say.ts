@@ -78,9 +78,12 @@ function aboutPlace(
   const cost = costOf(place);
   if (topic === 'advance') {
     if (cost.moveIn === null || place.advanceMonths === null) return a.here.advanceUnknown;
+    const amount = formatTaka(cost.moveIn, locale);
+    if (cost.monthlyIsPartial) return fill(a.here.advancePartial, { amount });
+    if (place.advanceMonths === 0) return fill(a.here.advanceZero, { amount });
     return fill(place.advanceMonths === 1 ? a.here.advanceOne : a.here.advance, {
       n: formatNumber(place.advanceMonths, locale),
-      amount: formatTaka(cost.moveIn, locale),
+      amount,
     });
   }
   if (topic === 'fresh') {
