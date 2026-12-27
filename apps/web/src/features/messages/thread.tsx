@@ -359,7 +359,9 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
             <p className="flex min-w-0 flex-1 items-center gap-2">
               <CalendarCheck aria-hidden="true" className="size-5 shrink-0 text-fresh-ink" />
               <span>
-                {fill(t.visit.next, { when: visitTime(new Date(agreed.at), locale) })}
+                <span className="block">
+                  {fill(t.visit.next, { when: visitTime(new Date(agreed.at), locale) })}
+                </span>
                 {agreed.state !== 'agreed' && (
                   <span className="block">{t.visit.state[agreed.state]}</span>
                 )}
