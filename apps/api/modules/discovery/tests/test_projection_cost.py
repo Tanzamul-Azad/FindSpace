@@ -34,3 +34,22 @@ def test_relaxed_counts_use_one_pass_even_with_multiple_filters(
         summary = services.summary(query, timezone.now())
     assert summary.counts_without == {"type": 2, "wifi": 1, "max": 1}
     assert captured.captured_queries[-1]["sql"].upper().count("SELECT") == 1
+
+
+@pytest.mark.parametrize("area", ["rampura", "uttara"])
+def test_area_and_other_filters_do_not_shadow_the_area_column(
+    make_listing: MakeListing, area: str, django_assert_num_queries: Any
+) -> None:
+    make_listing(features=["wifi"])
+    make_listing(category="room", features=["wifi"])
+    make_listing()
+    query = Query(areas=(area,), categories=("seat",), features=("wifi",), max_monthly=6500)
+    with django_assert_num_queries(3):
+        summary = services.summary(query, timezone.now())
+    in_area = int(area == "rampura")
+    assert summary.counts_without == {
+        "area": 1,
+        "type": 2 * in_area,
+        "max": in_area,
+        "wifi": 2 * in_area,
+    }
