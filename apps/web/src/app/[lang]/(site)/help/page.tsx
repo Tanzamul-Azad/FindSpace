@@ -1,3 +1,4 @@
+import { alternates } from '@/lib/site';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ReportForm } from '@/features/help/report-form';
@@ -9,11 +10,11 @@ import { PageMain } from '@/components/page-main';
 import { getDictionary } from '@/i18n/dictionary';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
+  const { locale, t } = await getDictionary();
   return {
     title: t.help.metaTitle,
     description: t.help.lead,
-    alternates: { languages: { bn: '/bn/help', en: '/en/help' } },
+    alternates: alternates(locale, '/help'),
   };
 }
 

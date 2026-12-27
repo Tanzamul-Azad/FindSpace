@@ -1,16 +1,20 @@
+import { alternates } from '@/lib/site';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageTransition } from '@/components/page-transition';
 import { getDictionary } from '@/i18n/dictionary';
+import { canonicalSearch } from '@/lib/public-pages';
 import { SearchResults } from '@/features/search/search-results';
 import { SearchSkeleton } from '@/features/search/search-skeleton';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
+export async function generateMetadata({
+  searchParams,
+}: PageProps<'/[lang]/search'>): Promise<Metadata> {
+  const { locale, t } = await getDictionary();
   return {
     title: t.search.metaTitle,
     description: t.search.metaDescription,
-    alternates: { languages: { bn: '/bn/search', en: '/en/search' } },
+    alternates: alternates(locale, canonicalSearch(await searchParams)),
   };
 }
 

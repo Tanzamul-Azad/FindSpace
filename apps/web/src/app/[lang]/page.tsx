@@ -1,3 +1,4 @@
+import { alternates } from '@/lib/site';
 import type { Metadata } from 'next';
 import { LandingPage } from '@/features/landing/landing-page';
 import { locales } from '@findspace/i18n/locales';
@@ -9,11 +10,11 @@ import { SignInPromptHost } from '@/features/saved/sign-in-prompt-host';
 import { getLandingDictionary } from '@/i18n/dictionary';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getLandingDictionary();
+  const { locale, t } = await getLandingDictionary();
   return {
     title: { absolute: t.landing.metaTitle },
     description: t.landing.metaDescription,
-    alternates: { languages: { bn: '/bn', en: '/en' } },
+    alternates: alternates(locale, ''),
   };
 }
 

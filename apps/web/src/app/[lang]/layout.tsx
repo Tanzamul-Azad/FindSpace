@@ -5,7 +5,7 @@ import en from '@findspace/i18n/messages/en';
 import { locales } from '@findspace/i18n/locales';
 import { Toaster } from '@findspace/ui/toast';
 import { getDictionary } from '@/i18n/dictionary';
-import { developer } from '@/lib/site';
+import { developer, isPreview, siteUrl } from '@/lib/site';
 import '../globals.css';
 
 const bangla = Noto_Sans_Bengali({
@@ -34,6 +34,8 @@ const latin = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  ...(isPreview() && { robots: { index: false, follow: false } }),
   applicationName: en.common.brand,
   title: en.common.brand,
   authors: [developer],

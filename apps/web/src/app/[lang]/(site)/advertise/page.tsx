@@ -1,3 +1,4 @@
+import { alternates } from '@/lib/site';
 import { Building2, MapPin, Store } from 'lucide-react';
 import type { Metadata } from 'next';
 import { PageMain } from '@/components/page-main';
@@ -6,11 +7,11 @@ import { AdvertisingForm } from '@/features/help/advertising-form';
 import { getDictionary } from '@/i18n/dictionary';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
+  const { locale, t } = await getDictionary();
   return {
     title: t.advertise.title,
     description: t.advertise.body,
-    alternates: { languages: { bn: '/bn/advertise', en: '/en/advertise' } },
+    alternates: alternates(locale, '/advertise'),
   };
 }
 

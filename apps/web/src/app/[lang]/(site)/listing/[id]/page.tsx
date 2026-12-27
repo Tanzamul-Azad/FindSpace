@@ -1,3 +1,4 @@
+import { alternates } from '@/lib/site';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -27,7 +28,7 @@ export async function generateMetadata({
   const { id } = await params;
   const { locale, t } = await getDictionary();
   const listing = await findListingShell(id);
-  if (!listing) return { title: t.detail.notFound.title };
+  if (!listing) return { title: t.detail.notFound.title, robots: { index: false } };
   const cost = costOf(listing);
   const amount = formatTaka(cost.monthly, locale);
   const values = {
@@ -38,7 +39,8 @@ export async function generateMetadata({
   return {
     title: fill(t.detail.metaTitle, values),
     description: fill(t.detail.metaDescription, values),
-    alternates: { languages: { bn: `/bn/listing/${id}`, en: `/en/listing/${id}` } },
+    alternates: alternates(locale, `/listing/${encodeURIComponent(id)}`),
+    ...(id.startsWith('s-') && { robots: { index: false } }),
     openGraph: { images: [{ url: listing.photoUrl }] },
   };
 }
