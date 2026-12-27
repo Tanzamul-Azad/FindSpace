@@ -2,6 +2,15 @@
 
 Last updated: 27 Dec 2026. Update this file at the end of every working session.
 
+## Level 2 reliability and privacy (24–30) · 27 December 2026
+
+- Search combines budget counts and relaxed-filter counts, reads smaller projections and uses signed continuation keys scoped to the filters and sort. Offset links still work. A moving catalog is not a frozen snapshot. The web list and sitemap reconcile repeated IDs.
+- Messages open the newest 50 conversations. Older pages load on request. A visible tab polls only the head. The host dashboard requests one unread preview per listing with a total count across threads. Tests cover cursor isolation, removed boundaries, query budgets and retry focus.
+- Pending identical match alerts share a queue entry. Delivery workers serialize retries by job ID, retain a masked receipt, reuse the provider key or email Message-ID and discard expired or permanently rejected work. A crash after provider acceptance and before commit can still duplicate delivery if the provider ignores the key.
+- The same normalized filters count once over five minutes per account or anonymous session, independent of sort. Retry keys still replay for 24 hours. Browser replay records use session digests. Private API responses default to no-store. Staff sessions reject invalid timestamps. Live checks cover HTTPS origins, host configuration, second-step verification and console SMS.
+- Apply migrations before updating the API and workers. Two concurrent index migrations replace the old freshness index and add price and inbox ordering. Two nullable unique fields identify pending alerts and delivery receipts. Deploy the API before the web client.
+- Local checks passed for 384 API tests, 110 web tests, 15 language tests, schema, migrations, lint, type checking and production build. Chrome passed 14 selected phone and desktop flows on the configured local origin. Inbox controls were checked in both languages at 320, 390, 768, 1024 and 1440 px. Tests use sample data, simulated devices and fake providers. Live SMS, SMTP, devices and production traffic were outside this run.
+
 ## Level 2 web checks (11–23) · 27 December 2026
 
 - Split account-only screens, delayed query parsing, sized responsive photos and limited full gallery frames to the current and adjacent slides. Maps and 3D start near their sections. Constrained devices use lighter scenes and visitors can pause the cover pictures.
