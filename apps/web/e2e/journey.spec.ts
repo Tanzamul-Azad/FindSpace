@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { signedIn, signedInAsLister, call } from './accounts';
 import { expectNoAxeViolations } from './axe';
@@ -27,6 +28,9 @@ test('a printed board has a current status, safe share preview and itemized esti
   const file = await download;
   expect(file.suggestedFilename()).toBe('FindSpace-listing.png');
   expect(await file.failure()).toBeNull();
+  const png = await readFile(await file.path());
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   await page.keyboard.press('Escape');
   const card = await request.get('/share/bn/s-104');
   expect(card.headers()['content-type']).toContain('image/png');
@@ -178,6 +182,10 @@ test('a private visit update can be filtered, marked and dismissed', async ({ pa
     const event = await downloading;
     expect(event.suggestedFilename()).toBe('FindSpace-visit.ics');
     expect(await event.failure()).toBeNull();
+    const contents = await readFile(await event.path(), 'utf8');
+    expect(contents).toContain('DTSTART:' + utc + '\r\n');
+    expect(contents).toContain('CLASS:PRIVATE');
+    expect(contents).not.toContain(thread.id);
     await page.getByRole('button', { name: 'Check before leaving' }).click();
     await expect(page.getByText(/Waiting for the owner to confirm vacancy/).first()).toBeVisible();
     await host.goto(conversation);
