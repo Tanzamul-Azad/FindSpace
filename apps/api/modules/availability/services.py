@@ -93,6 +93,7 @@ def send_due(now: datetime) -> int:
                 defaults={"sent_at": now},
             )
             if new:
+                notifications.notify(place.lister, "availability", place.public_id, now)
                 if _remind(place, contacts.get(place.lister), blocks.get(place.block)):
                     sent += 1
                 else:
