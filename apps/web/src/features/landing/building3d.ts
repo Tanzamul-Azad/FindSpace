@@ -420,12 +420,22 @@ function play(
     if (on === running) return;
     running = on;
     last = performance.now();
-    if (on && !request) frame();
+    if (!on) {
+      cancelAnimationFrame(request);
+      request = 0;
+    } else if (!request) frame();
   };
   const size = new ResizeObserver(resize);
-  const sight = new IntersectionObserver(([entry]) => setRunning(!!entry?.isIntersecting), {
-    rootMargin: '100px',
-  });
+  let inRange = false;
+  const sync = () => setRunning(inRange && !document.hidden);
+  const sight = new IntersectionObserver(
+    ([entry]) => {
+      inRange = !!entry?.isIntersecting;
+      sync();
+    },
+    { rootMargin: '100px' },
+  );
+  document.addEventListener('visibilitychange', sync);
   resize();
   frame(); // The first full picture is the slowest one, so it is drawn before anyone sees it.
   size.observe(canvas);
@@ -437,6 +447,7 @@ function play(
     cancelAnimationFrame(request);
     size.disconnect();
     sight.disconnect();
+    document.removeEventListener('visibilitychange', sync);
     reach.dispose();
     finish?.dispose();
     delete canvas.dataset.ready;
