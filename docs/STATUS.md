@@ -4,8 +4,8 @@ Last updated: 27 Dec 2026. Update this file at the end of every working session.
 
 ## Building F on landing reload · 27 December 2026
 
-- Opening or reloading either home page now shows the building F on phones and desktops. The roof settles in 800 ms, then the dark window flickers twice and stays blue (#2178DC). Only pixels inside the square change during the flicker. The ground shadow stays still. The cover fades out over 320 ms. The full wordmark remains in the header.
-- The SVG uses the app icon geometry. The reveal waits for the window animation alongside fonts and the rooftop photo. A separate timeout releases the cover if hydration fails. Reduced motion and Save-Data bypass the cover.
+- Opening or reloading either home page now shows the building F on phones and desktops. The roof settles before the dark window flickers twice and stays blue (#2178DC). Only pixels inside the square change during the flicker. The ground shadow stays still. The cover fades out over 160 ms. The full wordmark remains in the header.
+- The SVG uses the app icon geometry. The roof and window run for up to 1.02 seconds, accelerating the remaining frames by 1.6× once fonts and the first two photo layers settle. No image or app bundle can extend the animation. A 1.25 second guard releases a stalled cover. Pointer, keyboard and wheel input dismiss it immediately. The search form appears underneath during the intro. Reduced motion and Save-Data bypass the cover.
 - Verified loads and reloads at 320, 390, 1440 and 1920 px in Chrome and WebKit, including skip preferences, a non-landing route and recovery with application scripts blocked. Chrome also completed the sequence with stylesheets delayed by 2.7 seconds. Web lint, typecheck, 90 unit tests and the production build passed. No physical device testing.
 - The browser suite records the roof and window sequence on first load and reload. The contrast check now waits for a painted frame with the text hidden and uses an in-memory canvas that works in WebKit. All ten targeted desktop and phone checks passed in WebKit.
 

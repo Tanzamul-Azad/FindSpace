@@ -6,23 +6,64 @@
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData)
     return;
 
+  // The page paints underneath. Never hold it for the app bundle or a slow image.
+  const maxCoverMs = 1250;
+  const readyRate = 1.6;
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timeout;
+  const clear = () => root.classList.remove('pl-on', 'pl-done');
+  function reveal(skip = false) {
+    if (signal.aborted) return;
+    controller.abort();
+    clearTimeout(timeout);
+    if (skip || !root.classList.contains('pl-on')) return clear();
+    root.classList.add('pl-done');
+    setTimeout(clear, 200);
+  }
+
+  function start() {
+    // A missing animation event must never leave a cover over the page.
+    clearTimeout(timeout);
+    timeout = setTimeout(() => reveal(true), maxCoverMs);
+    const images = document.querySelectorAll('.hero-scene[data-on] img');
+    const marks = document.querySelectorAll('.pl-roof, .pl-light');
+    const assets = [document.fonts.ready, ...Array.from(images, (img) => img.decode())];
+    // When the first scene is ready, speed up only the remaining frames.
+    // Changing the rate preserves the roof position and the window's delay.
+    void Promise.allSettled(assets).then(() => {
+      if (signal.aborted) return;
+      for (const mark of marks) {
+        for (const animation of mark.getAnimations()) {
+          if (animation.playState === 'running') animation.playbackRate = readyRate;
+        }
+      }
+    });
+  }
+
   root.classList.add('pl-on');
-  // Count the fail-open timeout from the cover's first frame. On a cold
-  // connection the stylesheet may arrive well after this script.
-  const guard = new AbortController();
-  const startGuard = () => {
-    guard.abort();
-    setTimeout(() => root.classList.remove('pl-on'), 2400);
-  };
   document.addEventListener(
     'animationstart',
     (event) => {
-      if (event.animationName === 'pl-settle') startGuard();
+      if (event.animationName === 'pl-settle') start();
     },
-    { signal: guard.signal },
+    { signal },
   );
-  // Also release the page if the browser suppresses CSS animations.
+  document.addEventListener(
+    'animationend',
+    (event) => {
+      if (event.animationName === 'pl-ignite') reveal();
+    },
+    { signal },
+  );
+  for (const type of ['pointerdown', 'keydown', 'wheel']) {
+    document.addEventListener(type, () => reveal(true), { capture: true, passive: true, signal });
+  }
+  // Some browsers suppress animations without reporting reduced motion.
+  const guard = () => {
+    timeout ??= setTimeout(() => reveal(true), maxCoverMs);
+  };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', startGuard, { signal: guard.signal });
-  } else startGuard();
+    document.addEventListener('DOMContentLoaded', guard, { signal });
+  } else guard();
 })();

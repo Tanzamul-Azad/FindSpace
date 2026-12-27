@@ -389,16 +389,13 @@
     transition: opacity 0.8s 0.5s linear;
   }
   .landing .hero-copy > * {
-    animation: hero-in 0.8s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: hero-in 0.48s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .landing .hero-copy > .search {
-    animation-delay: 0.65s;
+    animation-delay: 0.12s;
   }
   .landing .near-count b {
     animation: hero-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  html.pl-on:not(.pl-done) .landing .hero :is(.hero-rise, .hero-sky, .hero-copy > *) {
-    animation-play-state: paused;
   }
   @supports (animation-timeline: view()) {
     .landing .hero {

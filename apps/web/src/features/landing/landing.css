@@ -466,8 +466,8 @@ html.no-motion .landing .cursor {
   place-items: center;
   background: #fff;
   transition:
-    opacity 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0s linear 0.32s;
+    opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 160ms;
 }
 html.pl-on .landing .preloader {
   display: grid;
@@ -483,13 +483,14 @@ html.pl-done .landing .preloader {
 .landing .preloader svg {
   width: min(clamp(156px, 32vmin, 248px), 48vmin);
   overflow: visible;
-  --roof-time: 800ms;
+  --roof-time: 560ms;
+  --window-time: 460ms;
 }
 .landing .pl-roof {
   animation: pl-settle var(--roof-time) cubic-bezier(0.36, 0.04, 0.24, 1) both;
 }
 .landing .pl-light {
-  animation: pl-ignite 680ms var(--roof-time) linear both;
+  animation: pl-ignite var(--window-time) var(--roof-time) linear both;
 }
 @keyframes pl-settle {
   0%, 12% {
@@ -508,19 +509,19 @@ html.pl-done .landing .preloader {
 }
 /* Two brief starts, then the lit window holds steady before the cover lifts. */
 @keyframes pl-ignite {
-  0%, 8%, 20%, 25% {
+  0%, 7%, 26%, 34% {
     opacity: 0;
   }
-  12%, 17% {
+  13%, 20% {
     opacity: 0.64;
   }
-  30%, 36% {
+  40%, 48% {
     opacity: 0.94;
   }
-  40%, 44% {
+  54%, 58% {
     opacity: 0.2;
   }
-  52%, 100% {
+  68%, 100% {
     opacity: 1;
   }
 }

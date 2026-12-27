@@ -105,28 +105,11 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     if (calm) flag('no-motion');
     if (touch) flag('touch');
 
-    // The animation starts at first paint, often before hydration. Wait for its
-    // remaining time alongside the hero assets, without replaying it on hydration.
-    let release: () => void = () => undefined;
-    const ready = new Promise<void>((resolve) => (release = resolve));
-    if (root.classList.contains('pl-on')) {
-      const light = page.querySelector('.pl-light');
-      const roofs = page.querySelector<HTMLImageElement>('.hero-roofs');
-      const cap = setTimeout(finish, 1850);
-      function finish() {
-        clearTimeout(cap);
-        if (!alive || root.classList.contains('pl-done')) return;
-        if (!root.classList.contains('pl-on')) return release();
-        flag('pl-done');
-        release();
-      }
-      disposers.push(() => clearTimeout(cap));
-      void Promise.allSettled([
-        document.fonts.ready,
-        roofs?.decode(),
-        ...(light?.getAnimations() ?? []).map((animation) => animation.finished),
-      ]).then(finish);
-    } else release();
+    // The cover runs independently of hydration. Only below-the-fold reveals
+    // need to wait for its last frame or cancellation by the visitor.
+    const ready = Promise.allSettled(
+      page.querySelector('.pl-light')?.getAnimations().map((a) => a.finished) ?? [],
+    ).then(() => undefined);
 
     /** The photo that stands in when the 3D street cannot run. */
     const no3d = () => {
@@ -387,7 +370,7 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     const disposePage = () => {
       alive = false;
       for (const dispose of disposers.reverse()) dispose();
-      root.classList.remove(...added, 'pl-on');
+      root.classList.remove(...added, 'pl-on', 'pl-done');
     };
     if (calm) return disposePage;
 
