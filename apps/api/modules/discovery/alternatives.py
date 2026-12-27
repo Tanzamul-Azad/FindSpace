@@ -26,18 +26,9 @@ def alternatives(public_id: str, now: datetime) -> dict[str, Any]:
         if not hint:
             return {"rented": False, "results": []}
         category, block, gender, monthly = hint.category, hint.block, hint.gender, hint.monthly
-    source = geo.block(block)
-    if not source:
-        return {"rented": False, "results": []}
-    # Dhaka's latitude. Bucket by approximate distance rather than implying door-to-door precision.
-    distances: dict[str, int] = {}
-    for area in geo.areas():
-        for target in area.blocks:
-            km = (
-                (111 * (target.lat - source.lat)) ** 2 + (102 * (target.lng - source.lng)) ** 2
-            ) ** 0.5
-            if km <= 5:
-                distances[target.slug] = 0 if target.slug == block else 1 + int(km)
+    distances = geo.nearby_bands(block)
+    if not distances:
+        return {"rented": current is None, "results": []}
     candidates = (
         shown.exclude(pk=public_id)
         .filter(

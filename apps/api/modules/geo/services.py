@@ -68,3 +68,21 @@ def block_exists(slug: str) -> bool:
 
 def area_slugs() -> set[str]:
     return set(Area.objects.values_list("slug", flat=True))
+
+
+def nearby_bands(slug: str) -> dict[str, int]:
+    """One projection for the Dhaka block catalogue, without area names or descriptions."""
+    centres = {
+        key: (point.x, point.y)
+        for key, point in Block.objects.order_by().values_list("slug", "center")
+    }
+    if slug not in centres:
+        return {}
+    lng, lat = centres[slug]
+    bands = {}
+    for key, (x, y) in centres.items():
+        # Approximate kilometres at Dhaka's latitude. These are block centres only.
+        squared = (111 * (y - lat)) ** 2 + (102 * (x - lng)) ** 2
+        if squared <= 25:
+            bands[key] = 0 if key == slug else 1 + int(squared**0.5)
+    return bands
