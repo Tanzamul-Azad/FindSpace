@@ -173,27 +173,31 @@ class Page:
     hidden_by_unknown: int
 
 
-def _matching(query: Query, now: datetime, include_unknown: bool) -> QuerySet[DiscoverableUnit]:
-    units = fresh(now)
+def _conditions(query: Query, include_unknown: bool) -> Q:
+    matches = Q()
     if query.categories:
-        units = units.filter(category__in=query.categories)
+        matches &= Q(category__in=query.categories)
     if query.areas:
-        units = units.filter(area__in=query.areas)
+        matches &= Q(area__in=query.areas)
     if query.near:
-        units = units.filter(**{f"travel__{query.near}__lte": NEAR_MINUTES})
+        matches &= Q(**{f"travel__{query.near}__lte": NEAR_MINUTES})
     if query.max_monthly is not None:
-        units = units.filter(monthly_total__lte=query.max_monthly)
+        matches &= Q(monthly_total__lte=query.max_monthly)
         # A lower bound under budget may still be over it: left out unless asked for.
         if not include_unknown:
-            units = units.filter(monthly_is_partial=False)
+            matches &= Q(monthly_is_partial=False)
     if query.gender:
         suits: list[str] = [query.gender] if query.gender_only else [query.gender, "any"]
-        units = units.filter(gender__in=suits)
+        matches &= Q(gender__in=suits)
     if query.available_by:
-        units = units.filter(available_from__lte=query.available_by)
+        matches &= Q(available_from__lte=query.available_by)
     if query.features:
-        units = units.filter(features__contains=list(query.features))
-    return units
+        matches &= Q(features__contains=list(query.features))
+    return matches
+
+
+def _matching(query: Query, now: datetime, include_unknown: bool) -> QuerySet[DiscoverableUnit]:
+    return fresh(now).filter(_conditions(query, include_unknown))
 
 
 def _ordered(query: Query, now: datetime) -> QuerySet[DiscoverableUnit]:
@@ -207,18 +211,23 @@ def _ordered(query: Query, now: datetime) -> QuerySet[DiscoverableUnit]:
 
 def search(query: Query, now: datetime, offset: int, limit: int) -> Page:
     units = _ordered(query, now)
-    total = units.count()
     hidden = 0
     if query.max_monthly is not None and not query.include_unknown:
-        hidden = _matching(query, now, include_unknown=True).count() - total
-    rows = units.values_list("card", "detail__commutes")[offset : offset + limit]
-    # Someone going to a landmark sees the time to it, not to the nearest one.
-    cards = [
-        {**card, "commute": next(trip for trip in travel if trip["to"] == query.near)}
-        if query.near
-        else card
-        for card, travel in rows
-    ]
+        totals = _matching(query, now, include_unknown=True).aggregate(
+            known=Count("pk", filter=Q(monthly_is_partial=False)),
+            partial=Count("pk", filter=Q(monthly_is_partial=True)),
+        )
+        total, hidden = totals["known"], totals["partial"]
+    else:
+        total = units.count()
+    window = units[offset : offset + limit]
+    if query.near:
+        cards = [
+            {**card, "commute": next(trip for trip in travel if trip["to"] == query.near)}
+            for card, travel in window.values_list("card", "detail__commutes")
+        ]
+    else:
+        cards = list(window.values_list("card", flat=True))
     return Page(cards=cards, total=total, hidden_by_unknown=hidden)
 
 
@@ -322,9 +331,7 @@ def summary(query: Query, now: datetime) -> Summary:
     counts = (
         fresh(now).aggregate(
             **{
-                key: Count(
-                    "pk", filter=Q(pk__in=_matching(loose, now, loose.include_unknown).values("pk"))
-                )
+                key: Count("pk", filter=_conditions(loose, loose.include_unknown))
                 for key, loose in loose_filters.items()
             }
         )
@@ -342,25 +349,28 @@ def count(query: Query, now: datetime) -> int:
 def active_count(now: datetime) -> tuple[int, int]:
     """(places renters can see, how many of them were confirmed in the last 72 hours)."""
     units = fresh(now).filter(available_from__lte=timezone.localdate(now))
-    return units.count(), units.filter(confirmed_at__gte=now - _RECENT).count()
+    counts = units.aggregate(
+        total=Count("pk"), recent=Count("pk", filter=Q(confirmed_at__gte=now - _RECENT))
+    )
+    return counts["total"], counts["recent"]
 
 
 def detail(public_id: str, now: datetime) -> dict[str, Any] | None:
     """The public detail of a place search would show, or None."""
-    unit = fresh(now).filter(public_id=public_id).first()
-    return {**unit.card, **unit.detail} if unit else None
+    row = fresh(now).filter(public_id=public_id).values_list("card", "detail").first()
+    return {**row[0], **row[1]} if row else None
 
 
 def card(public_id: str, now: datetime) -> dict[str, Any] | None:
     """The card of a place search would show, or None."""
-    unit = fresh(now).filter(public_id=public_id).first()
-    return unit.card if unit else None
+    return fresh(now).filter(public_id=public_id).values_list("card", flat=True).first()
 
 
 def details(public_ids: list[str], now: datetime) -> list[dict[str, Any]]:
     """The public details of those places still shown, in the order asked."""
-    found = {unit.public_id: unit for unit in fresh(now).filter(public_id__in=public_ids)}
-    return [{**found[i].card, **found[i].detail} for i in public_ids if i in found]
+    rows = fresh(now).filter(public_id__in=public_ids).values_list("pk", "card", "detail")
+    found = {pk: {**card, **detail} for pk, card, detail in rows}
+    return [found[i] for i in public_ids if i in found]
 
 
 def shown_ids(ids: list[str], now: datetime) -> set[str]:
