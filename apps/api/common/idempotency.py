@@ -35,13 +35,16 @@ def require_key(request: Request) -> str:
     return key
 
 
-def _scope(request: Request) -> str:
+def _scopes(request: Request) -> tuple[str, ...]:
     if request.user.is_authenticated:
-        return f"u:{request.user.pk}"
+        return (f"u:{request.user.pk}",)
     session = request._request.session
     if session.session_key is None:
         session.save()
-    return f"s:{session.session_key}"
+    # Do not copy a bearer credential into the replay table. Continue to find unexpired
+    # answers from the previous release while the normal 24-hour purge retires them.
+    digest = salted_hmac("replay-session", str(session.session_key), algorithm="sha256").hexdigest()
+    return f"browser:{digest}", f"s:{session.session_key}"
 
 
 def idempotent[View: Callable[..., Response]](view: View) -> View:
@@ -50,7 +53,8 @@ def idempotent[View: Callable[..., Response]](view: View) -> View:
     @wraps(view)
     def wrapper(self: Any, request: Request, *args: Any, **kwargs: Any) -> Response:
         key = require_key(request)
-        scope = _scope(request)
+        scopes = _scopes(request)
+        scope = scopes[0]
         # The same key arriving twice at once (a double tap on a slow connection) waits for the
         # first to finish, then gets its answer.
         content = (
@@ -64,7 +68,7 @@ def idempotent[View: Callable[..., Response]](view: View) -> View:
         with transaction.atomic():
             locks.until_commit(f"idempotency:{scope}:{key}")
             found = IdempotencyRecord.objects.filter(
-                scope=scope, key=key, created_at__gte=timezone.now() - KEEP_FOR
+                scope__in=scopes, key=key, created_at__gte=timezone.now() - KEEP_FOR
             ).first()
             if found is not None:
                 if (

@@ -6,7 +6,7 @@ from django.db import models
 class IdempotencyRecord(models.Model):
     """The answer to one state-changing request, replayed when the same key is sent again."""
 
-    # Who sent it: a signed-in account ("u:<id>") or a browser session ("s:<key>").
+    # Who sent it: a signed-in account ("u:<id>") or a browser session digest.
     scope = models.CharField(max_length=80)
     key = models.CharField(max_length=64)
     fingerprint = models.CharField(max_length=64, default="")
