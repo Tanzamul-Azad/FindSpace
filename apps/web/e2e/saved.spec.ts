@@ -71,7 +71,11 @@ test('a stale comparison cannot show an unsaved place, removal offers undo', asy
   await expect(main.getByRole('table')).toHaveCount(0);
   await main.getByRole('link', { name: 'Change places' }).click();
   await main.getByRole('button', { name: 'Save Seat in East Rampura' }).click();
-  await expect(main.getByText(/Tap the heart/)).toBeVisible();
+  await expect(main.getByText(/Save two places to compare/)).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Find a place' })).toHaveAttribute(
+    'href',
+    '/en/search',
+  );
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
