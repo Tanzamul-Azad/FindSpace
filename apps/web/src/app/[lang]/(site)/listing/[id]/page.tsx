@@ -8,7 +8,7 @@ import { Suspense } from 'react';
 import { blocks, costOf, parseSearchQuery, placeName } from '@findspace/contracts';
 import { fill, formatTaka } from '@findspace/i18n/format';
 import { PageMain } from '@/components/page-main';
-import { alternatives, findListing, findListingShell } from '@/features/listing/data';
+import { alternatives, findListing } from '@/features/listing/data';
 import { ListingDetailView } from '@/features/listing/listing-detail';
 import { ResultsLink } from '@/features/listing/results-link';
 import { searchHref } from '@/features/search/href';
@@ -31,7 +31,8 @@ export async function generateMetadata({
 }: PageProps<'/[lang]/listing/[id]'>): Promise<Metadata> {
   const { id } = await params;
   const { locale, t } = await getDictionary();
-  const listing = await findListingShell(id);
+  await connection();
+  const listing = await findListing(id);
   if (!listing) return { title: t.detail.notFound.title, robots: { index: false } };
   const cost = costOf(listing);
   const amount = formatTaka(cost.monthly, locale);
@@ -87,8 +88,6 @@ async function ListingContent({ params, searchParams }: ListingPageProps) {
   const { locale, t } = await getDictionary();
   await connection();
   const scanned = (await searchParams).via === 'board';
-  // Reuse the same live fetch as the streamed status. A recently rented
-  // listing should reach its alternatives even during the metadata cache window.
   const listing = await findListing(id);
   if (!listing) {
     const options = await alternatives(id);
