@@ -61,3 +61,36 @@ def test_retention_filters_and_pagination(request: pytest.FixtureRequest) -> Non
     assert host.get(PATH + "?unread=true").json()["items"] == []
     center.forget(person)
     assert not Notice.objects.filter(account=person).exists()
+
+
+def test_muting_a_topic_only_affects_new_notifications_for_that_account(
+    request: pytest.FixtureRequest,
+) -> None:
+    host: Api = request.getfixturevalue("owner")
+    visitor: Api = request.getfixturevalue("renter")
+    unit: str = request.getfixturevalue("place")
+    url = PATH + "/preferences"
+    assert Api().call("POST", url, {"kind": "message", "muted": True}).status_code in (401, 403)
+    assert host.call("POST", url, {"kind": "bogus", "muted": True}).status_code == 400
+    assert (
+        host.client.post(
+            url, {"kind": "message", "muted": True}, content_type="application/json"
+        ).status_code
+        == 403
+    )
+    write(visitor, unit)
+    initial = host.get(PATH).json()["items"]
+    for _ in range(2):
+        assert host.call("POST", url, {"kind": "message", "muted": True}).status_code == 204
+    assert host.get(PATH).json()["muted"] == ["message"]
+    assert visitor.get(PATH).json()["muted"] == []
+    write(visitor, unit, "Are weekends possible?")
+    assert host.get(PATH).json()["items"] == initial
+    assert ask(visitor, unit, at()).status_code in (200, 201)
+    assert host.get(PATH).json()["items"][0]["kind"] == "visit"
+    assert host.call("POST", url, {"kind": "message", "muted": False}).status_code == 204
+    write(visitor, unit, "Thank you")
+    latest = host.get(PATH).json()
+    assert latest["muted"] == []
+    assert latest["items"][0]["kind"] == "message"
+    assert latest["items"][0]["id"] > initial[0]["id"]
