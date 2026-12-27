@@ -20,6 +20,13 @@ test('a printed board has a current status, safe share preview and itemized esti
   await expect
     .poll(() => dialog.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBe(1200);
+  const image = dialog.getByRole('link', { name: 'Download card (PNG)' });
+  await expect(image).toHaveAttribute('href', '/share/en/s-104');
+  const download = page.waitForEvent('download');
+  await image.click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('FindSpace-listing.png');
+  expect(await file.failure()).toBeNull();
   await page.keyboard.press('Escape');
   const card = await request.get('/share/bn/s-104');
   expect(card.headers()['content-type']).toContain('image/png');
