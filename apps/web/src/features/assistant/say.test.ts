@@ -62,9 +62,10 @@ describe('an answer in words', () => {
   });
 
   it('distinguishes incomplete bills and an explicit zero advance', () => {
-    const answer = (home: ListingCard) => say({...nothing,topic:'advance',places:[home]},'en',en,now);
-    expect(answer({...place,serviceCharge:null})).toContain('at least');
-    expect(answer({...place,advanceMonths:0})).toContain('No advance');
+    const answer = (home: ListingCard) =>
+      say({ ...nothing, topic: 'advance', places: [home] }, 'en', en, now);
+    expect(answer({ ...place, serviceCharge: null })).toContain('at least');
+    expect(answer({ ...place, advanceMonths: 0 })).toContain('No advance');
   });
 
   it('keeps the model’s own words, and admits what it did not understand', () => {

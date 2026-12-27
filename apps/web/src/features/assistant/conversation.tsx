@@ -156,7 +156,7 @@ export function Conversation({
 }
 
 /** What people usually say next to a search: at most two, and only what would change it. */
-function nextSteps({ search,topic }: AssistantReply, a: AssistantText['a']): string[] {
+function nextSteps({ search, topic }: AssistantReply, a: AssistantText['a']): string[] {
   if (topic === 'unclear') return [a.next.example, a.next.help];
   if (!search) return [];
   if (search.total === 0) {
