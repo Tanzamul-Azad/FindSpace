@@ -258,6 +258,7 @@ SPECTACULAR_SETTINGS = {
         "MessageRoleEnum": ["renter", "lister"],
         "StaffRoleEnum": "modules.identity.roles.ROLE_NAMES",
         "AccountEventEnum": "modules.identity.models.EventKind.values",
+        "NoticeKindEnum": "modules.notifications.models.Kind.values",
         "MoneyKindEnum": "modules.commerce.models.Kind.values",
         "MoneyCategoryEnum": "modules.commerce.models.Category.values",
         "ReportStatusEnum": "modules.trust.models.Status.values",
