@@ -1,6 +1,19 @@
 # Project status
 
-Last updated: 26 Dec 2026. Update this file at the end of every working session.
+Last updated: 27 Dec 2026. Update this file at the end of every working session.
+
+## Building F on landing reload · 27 December 2026
+
+- Opening or reloading either home page now shows the building F on phones and desktops. The roof settles before the dark window flickers twice and stays blue (#2178DC). Only pixels inside the square change during the flicker. The ground shadow stays still. The cover fades out over 160 ms. The full wordmark remains in the header.
+- The SVG uses the app icon geometry. The roof and window run for up to 1.02 seconds, accelerating the remaining frames by 1.6× once fonts and the first two photo layers settle. No image or app bundle can extend the animation. A 1.25 second guard releases a stalled cover. Pointer, keyboard and wheel input dismiss it immediately. The search form appears underneath during the intro. Reduced motion and Save-Data bypass the cover.
+- Verified loads and reloads at 320, 390, 1440 and 1920 px in Chrome and WebKit, including skip preferences, a non-landing route and recovery with application scripts blocked. Chrome also completed the sequence with stylesheets delayed by 2.7 seconds. Web lint, typecheck, 90 unit tests and the production build passed. No physical device testing.
+- The browser suite records the roof and window sequence on first load and reload. The contrast check now waits for a painted frame with the text hidden and uses an in-memory canvas that works in WebKit. All ten targeted desktop and phone checks passed in WebKit.
+
+## FindSpace wordmark and small icons · 27 December 2026
+
+- The site and the four static prototypes use the approved single-line artwork. Both colour variants have a 473 × 125 viewBox. The home link is 1.618 times the height of the wordmark, with a 44 px minimum. Only the static prototypes retain a loading bar. The live landing uses the animated F above.
+- Square icons and the landing cover use the roof and building F. The favicon has 16, 32, 48 and 64 px frames with a separate drawing for 16 px. Apple and install icons use the same motif. The maskable version fits the central 80% safe circle.
+- Web lint, typecheck, 90 tests and the production build passed. WebKit checked 11 public routes in both languages at six widths from 320 to 1440 px. No logo distortion, horizontal page overflow or header collisions were found. The Bangla home and About headers passed the targeted axe checks. Served icons matched the source files. Physical devices and signed-in flows were not tested.
 
 ## FindSpace everywhere · 26 December 2026
 

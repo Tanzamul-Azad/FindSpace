@@ -50,7 +50,7 @@ export function SiteHeader({ locale, t, variant = 'bar', languageSwitch }: SiteH
         <Link
           href={`/${locale}`}
           aria-label={t.common.home}
-          className={`${styles.home} inline-flex h-11 shrink-0 items-center text-[21px] min-[360px]:text-[23px] min-[390px]:text-[24px] md:h-12 md:text-[27px]`}
+          className={`${styles.home} inline-flex shrink-0 items-center text-[21px] min-[360px]:text-[23px] min-[390px]:text-[24px] md:text-[27px]`}
         >
           <Wordmark name={t.common.brand} />
         </Link>

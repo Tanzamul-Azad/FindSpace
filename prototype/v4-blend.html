@@ -42,8 +42,6 @@ body{background:transparent}
 /* nav */
 .nav{position:fixed;inset:calc(var(--frame) + 12px) 0 auto;z-index:50}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 8px 0 20px;border-radius:999px;background:rgba(255,255,255,.76);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 30px -20px rgba(15,31,52,.3)}
-.brand{font-weight:600;font-size:18px;letter-spacing:-.03em}
-.brand i{font-family:var(--accent-font);font-weight:400;font-size:1.2em;color:var(--accent)}
 .nav nav{display:flex;gap:26px;font-size:14px;font-weight:500;color:var(--muted)}
 .nav nav a:hover{color:var(--ink)}
 .nav .btn{height:44px}
@@ -313,8 +311,8 @@ body{background:transparent}
 .foot-legal{display:flex;justify-content:space-between;align-items:center;gap:16px 28px;flex-wrap:wrap;padding:22px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .foot-legal nav{display:flex;gap:20px;flex-wrap:wrap}
 .foot-legal a:hover{color:var(--ink)}
-.wordmark{font-family:var(--display);font-weight:500;letter-spacing:-.06em;font-size:clamp(80px,19vw,300px);line-height:.78;color:var(--ink);opacity:.06;white-space:nowrap;margin:8px 0 -.12em;user-select:none;pointer-events:none}
-.wordmark i{font-family:var(--accent-font);font-weight:400;letter-spacing:-.02em}
+.wordmark{opacity:.06;margin-top:8px;user-select:none;pointer-events:none}
+.wordmark img{width:100%;height:auto}
 @media (max-width:1000px){.foot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-brand{grid-column:1/-1}}
 @media (max-width:760px){.foot-col ul{gap:0}.foot-col a{display:inline-flex;align-items:center;min-height:44px}.foot-cta{grid-template-columns:1fr;gap:28px}.foot-cta .acts .btn{flex:1;justify-content:center}}
 
@@ -536,12 +534,12 @@ body{background:transparent}
 </style>
 </head>
 <body>
-<div class="preloader" aria-hidden="true"><span class="brand">Find<i>Space</i></span><span class="pl-bar"><b></b></span></div>
+<div class="preloader" aria-hidden="true"><span class="brand"><img src="assets/findspace.svg" width="473" height="125" alt="FindSpace"></span><span class="pl-bar"><b></b></span></div>
 <div class="tints" aria-hidden="true"><i data-tint="white" style="background:var(--tint-white)" class="on"></i><i data-tint="sky" style="background:var(--tint-sky)"></i><i data-tint="warm" style="background:var(--tint-warm)"></i><i data-tint="mint" style="background:var(--tint-mint)"></i><i data-tint="plaster" style="background:var(--tint-plaster)"></i></div>
 <div class="cursor"><span>View</span></div>
 
 <header class="nav"><div class="wrap">
-  <a class="brand" href="#">Find<i>Space</i></a>
+  <a class="brand" href="#"><img src="assets/findspace.svg" width="473" height="125" alt="FindSpace"></a>
   <nav><a href="#deck">Rooms</a><a href="#how">How we check</a><a href="#areas">Areas</a><a href="#owners">For owners</a></nav>
   <a class="btn btn--primary" href="#owners">List free</a>
 </div></header>
@@ -743,7 +741,7 @@ body{background:transparent}
     </ul>
     <div class="foot-grid">
       <div class="foot-brand">
-        <a class="brand" href="#top">Find<i>Space</i></a>
+        <a class="brand" href="#top"><img src="assets/findspace.svg" width="473" height="125" alt="FindSpace"></a>
         <p>Seats, rooms and mess in Dhaka that a person has checked, with the date on every listing.</p>
         <div class="lang" role="group" aria-label="Language"><button class="on" aria-pressed="true">English</button><button aria-pressed="false" lang="bn">বাংলা</button></div>
         <div class="foot-contact"><a class="btn btn--ghost" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.5A8.4 8.4 0 1 1 21 11.5z"/></svg>Chat on WhatsApp</a><span>A person replies, not a bot</span></div>
@@ -761,7 +759,7 @@ body{background:transparent}
       <nav aria-label="Legal"><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Cookie settings</a></nav>
       <span>Prototype: listings, dates and prices are sample data. Photos: Unsplash · Video: Pexels (aerial Dhaka at sunset)</span>
     </div>
-    <div class="wordmark" aria-hidden="true">Find<i>Space</i></div>
+    <div class="wordmark" aria-hidden="true"><img src="assets/findspace.svg" width="473" height="125" alt=""></div>
   </div>
 </footer>
 

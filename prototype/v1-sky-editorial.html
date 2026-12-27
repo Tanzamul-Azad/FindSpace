@@ -23,8 +23,7 @@
 /* nav */
 .nav{position:fixed;inset:16px 0 auto;z-index:50}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between}
-.brand{font-family:var(--display);font-size:22px;letter-spacing:-.02em;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,.7)}
-.brand b{font-weight:400;color:var(--accent)}
+.brand{padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,.7)}
 .pillnav{display:flex;gap:2px;padding:5px;border-radius:999px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,.7)}
 .pillnav a{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:500;transition:background .3s}
 .pillnav a:hover{background:#fff}
@@ -145,7 +144,7 @@ footer .row{display:flex;justify-content:space-between;gap:20px;color:var(--mute
 <div class="progress" id="progress"></div>
 
 <header class="nav"><div class="wrap">
-  <a class="brand" href="#">Find<b>·</b>Space</a>
+  <a class="brand" href="#"><img src="assets/findspace.svg" width="473" height="125" alt="FindSpace"></a>
   <nav class="pillnav"><a href="#fresh">Seats</a><a href="#fresh">Rooms</a><a href="#proof">How we check</a><a href="#owners">For owners</a></nav>
   <a class="btn btn--primary" href="#owners" data-magnetic>List your place</a>
 </div></header>

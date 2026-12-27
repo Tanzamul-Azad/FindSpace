@@ -3,7 +3,7 @@
   position: relative;
   display: inline-block;
   width: 4.73em;
-  height: 1.25em;
+  aspect-ratio: 473 / 125;
   vertical-align: -0.2em;
   line-height: 1;
   flex: none;
@@ -37,6 +37,11 @@
   view-transition-name: site-header;
 }
 
+/* The mark fills 61.8% of the home link's height. Keep a 44px minimum on small phones. */
+.home {
+  height: max(2.75rem, calc(1.25em * 1.618034));
+}
+
 /* Centre the lettering, not the roof, without moving the link's hit area. */
 .home .wordmark {
   top: -0.06em;
@@ -45,7 +50,7 @@
 @media (forced-colors: active) {
   .wordmark {
     width: auto;
-    height: auto;
+    aspect-ratio: auto;
     vertical-align: baseline;
     background: none !important;
   }

@@ -105,45 +105,11 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     if (calm) flag('no-motion');
     if (touch) flag('touch');
 
-    // The document script arms the preloader on the first landing visit in a session.
-    let release: () => void = () => undefined;
-    const ready = new Promise<void>((resolve) => (release = resolve));
-    const roofs = page.querySelector<HTMLImageElement>('.hero-roofs');
-    if (root.classList.contains('pl-on')) {
-      const started = performance.now();
-      const bar = page.querySelector<HTMLElement>('.pl-bar b');
-      let finished = false;
-      const finish = () => {
-        if (finished || !alive) return;
-        finished = true;
-        bar?.style.setProperty('--p', '1');
-        const timer = setTimeout(
-          () => {
-            flag('pl-done');
-            try {
-              sessionStorage.setItem('rah-seen', '1');
-            } catch {
-              // Private mode: the preloader simply shows again next visit.
-            }
-            release();
-          },
-          Math.max(0, 450 - (performance.now() - started)) + 180,
-        );
-        disposers.push(() => clearTimeout(timer));
-      };
-      const tasks = [
-        document.fonts.ready,
-        // Decoded, so the rooftops never pop in over the motto
-        roofs?.decode().catch(() => undefined) ?? Promise.resolve(),
-      ];
-      let done = 0;
-      tasks.forEach((task) =>
-        task.then(() => bar?.style.setProperty('--p', (++done / tasks.length).toFixed(3))),
-      );
-      void Promise.all(tasks).then(finish);
-      const cap = setTimeout(finish, 1600);
-      disposers.push(() => clearTimeout(cap));
-    } else release();
+    // The cover runs independently of hydration. Only below-the-fold reveals
+    // need to wait for its last frame or cancellation by the visitor.
+    const ready = Promise.allSettled(
+      page.querySelector('.pl-light')?.getAnimations().map((a) => a.finished) ?? [],
+    ).then(() => undefined);
 
     /** The photo that stands in when the 3D street cannot run. */
     const no3d = () => {
@@ -404,7 +370,7 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     const disposePage = () => {
       alive = false;
       for (const dispose of disposers.reverse()) dispose();
-      root.classList.remove(...added, 'pl-on');
+      root.classList.remove(...added, 'pl-on', 'pl-done');
     };
     if (calm) return disposePage;
 
