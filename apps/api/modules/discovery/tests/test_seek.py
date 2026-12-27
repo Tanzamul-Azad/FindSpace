@@ -18,7 +18,7 @@ def test_seek_survives_changes_and_equal_sort_keys(
     for key in ("a", "b", "c", "d"):
         make_listing(public_id=key, confirmed_at=stamp)
     make_listing(public_id="e", confirmed_at=stamp - timedelta(minutes=1), rent=8000)
-    params = {"sort": sort, "limit": 2}
+    params = {"sort": sort, "limit": "2"}
     first = client.get("/v1/listings", params).json()
     assert [item["id"] for item in first["results"]] == ["a", "b"]
     # The boundary disappears, while two new items enter ahead of it.
