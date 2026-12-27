@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { buttonStyles } from '@findspace/ui/button';
 import { connection } from 'next/server';
-import { alternates } from '@/lib/site';
+import { alternates, siteUrl } from '@/lib/site';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -40,12 +40,32 @@ export async function generateMetadata({
     block: placeName(listing.block, locale),
     amount: cost.monthlyIsPartial ? fill(t.listing.from, { amount }) : amount,
   };
+  const title = fill(t.detail.metaTitle, values);
+  const description = fill(t.detail.metaDescription, values);
+  const url = siteUrl() + '/' + locale + '/listing/' + encodeURIComponent(id);
+  const image =
+    siteUrl() +
+    '/share/' +
+    locale +
+    '/' +
+    encodeURIComponent(id) +
+    '?v=' +
+    Date.parse(listing.confirmedAt);
   return {
-    title: fill(t.detail.metaTitle, values),
-    description: fill(t.detail.metaDescription, values),
+    title,
+    description,
     alternates: alternates(locale, `/listing/${encodeURIComponent(id)}`),
     ...(id.startsWith('s-') && { robots: { index: false } }),
-    openGraph: { images: [{ url: listing.photoUrl }] },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: 'website',
+      siteName: t.common.brand,
+      locale: locale === 'bn' ? 'bn_BD' : 'en_GB',
+      images: [{ url: image, width: 1200, height: 630, type: 'image/png', alt: description }],
+    },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
 

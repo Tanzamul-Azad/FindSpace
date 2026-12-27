@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import Image from 'next/image';
 import { Copy, Check } from 'lucide-react';
 import { Button } from '@findspace/ui/button';
 import type { ShareProps } from './share-listing';
@@ -8,6 +9,7 @@ import type { ShareProps } from './share-listing';
 export default function ShareActions({ t, title, url }: ShareProps & { url: string }) {
   const field = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
+  const [showPreview, setShowPreview] = useState(true);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -19,6 +21,17 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
   };
   return (
     <>
+      {showPreview && (
+        <Image
+          src={new URL(url).pathname.replace(/^\/(bn|en)\/listing\//, '/share/$1/')}
+          className="mt-3 w-full rounded-md border border-line"
+          width={1200}
+          height={630}
+          alt={title}
+          unoptimized
+          onError={() => setShowPreview(false)}
+        />
+      )}
       <label className="my-4 block">
         {title}
         <input
@@ -46,7 +59,7 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
           className="mt-3"
           onClick={async () => {
             try {
-              await navigator.share({ title, url });
+              await navigator.share({ title, text: title, url });
             } catch (e) {
               if (!(e instanceof DOMException && e.name === 'AbortError')) setStatus(t.manual);
             }
