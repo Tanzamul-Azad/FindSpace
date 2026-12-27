@@ -31,7 +31,7 @@ _SPOKEN = re.compile(
     + "|".join(sorted(_VALUES, key=len, reverse=True))
     + rf")(?=\s*(?:{_UNIT}|শো|শত|sho|hundred))"
 )
-_HALF = re.compile(clean(r"(?:সাড়ে|সাড়ে|sare|saare|share)\s*(\d{1,2})\s*(?=হাজার|hajar|hazar|k\b)"))
+_HALF = re.compile(clean(r"(?:সাড়ে|সাড়ে|sare|saare)\s*(\d{1,2})\s*(?=হাজার|hajar|hazar|k\b)"))
 _HUNDREDS = re.compile(r"(\d{1,2})\s*(?:হাজার|hajar|hazar|thousand)\s*(\d)\s*(?:শত|শো|sho|hundred)")
 _PHONE = re.compile(r"(?<!\d)(?:\+?88[ -]?)?01[3-9](?:[ .-]?\d){8}(?!\d)")
 _DEPOSIT = re.compile(

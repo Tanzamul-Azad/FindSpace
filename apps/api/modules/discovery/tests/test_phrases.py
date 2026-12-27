@@ -19,6 +19,7 @@ pytestmark = pytest.mark.django_db
             "seat ba room rampurate sare choy hajar, wi fi",
             {"type": "room,seat", "area": "rampura", "max": "6500", "has": "wifi"},
         ),
+        ("room share 6k", {"type": "room", "max": "6000"}),
         ("এক লাখে ফ্ল্যাট", {"type": "flat", "max": "100000"}),
         (
             "flat under 1.2 lakh from 2027-02-28, deposit 150000",
