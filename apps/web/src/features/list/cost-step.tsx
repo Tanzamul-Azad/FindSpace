@@ -9,7 +9,8 @@ import { parseAmount, saveDraft, useDraft } from './draft';
 import { placeName, PlacePreview } from './place-preview';
 import { RentGuide } from './rent-guide';
 import type { StepProps } from './step-types';
-import { input, Progress, StepActions, StepColumns, useHydrated } from './step-parts';
+import { useHydrated } from '@/lib/use-hydrated';
+import { input, Progress, StepActions, StepColumns } from './step-parts';
 import { usePlacePhotos } from './use-place-photos';
 
 const monthlyFields = [

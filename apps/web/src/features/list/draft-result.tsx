@@ -7,7 +7,7 @@ import { PersonHero } from '@/components/person-hero';
 import owner from '@/images/scenes/owner.webp';
 import { isStarted, useDraft, useMemoryOnlyDraft } from './draft';
 import type { StepProps } from './step-types';
-import { useHydrated } from './step-parts';
+import { useHydrated } from '@/lib/use-hydrated';
 
 /** The end of the list flow: the place is with our team, saved to the account, or still a draft. */
 export function DraftResult({ locale, t }: Pick<StepProps, 'locale' | 't'>) {
