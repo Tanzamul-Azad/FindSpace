@@ -34,3 +34,23 @@ def test_views_and_owner_statistics(request: pytest.FixtureRequest) -> None:
     assert answer(visitor, thread, "cancelled").status_code == 200
     assert host.get(path).json()[0]["visits"] == 0
     assert visitor.get(path + "?listing=" + unit).json() == []
+
+
+def test_only_renters_can_report_attendance_after_the_visit(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host: Api = request.getfixturevalue("owner")
+    visitor: Api = request.getfixturevalue("renter")
+    unit: str = request.getfixturevalue("place")
+    when = at(1)
+    thread = ask(visitor, unit, when).json()
+    assert answer(host, thread, "agreed").status_code == 200
+    assert answer(visitor, thread, "attended").status_code == 409
+    assert host.get("/v1/me/performance").json()[0]["attended"] == 0
+    monkeypatch.setattr(timezone, "now", lambda: when + timedelta(minutes=30))
+    assert answer(host, thread, "attended").status_code == 403
+    assert answer(visitor, thread, "attended").status_code == 200
+    assert answer(visitor, thread, "attended").status_code == 409
+    item = host.get("/v1/me/performance").json()[0]
+    assert item["attended"] == 1
+    assert item["visits"] == 1
