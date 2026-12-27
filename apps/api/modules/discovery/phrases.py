@@ -19,12 +19,41 @@ _NUMBERS = {
     10: "দশ|dosh|ten",
     11: "এগারো|egaro|eleven",
     12: "বারো|baro|twelve",
-    15: "পনেরো|ponero|fifteen",
+    13: "তেরো|তের|tero|thirteen",
+    14: "চৌদ্দ|choddo|chouddo|fourteen",
+    15: "পনেরো|পনের|ponero|fifteen",
+    16: "ষোল|ষোলো|sholo|sixteen",
+    17: "সতেরো|সতের|shotero|seventeen",
+    18: "আঠারো|আঠার|atharo|eighteen",
+    19: "উনিশ|unish|nineteen",
     20: "বিশ|bish|twenty",
-    25: "পঁচিশ|pochish|twenty five",
+    21: "একুশ|ekush",
+    22: "বাইশ|baish",
+    23: "তেইশ|teish",
+    24: "চব্বিশ|chobbish",
+    25: "পঁচিশ|pochish",
+    26: "ছাব্বিশ|chabbish",
+    27: "সাতাশ|সাতাইশ|shatash",
+    28: "আটাশ|আঠাশ|atash",
+    29: "ঊনত্রিশ|উনত্রিশ|unotrish",
     30: "ত্রিশ|trish|thirty",
+    35: "পঁয়ত্রিশ|poytrish|thirty five",
+    40: "চল্লিশ|chollish|forty",
+    45: "পঁয়তাল্লিশ|poytallish|forty five",
+    50: "পঞ্চাশ|ponchash|fifty",
+    60: "ষাট|sixty",
+    70: "সত্তর|shottor|seventy",
+    80: "আশি|ashi|eighty",
+    90: "নব্বই|nobboi|ninety",
 }
 _VALUES = {clean(alias): str(n) for n, aliases in _NUMBERS.items() for alias in aliases.split("|")}
+# Treat "twenty-two thousand" as one amount, not the last two thousand.
+for multiple in range(20, 100, 10):
+    tens = _NUMBERS[multiple].split("|")[-1]
+    for digit in range(1, 10):
+        ones = _NUMBERS[digit].split("|")[-1]
+        for separator in (" ", "-"):
+            _VALUES[tens + separator + ones] = str(multiple + digit)
 _UNIT = r"(?:thousand|ha[zj]ar|হাজার|lakh|lac|লক্ষ|লাখ)"
 _SPOKEN = re.compile(
     r"(?<!\w)("
@@ -37,10 +66,12 @@ _PHONE = re.compile(r"(?<!\d)(?:\+?88[ -]?)?01[3-9](?:[ .-]?\d){8}(?!\d)")
 _DEPOSIT = re.compile(
     clean(
         r"(?:deposit|advance|ogrim|অগ্রিম|জামানত)\s*(?:of |is |[:=]\s*)?"
-        r"(?:tk |৳)?\s*\d[\d,.]*\s*(?:k\b|হাজার|hajar|hazar|thousand)?"
+        r"(?:tk\.?|bdt|৳)?\s*\d[\d,.]*\s*(?:k\b|হাজার|hajar|hazar|thousand|lakh|lac|লাখ|লক্ষ)?"
     )
 )
 _DATE = re.compile(r"(?<!\d)(20\d\d)-(\d{1,2})-(\d{1,2})(?!\d)")
+# Day first for Bangladesh. Match one separator consistently, never a budget range.
+_LOCAL_DAY = re.compile(r"(?<!\d)(\d{1,2})([/.-])(\d{1,2})\2(20\d\d)(?!\d)")
 _TOMORROW = re.compile(word("tomorrow", "আগামীকাল", "আগামিকাল", "agamikal", "kalke"))
 
 
@@ -54,6 +85,7 @@ def normalize(text: str) -> str:
 
 
 def explicit_day(text: str, today: date) -> tuple[str, date | None]:
+    text = _LOCAL_DAY.sub(r"\4-\3-\1", text)
     match = _DATE.search(text)
     if match:
         text = _DATE.sub(" ", text)
