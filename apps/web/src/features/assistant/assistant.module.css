@@ -12,3 +12,14 @@
     opacity: 0;
   }
 }
+
+/* Cached chunks open immediately. Only show feedback during a slower first download. */
+.pending {
+  animation: waiting 0s 180ms backwards;
+}
+
+@keyframes waiting {
+  from {
+    visibility: hidden;
+  }
+}

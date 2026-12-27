@@ -11,7 +11,7 @@ import { useUserResource } from '@/features/saved/user-resource';
 import type { Dictionary } from '@/i18n/dictionary';
 import styles from './assistant.module.css';
 import { AssistantMark } from './mark';
-import { openAssistant, useAssistantOpen } from './store';
+import { closeAssistant, openAssistant, useAssistantOpen } from './store';
 
 /** The panel with its words, one per language, loaded on first open. */
 const panel = (locale: Locale) =>
@@ -58,7 +58,21 @@ export function Assistant({ locale, t, late = false }: AssistantProps) {
         )}
       </button>
       {open && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div
+              className={cn(
+                styles.pending,
+                'fixed right-4 bottom-24 z-40 flex items-center gap-3 rounded-2xl bg-midnight px-4 py-1 text-sm text-on-midnight shadow-float lg:bottom-5',
+              )}
+            >
+              <span role="status">{t.loading}</span>
+              <button type="button" onClick={closeAssistant} className="min-h-11 px-1 underline">
+                {t.cancel}
+              </button>
+            </div>
+          }
+        >
           <Panel />
         </Suspense>
       )}

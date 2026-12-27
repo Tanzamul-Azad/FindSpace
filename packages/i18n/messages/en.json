@@ -7,7 +7,9 @@
     "notifications": "Notifications",
     "ask": {
       "open": "Ask FindSpace",
-      "news": "{n} new"
+      "news": "{n} new",
+      "loading": "Opening assistant…",
+      "cancel": "Cancel"
     }
   },
   "search": {
