@@ -1,11 +1,11 @@
 'use client';
 
-import type { AvailabilityAction, ListerPlace } from '@findspace/contracts';
+import { useEffect, useState } from 'react';
+import { OwnerQuestions, type AvailabilityAction, type ListerPlace } from '@findspace/contracts';
 import { Button } from '@findspace/ui/button';
 import { onAccountExit } from '@/features/auth/session';
 import { userResource, useUserResource } from '@/features/saved/user-resource';
-import { inbox } from '@/features/messages/messages-api';
-import { ApiError, newIdempotencyKey } from '@/lib/api';
+import { api, ApiError, newIdempotencyKey } from '@/lib/api';
 import { Gate } from './gate';
 import { Owner, type ChangeResult } from './owner';
 import { changeAvailability, fetchPlaces } from './places-api';
@@ -20,7 +20,18 @@ export default function OwnerContent({
   ...props
 }: WorkspaceProps & { resume: string; owner: string }) {
   const resource = useUserResource(places, owner);
-  const { data: conversations } = useUserResource(inbox, owner);
+  const [questions, setQuestions] = useState<OwnerQuestions>();
+  useEffect(() => {
+    const controller = new AbortController();
+    void api('/v1/me/messages/questions', {
+      schema: OwnerQuestions,
+      signal: controller.signal,
+      fresh: true,
+    }).then(setQuestions, () => {
+      // A missing badge must never block editing a listing. The inbox link stays available.
+    });
+    return () => controller.abort();
+  }, [owner]);
   const { t } = props;
 
   async function onChange(place: ListerPlace, action: AvailabilityAction): Promise<ChangeResult> {
@@ -49,9 +60,7 @@ export default function OwnerContent({
   }
 
   if (resource.status === 'ready') {
-    return (
-      <Owner {...props} places={resource.data} conversations={conversations} onChange={onChange} />
-    );
+    return <Owner {...props} places={resource.data} unread={questions} onChange={onChange} />;
   }
   return (
     <Gate

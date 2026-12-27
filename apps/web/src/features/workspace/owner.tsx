@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import type { AvailabilityAction, Conversation, ListerPlace } from '@findspace/contracts';
+import type { AvailabilityAction, OwnerQuestions, ListerPlace } from '@findspace/contracts';
 import { Building2, MessageCircle, ShieldCheck } from 'lucide-react';
 import { fill, formatNumber, formatShortDate } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
@@ -55,8 +55,7 @@ export function Owner(
   props: WorkspaceProps & {
     resume: string;
     places: ListerPlace[];
-    /** Every conversation of this person; the ones as a renter are left out here. */
-    conversations: Conversation[];
+    unread: OwnerQuestions | undefined;
     onChange: (place: ListerPlace, action: AvailabilityAction) => Promise<ChangeResult>;
   },
 ) {
@@ -145,7 +144,7 @@ export function Owner(
         : preferences.filter((c) => c.action !== action),
     );
 
-  const questions = props.conversations.filter(({ role }) => role === 'lister');
+  const questions = new Map(props.unread?.questions.map((q) => [q.listing, q]));
   const status = statusLine(items, props);
   const wide = items.length <= 2;
   const shown = inFilter(filter);
@@ -174,7 +173,7 @@ export function Owner(
           href: `/${locale}/messages`,
           icon: MessageCircle,
           label: t.messages,
-          count: questions.filter(({ unread }) => unread > 0).length,
+          ...(props.unread && { count: props.unread.total }),
         },
       ]}
       action={
@@ -236,7 +235,7 @@ export function Owner(
                 {...item}
                 index={i}
                 wide={wide}
-                question={questions.find((q) => q.place.id === item.place.id && q.unread > 0)}
+                question={questions.get(item.place.id)}
                 data={props}
                 actions={actions(item)}
               />
