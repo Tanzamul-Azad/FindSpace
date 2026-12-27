@@ -9,7 +9,7 @@ from django.db.models import Count, F, Max, Min, Q, QuerySet, Window
 from django.db.models.functions import RowNumber
 from django.utils import timezone
 
-from common import events
+from common import events, paging
 from modules.geo import services as geo
 from modules.identity import services as identity
 from modules.inventory import services as inventory
@@ -171,6 +171,7 @@ class Page:
     cards: list[dict[str, Any]]
     total: int
     hidden_by_unknown: int
+    next_cursor: str | None = None
 
 
 def _conditions(query: Query, include_unknown: bool) -> Q:
@@ -209,7 +210,7 @@ def _ordered(query: Query, now: datetime) -> QuerySet[DiscoverableUnit]:
     return _matching(query, now, query.include_unknown).order_by(*order)
 
 
-def search(query: Query, now: datetime, offset: int, limit: int) -> Page:
+def search(query: Query, now: datetime, offset: int, limit: int, after: str | None = None) -> Page:
     units = _ordered(query, now)
     hidden = 0
     if query.max_monthly is not None and not query.include_unknown:
@@ -220,15 +221,33 @@ def search(query: Query, now: datetime, offset: int, limit: int) -> Page:
         total, hidden = totals["known"], totals["partial"]
     else:
         total = units.count()
-    window = units[offset : offset + limit]
+    # Carry the actual boundary, not a reference to a listing which might have closed.
+    scope = f"search:{query!r}"
+    if after is not None:
+        price, stamp, pk = paging.position(scope, after)
+        confirmed = datetime.fromisoformat(stamp)
+        later = Q(confirmed_at__lt=confirmed) | Q(confirmed_at=confirmed, pk__gt=pk)
+        if query.sort == "price":
+            later = Q(monthly_total__gt=price) | (Q(monthly_total=price) & later)
+        units = units.filter(later)
+        offset = 0
+    fields = ["card", "monthly_total", "confirmed_at", "pk"]
     if query.near:
-        cards = [
-            {**card, "commute": next(trip for trip in travel if trip["to"] == query.near)}
-            for card, travel in window.values_list("card", "detail__commutes")
-        ]
-    else:
-        cards = list(window.values_list("card", flat=True))
-    return Page(cards=cards, total=total, hidden_by_unknown=hidden)
+        fields.append("detail__commutes")
+    rows = list(units.values_list(*fields)[offset : offset + limit + 1])
+    more = len(rows) > limit
+    rows = rows[:limit]
+    cards = [
+        {**row[0], "commute": next(trip for trip in row[4] if trip["to"] == query.near)}
+        if query.near
+        else row[0]
+        for row in rows
+    ]
+    token = None
+    if more and rows:
+        _, cost, at, key = rows[-1][:4]
+        token = paging.cursor(scope, cost, iso(at), key)
+    return Page(cards=cards, total=total, hidden_by_unknown=hidden, next_cursor=token)
 
 
 @dataclass

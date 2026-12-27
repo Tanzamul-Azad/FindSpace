@@ -74,6 +74,7 @@ const count = z.number().int().nonnegative();
 /** `GET /v1/listings`: one page of matching places. */
 export const SearchResult = z.object({
   results: z.array(ListingCard),
+  nextCursor: z.string().min(1).nullish(),
   total: count,
   /** With a budget: how many more places match if unknown costs are included. */
   hiddenByUnknown: count,

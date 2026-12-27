@@ -55,6 +55,11 @@ _FILTERS = [
     OpenApiParameter("unknown", OpenApiTypes.STR, enum=["1"], description="Include lower bounds."),
 ]
 _PAGING = [
+    OpenApiParameter(
+        "after",
+        OpenApiTypes.STR,
+        description="Continue a matching search. Takes precedence over offset.",
+    ),
     OpenApiParameter("offset", OpenApiTypes.INT),
     OpenApiParameter("limit", OpenApiTypes.INT, description="At most 100; 24 by default."),
 ]
@@ -77,9 +82,12 @@ class ListingSearchView(APIView):
     def _page(self, request: Request) -> dict[str, Any]:
         query = parse_query(request.query_params, geo.area_slugs())
         offset, limit = parse_page(request.query_params)
-        page = services.search(query, timezone.now(), offset, limit)
+        page = services.search(
+            query, timezone.now(), offset, limit, request.query_params.get("after")
+        )
         return {
             "results": page.cards,
+            "nextCursor": page.next_cursor,
             "total": page.total,
             "hiddenByUnknown": page.hidden_by_unknown,
         }
