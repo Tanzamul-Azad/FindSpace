@@ -50,7 +50,8 @@
       "newMessages": "{n} new",
       "host": "Owner dashboard",
       "desk": "Admin",
-      "settings": "Your account"
+      "settings": "Your account",
+      "notifications": "Notifications"
     },
     "signup": "Sign up"
   },
@@ -2083,5 +2084,33 @@
     "contactBody": "Write to us through the help page. A person on our team will answer.",
     "contactCta": "Write to us",
     "note": "A lawyer will review this policy before launch, and we will name here the companies that host the site and send our emails and SMS."
+  },
+  "activity": {
+    "description": "Updates from the last 30 days. Only the latest update for each topic is kept.",
+    "all": "All updates",
+    "unread": "Unread only",
+    "allRead": "Mark all as read",
+    "read": "Mark as read",
+    "undo": "Mark as unread",
+    "dismiss": "Dismiss",
+    "refresh": "Refresh",
+    "older": "Show older",
+    "empty": "No updates here yet.",
+    "failed": "Could not update your notifications. Please try again.",
+    "filter": "Filter updates",
+    "types": {
+      "message": "Messages",
+      "visit": "Visits",
+      "match": "Saved searches",
+      "review": "Listing reviews",
+      "availability": "Vacancy reminders"
+    },
+    "labels": {
+      "message": "You have a new message",
+      "visit": "Your visit plan has an update",
+      "match": "New homes match your search",
+      "review": "Your listing has a review decision",
+      "availability": "Is your place still vacant?"
+    }
   }
 }

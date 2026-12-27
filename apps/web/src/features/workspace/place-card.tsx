@@ -53,6 +53,7 @@ export function PlaceCard({
   );
   return (
     <article
+      id={'listing-' + place.id}
       style={{ animationDelay: `${Math.min(index, 5) * 50}ms` }}
       className={cn(
         'group flex flex-col overflow-hidden rounded-lg border bg-surface shadow-rest motion-safe:animate-rise-in motion-safe:[animation-fill-mode:both]',

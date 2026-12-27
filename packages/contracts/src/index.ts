@@ -18,3 +18,4 @@ export * from './story';
 export * from './vacancy';
 
 export * from './performance';
+export * from './notifications';
