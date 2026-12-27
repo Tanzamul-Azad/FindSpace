@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { AdvertisingProposal } from '@findspace/contracts';
 import { fill } from '@findspace/i18n/format';
 import { Button } from '@findspace/ui/button';
 import { Field, TextInput } from '@findspace/ui/field';
+import { useHydrated } from '@/lib/use-hydrated';
 import { useSession } from '@/features/auth/session';
 import type { Dictionary } from '@/i18n/dictionary';
 import { api, ApiError } from '@/lib/api';
@@ -20,8 +21,10 @@ export function AdvertisingForm({
   t: Dictionary['advertise'];
   messages: Pick<Dictionary['help']['write'], 'errorPrefix' | 'sending' | 'offline' | 'failed'>;
 }) {
+  const hydrated = useHydrated();
   const user = useSession();
   const key = useIdempotencyKey();
+  const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [sent, setSent] = useState<{ reference: string; email: string }>();
@@ -32,7 +35,7 @@ export function AdvertisingForm({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy) return;
+    if (pending.current || sent) return;
     const fields = new FormData(event.currentTarget);
     const read = (name: keyof AdvertisingProposal) => String(fields.get(name) ?? '').trim();
     const body: AdvertisingProposal = {
@@ -47,6 +50,7 @@ export function AdvertisingForm({
       setFailed(t.invalid);
       return;
     }
+    pending.current = true;
     setBusy(true);
     setFailed(undefined);
     try {
@@ -66,6 +70,7 @@ export function AdvertisingForm({
             : messages.failed,
         );
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   };
@@ -85,7 +90,12 @@ export function AdvertisingForm({
     );
 
   return (
-    <form onSubmit={submit} onChange={reset} className="rounded-lg bg-surface p-5 sm:p-8">
+    <form
+      aria-busy={busy}
+      onSubmit={submit}
+      onChange={reset}
+      className="rounded-lg bg-surface p-5 sm:p-8"
+    >
       <h2 className="mb-5 text-2xl font-semibold tracking-tight">{t.formTitle}</h2>
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label={t.organization} errorPrefix={messages.errorPrefix}>
@@ -145,7 +155,14 @@ export function AdvertisingForm({
           {failed}
         </p>
       )}
-      <Button block type="submit" className="mt-5" loading={busy} loadingText={messages.sending}>
+      <Button
+        block
+        type="submit"
+        className="mt-5"
+        disabled={!hydrated}
+        loading={busy}
+        loadingText={messages.sending}
+      >
         {t.send}
         <ArrowUpRight aria-hidden="true" />
       </Button>
