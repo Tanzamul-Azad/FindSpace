@@ -1,7 +1,7 @@
 // Only an anonymous fallback and the wordmark. No page, RSC payload, photo or API
 // response is ever cached. Bump the version when the fallback or its assets change.
 const prefix = 'findspace-offline-';
-const cacheId = prefix + 'v1';
+const cacheId = prefix + 'v2';
 const shell = ['/offline.html', '/icons/findspace.svg'];
 
 self.addEventListener('install', (event) => {

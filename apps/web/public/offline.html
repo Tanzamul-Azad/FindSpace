@@ -144,9 +144,11 @@
         function show(remove) {
           items.replaceChildren();
           try {
-            const all = JSON.parse(localStorage.getItem(key) || '[]');
+            const raw = localStorage.getItem(key);
+            const all = JSON.parse(raw || '[]');
+            const seen = new Set();
             const now = Date.now();
-            const rows = all
+            const rows = (Array.isArray(all) ? all : [])
               .filter(
                 (row) =>
                   row &&
@@ -159,8 +161,11 @@
                   row.at <= now &&
                   now - row.at < 604800000,
               )
-              .slice(0, 12);
-            if (rows.length !== all.length) localStorage.setItem(key, JSON.stringify(rows));
+              .filter((row) => !seen.has(row.id) && seen.add(row.id))
+              .slice(0, 12)
+              .map(({ id, title, price, at }) => ({ id, title, price, at }));
+            const clean = JSON.stringify(rows);
+            if (raw && raw !== clean) localStorage.setItem(key, clean);
             if (!rows.length)
               items.textContent = bn ? 'এখনো কোনো বাসার কপি রাখা হয়নি।' : 'No copies saved yet.';
             for (const row of rows) {

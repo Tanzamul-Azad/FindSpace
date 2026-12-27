@@ -6,6 +6,7 @@ const home = { id: 's-100', title: 'Room', price: 'BDT 6,000', at: now };
 it('keeps only public snapshot fields, rejects forged paths, and expires after seven days', () => {
   const input = [
     { ...home, phone: 'omitted', owner: 'omitted' },
+    { ...home, price: 'older' },
     null,
     { ...home, id: '../me' },
     { ...home, at: now + 1 },
