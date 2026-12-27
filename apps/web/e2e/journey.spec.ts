@@ -71,6 +71,21 @@ test('offline reload shows just opted-in copies and always returns to live infor
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await keep.click();
   await expect(page.getByRole('button', { name: 'Remove offline copy' })).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'findspace:offline:1';
+    const row = JSON.parse(localStorage.getItem(key) ?? '[]')[0];
+    localStorage.setItem(
+      key,
+      JSON.stringify([
+        { ...row, price: 'previous price' },
+        row,
+        { ...row, id: 's-101', at: Date.now() - 7 * 86400000 },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Update offline copy' }).click();
+  await expect(page.getByRole('button', { name: 'Remove offline copy' })).toBeVisible();
   const cached = await page.evaluate(async () => {
     const name = (await caches.keys()).find((key) => key.startsWith('findspace-offline-'));
     if (!name) return [];
@@ -81,7 +96,12 @@ test('offline reload shows just opted-in copies and always returns to live infor
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+    await expect(page.locator('article')).toHaveCount(1);
     await expect(page.locator('article')).toContainText('৳6,500');
+    await page.goto('/offline.html?lang=bn');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+    await expect(page.locator('article a')).toHaveAttribute('href', '/bn/listing/s-104');
+    await page.goto('/en/listing/s-104');
     await page.getByRole('button', { name: 'Remove' }).click();
     await expect(page.locator('article')).toHaveCount(0);
   } finally {
