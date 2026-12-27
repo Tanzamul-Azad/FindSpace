@@ -32,9 +32,9 @@ _ANYWHERE = re.compile(
          "যেকোনো এলাকা", "সব এলাকা", "পুরো ঢাকা")
 )  # fmt: skip
 _ORDER = [
-    re.compile(word("first", "1st", "prothom", "প্রথম", "১ম", "1 no", "1 number")),
-    re.compile(word("second", "2nd", "ditiyo", "দ্বিতীয়", "২য়", "2 no", "2 number")),
-    re.compile(word("third", "3rd", "tritiyo", "তৃতীয়", "৩য়", "3 no", "3 number")),
+    re.compile(word("first", "1st", "prothom", "prothomta", "প্রথম", "১ম", "1 no", "1 number")),
+    re.compile(word("second", "2nd", "ditiyo", "ditiyota", "দ্বিতীয়", "২য়", "2 no", "2 number")),
+    re.compile(word("third", "3rd", "tritiyo", "tritiyota", "তৃতীয়", "৩য়", "3 no", "3 number")),
 ]
 _THIS = re.compile(
     word("this one", "this place", "this home", "this room", "this flat", "it", "eta", "eita",
@@ -48,13 +48,20 @@ _NO_BUDGET = re.compile(
     r"(?:remove|drop|no|without|ignore) (?:the |my )?(?:budget|price limit|max)|"
     r"(?:বাজেট|budget) (?:বাদ|নেই|লাগবে না|bad|lagbe na)"
 )
-_NO_WIFI = re.compile(
-    r"(?:remove|drop|no|without|ignore) (?:the )?wi[ -]?fi|"
-    r"(?:ওয়াইফাই|ওয়াইফাই|wifi|wi-fi) (?:বাদ|নেই|লাগবে না|bad|lagbe na|not needed)"
+_NO_DATE = re.compile(
+    clean(r"(?:remove|drop|ignore) (?:the )?(?:date|move-in date)|(?:তারিখ|tarikh) (?:বাদ|bad)")
 )
 
 
-def merged(before: str, said: list[tuple[str, str]], text: str) -> dict[str, str]:
+def is_correction(text: str, removed: tuple[str, ...]) -> bool:
+    return bool(
+        removed or _NO_BUDGET.search(text) or _NO_DATE.search(text) or _ANYWHERE.search(text)
+    )
+
+
+def merged(
+    before: str, said: list[tuple[str, str]], text: str, removed: tuple[str, ...] | None = None
+) -> dict[str, str]:
     """The earlier search with what was just said on top, unless it is a search of its own."""
     new = dict(said)
     if _AFRESH.search(text) or ("type" in new and ("area" in new or "near" in new)):
@@ -63,11 +70,14 @@ def merged(before: str, said: list[tuple[str, str]], text: str) -> dict[str, str
     if _NO_BUDGET.search(text):
         kept.pop("max", None)
         kept.pop("unknown", None)
-    if _NO_WIFI.search(text):
-        for params in (kept, new):
-            left = [item for item in params.pop("has", "").split(",") if item and item != "wifi"]
-            if left:
-                params["has"] = ",".join(left)
+    if removed is None:
+        removed = discovery.understand(text, [], timezone.localdate()).removed
+    if _NO_DATE.search(text):
+        kept.pop("by", None)
+    if removed:
+        left = [item for item in kept.pop("has", "").split(",") if item and item not in removed]
+        if left:
+            kept["has"] = ",".join(left)
     if _ANYWHERE.search(text):
         kept.pop("area", None)
         kept.pop("near", None)
@@ -120,6 +130,22 @@ def rent_guide(category: str, area: str | None, now: datetime) -> Reply:
     return Reply(topic="rent_guide", pages=["search"], guide={"type": category, **asdict(guide)})
 
 
+def clarification(ask: Ask) -> Reply | None:
+    """Avoid choosing an arbitrary listing for a question about the last results."""
+    text = clean(ask.text)
+    positions = [i for i, name in enumerate(_ORDER) if name.search(text)]
+    if not positions and not _THIS.search(text):
+        return None
+    if re.search(word("first floor", "cheapest first", "প্রথম তলা", "কম ভাড়া আগে"), text):
+        return None
+    if positions:
+        if len(positions) > 1 or positions[0] >= len(ask.shown):
+            return Reply(topic="choose_home")
+    elif not ask.listing and len(ask.shown) > 1:
+        return Reply(topic="choose_home")
+    return None
+
+
 def answer(ask: Ask, now: datetime) -> Reply:
     text = clean(ask.text)
     page = page_asked(text)
@@ -130,8 +156,12 @@ def answer(ask: Ask, now: datetime) -> Reply:
     said = discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
     new = dict(said.params)
 
-    if ask.params and (_NO_WIFI.search(text) or _NO_BUDGET.search(text)):
-        return search(merged(ask.params, said.params, text), [], now)
+    if not (_ANCHORS | {"sort"}) & new.keys() and (question := clarification(ask)):
+        return question
+    if said.multiple_landmarks:
+        return Reply(topic="choose_landmark")
+    if ask.params and is_correction(text, said.removed):
+        return search(merged(ask.params, said.params, text, said.removed), [], now)
     if topic == "rent_guide" and "type" in new:
         area = new.get("area", "").split(",")[0] or None
         return rent_guide(new["type"], area, now)
@@ -145,7 +175,7 @@ def answer(ask: Ask, now: datetime) -> Reply:
 
     # "Tell me when a room in Uttara is free" is an alert for that search.
     if topic == "alerts" and (_ANCHORS & new.keys() or ask.params):
-        reply = search(merged(ask.params, said.params, text), [], now)
+        reply = search(merged(ask.params, said.params, text, said.removed), [], now)
         reply.topic = "alerts"
         return reply
     # "Hi, a room in Uttara, bills included" describes a home, whatever else it mentions.
@@ -155,7 +185,6 @@ def answer(ask: Ask, now: datetime) -> Reply:
 
     if not new and _ALL.search(text):
         return search({}, [], now)
-    anywhere = bool(ask.params) and bool(_ANYWHERE.search(text))
-    if new or anywhere:
-        return search(merged(ask.params, said.params, text), [] if anywhere else said.unused, now)
+    if new:
+        return search(merged(ask.params, said.params, text, said.removed), said.unused, now)
     return Reply(topic="unclear", pages=["search", "write"])

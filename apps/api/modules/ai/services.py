@@ -8,6 +8,12 @@ import logging
 from datetime import datetime
 from time import monotonic
 
+from django.utils import timezone
+
+from common.words import clean
+from modules.discovery import services as discovery
+from modules.geo import services as geo
+
 from . import model, rules
 from .reply import Ask, Reply
 from .wire import NoAnswerError, deadline, remaining, resting
@@ -30,7 +36,18 @@ def answer(ask: Ask, now: datetime) -> Reply:
 
 
 def _answer(ask: Ask, now: datetime) -> Reply:
-    for chosen in model.companies():
+    companies = model.companies()
+    # Resolve a correction or an ambiguous reference before any outside service
+    # can expand the budget, silently pick a home or lose the previous filters.
+    if companies:
+        parsed = discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
+        if (
+            parsed.multiple_landmarks
+            or rules.clarification(ask)
+            or (ask.params and rules.is_correction(clean(ask.text), parsed.removed))
+        ):
+            return rules.answer(ask, now)
+    for chosen in companies:
         if resting(chosen.COMPANY):
             continue
         try:
