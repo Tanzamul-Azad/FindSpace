@@ -9,10 +9,10 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, F, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, QuerySet, Subquery, Window
 from django.utils import timezone
 
-from common import locks
+from common import locks, paging
 from common.days import per_day
 from common.problems import ApiProblem
 from modules.discovery import services as discovery
@@ -135,8 +135,32 @@ def _summary(conversation: Conversation, account: str, now: datetime) -> dict[st
     }
 
 
-def inbox(account: str, now: datetime, offset: int = 0) -> list[dict[str, Any]]:
-    """One page, with a constant number of lookups regardless of thread count."""
+INBOX_SIZE = 50
+
+
+@dataclass(frozen=True)
+class InboxPage:
+    conversations: list[dict[str, Any]]
+    next_cursor: str | None
+
+
+def _unseen(account: str, field: str) -> QuerySet[Message]:
+    return (
+        Message.objects.filter(conversation=OuterRef("pk"))
+        .exclude(sender=account)
+        .filter(Q(**{f"conversation__{field}__isnull": True}) | Q(sent_at__gt=OuterRef(field)))
+    )
+
+
+def inbox(account: str, now: datetime, offset: int = 0, after: str | None = None) -> InboxPage:
+    """Fetch a sentinel row for continuation without loading its private detail."""
+    threads = Conversation.objects.filter(Q(renter=account) | Q(lister=account))
+    scope = f"inbox:{account}"
+    if after is not None:
+        stamp, pk = paging.position(scope, after)
+        at = datetime.fromisoformat(stamp)
+        threads = threads.filter(Q(last_at__lt=at) | Q(last_at=at, pk__lt=pk))
+        offset = 0
     incoming = Message.objects.filter(conversation=OuterRef("pk")).exclude(sender=account)
     waiting = (
         incoming.filter(
@@ -144,14 +168,14 @@ def inbox(account: str, now: datetime, offset: int = 0) -> list[dict[str, Any]]:
                 Q(conversation__renter=account)
                 & (
                     Q(conversation__renter_read_at__isnull=True)
-                    | Q(sent_at__gt=F("conversation__renter_read_at"))
+                    | Q(sent_at__gt=OuterRef("renter_read_at"))
                 )
             )
             | (
                 Q(conversation__lister=account)
                 & (
                     Q(conversation__lister_read_at__isnull=True)
-                    | Q(sent_at__gt=F("conversation__lister_read_at"))
+                    | Q(sent_at__gt=OuterRef("lister_read_at"))
                 )
             )
         )
@@ -162,10 +186,13 @@ def inbox(account: str, now: datetime, offset: int = 0) -> list[dict[str, Any]]:
     )
     newest = Message.objects.filter(conversation=OuterRef("pk")).order_by("-sent_at", "-pk")
     rows = list(
-        Conversation.objects.filter(Q(renter=account) | Q(lister=account)).annotate(
-            last_id=Subquery(newest.values("id")[:1]), waiting=Subquery(waiting[:1])
-        )[offset : offset + 50]
+        threads.annotate(last_id=Subquery(newest.values("id")[:1]), waiting=Subquery(waiting[:1]))[
+            offset : offset + INBOX_SIZE + 1
+        ]
     )
+    more = len(rows) > INBOX_SIZE
+    rows = rows[:INBOX_SIZE]
+    token = paging.cursor(scope, rows[-1].last_at.isoformat(), rows[-1].pk) if more else None
     ids = [row.listing for row in rows]
     places = inventory.glimpses(ids)
     shown = discovery.shown_ids(ids, now)
@@ -202,21 +229,43 @@ def inbox(account: str, now: datetime, offset: int = 0) -> list[dict[str, Any]]:
                 "blocked": None if not blocked else "you" if blocked == account else "them",
             }
         )
-    return result
+    return InboxPage(result, token)
 
 
 def unread(account: str) -> int:
-    """How many of the person's conversations hold something they have not read."""
-    waiting = 0
-    for field, other in (("renter", "renter_read_at"), ("lister", "lister_read_at")):
-        newer = Message.objects.filter(conversation=OuterRef("pk")).exclude(sender=account)
-        waiting += (
-            Conversation.objects.filter(**{field: account})
-            .annotate(newest=Subquery(newer.order_by("-sent_at").values("sent_at")[:1]))
-            .filter(Q(newest__gt=F(other)) | Q(newest__isnull=False, **{f"{other}__isnull": True}))
-            .count()
-        )
-    return waiting
+    """Use existence probes rather than counting every message in each thread."""
+    return Conversation.objects.filter(
+        Q(renter=account) & Exists(_unseen(account, "renter_read_at"))
+        | Q(lister=account) & Exists(_unseen(account, "lister_read_at"))
+    ).count()
+
+
+def owner_questions(account: str) -> dict[str, Any]:
+    """One preview per listing and an exact unread thread count, independent of inbox pages."""
+    newest = Message.objects.filter(conversation=OuterRef("pk")).order_by("-sent_at", "-pk")
+    rows = list(
+        Conversation.objects.filter(lister=account)
+        .filter(Exists(_unseen(account, "lister_read_at")))
+        .annotate(last_id=Subquery(newest.values("id")[:1]), total=Window(Count("pk")))
+        .order_by("listing", "-last_at", "-id")
+        .distinct("listing")
+        .values("listing", "public_id", "renter", "last_id", "total")
+    )
+    people = identity.listers({row["renter"] for row in rows if row["renter"]})
+    latest = Message.objects.in_bulk([row["last_id"] for row in rows])
+    return {
+        "total": rows[0]["total"] if rows else 0,
+        "questions": [
+            {
+                "id": row["public_id"],
+                "listing": row["listing"],
+                "with": _person_json(people.get(row["renter"])),
+                "last": _message_json(latest[row["last_id"]], account),
+            }
+            for row in rows
+            if row["last_id"] in latest
+        ],
+    }
 
 
 def thread(account: str, public_id: str, now: datetime, before: int = 0) -> dict[str, Any]:
