@@ -151,14 +151,14 @@ def clarification(ask: Ask) -> Reply | None:
     return None
 
 
-def answer(ask: Ask, now: datetime) -> Reply:
+def answer(ask: Ask, now: datetime, parsed: discovery.Described | None = None) -> Reply:
     text = clean(ask.text)
     page = page_asked(text)
     if page:
         return Reply(topic="opening", go=page)
 
     topic = topic_of(text)
-    said = discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
+    said = parsed or discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
     new = dict(said.params)
 
     # "This room" names the open listing. A location, price, sort or other

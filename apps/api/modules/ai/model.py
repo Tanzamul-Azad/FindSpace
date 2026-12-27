@@ -70,12 +70,12 @@ def companies() -> list[ModuleType]:
     return [one for one in (gemini, openai) if one.available()]
 
 
-def _instructions(ask: Ask, now: datetime) -> str:
+def _instructions(ask: Ask, now: datetime, areas: list[geo.AreaInfo]) -> str:
     ids = list(ask.shown)
     if ask.listing:
         ids.append(ask.listing)
     allowed = {item["id"] for item in discovery.details(ids, now)} if ids else set()
-    params = discovery.known_params(dict(parse_qsl(ask.params)), geo.area_slugs())
+    params = discovery.known_params(dict(parse_qsl(ask.params)), {area.slug for area in areas})
     ask = replace(
         ask,
         params=redact(urlencode(params)),
@@ -98,7 +98,7 @@ def _instructions(ask: Ask, now: datetime) -> str:
         else "English",
         today=timezone.localdate(now).strftime("%A %d %B %Y"),
         context=" ".join(context),
-        areas="; ".join(f"{area.slug} {area.name_en}" for area in geo.areas()),
+        areas="; ".join(f"{area.slug} {area.name_en}" for area in areas),
         facts=FACTS,
     )
 
@@ -108,10 +108,18 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def answer(ask: Ask, now: datetime, chosen: ModuleType) -> Reply:
+def answer(
+    ask: Ask,
+    now: datetime,
+    chosen: ModuleType,
+    areas: list[geo.AreaInfo],
+    parsed: discovery.Described,
+) -> Reply:
     desk = Desk(now)
     turns = [replace(turn, text=redact(turn.text)) for turn in ask.turns]
-    talk = chosen.Talk(turns, _instructions(ask, now), declarations(sorted(geo.area_slugs())))
+    talk = chosen.Talk(
+        turns, _instructions(ask, now, areas), declarations(sorted(area.slug for area in areas))
+    )
     used = False
     for _ in range(ROUNDS):
         spend(chosen.COMPANY, now)
@@ -133,9 +141,7 @@ def answer(ask: Ask, now: datetime, chosen: ModuleType) -> Reply:
                 raise NoAnswerError("navigation was not requested")
             if desk.reply.search:
                 applied = dict(parse_qsl(desk.reply.search.params))
-                requested = dict(
-                    discovery.understand(ask.text, geo.areas(), timezone.localdate(now)).params
-                )
+                requested = dict(parsed.params)
                 for key, value in requested.items():
                     if key in {"area", "type", "has"}:
                         if not set(value.split(",")).issubset(applied.get(key, "").split(",")):

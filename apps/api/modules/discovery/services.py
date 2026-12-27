@@ -16,6 +16,7 @@ from modules.inventory import services as inventory
 from modules.verification import services as verification
 
 from .cache import projection_changed
+from .describe import Described as Described
 from .describe import understand as understand
 from .fresh import fresh
 from .models import DiscoverableUnit

@@ -39,19 +39,19 @@ def _answer(ask: Ask, now: datetime) -> Reply:
     companies = model.companies()
     # Resolve a correction or an ambiguous reference before any outside service
     # can expand the budget, silently pick a home or lose the previous filters.
-    if companies:
-        parsed = discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
-        if (
-            parsed.multiple_landmarks
-            or rules.clarification(ask)
-            or (ask.params and rules.is_correction(clean(ask.text), parsed.removed))
-        ):
-            return rules.answer(ask, now)
+    areas = geo.areas()
+    parsed = discovery.understand(ask.text, areas, timezone.localdate(now))
+    if companies and (
+        parsed.multiple_landmarks
+        or rules.clarification(ask)
+        or (ask.params and rules.is_correction(clean(ask.text), parsed.removed))
+    ):
+        return rules.answer(ask, now, parsed)
     for chosen in companies:
         if resting(chosen.COMPANY):
             continue
         try:
-            return model.answer(ask, now, chosen)
+            return model.answer(ask, now, chosen, areas, parsed)
         except (
             NoAnswerError,
             AttributeError,
@@ -63,4 +63,4 @@ def _answer(ask: Ask, now: datetime) -> Reply:
             OSError,
         ) as reason:
             logger.warning("Provider fallback %s %s", chosen.COMPANY, type(reason).__name__)
-    return rules.answer(ask, now)
+    return rules.answer(ask, now, parsed)
