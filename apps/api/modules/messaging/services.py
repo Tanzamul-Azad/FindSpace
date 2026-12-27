@@ -63,29 +63,15 @@ def _read_field(conversation: Conversation, account: str) -> str:
 
 
 def _place(public_id: str, now: datetime) -> dict[str, Any]:
-    facts = inventory.public_facts(public_id)
+    facts = inventory.glimpses([public_id], complete_only=True).get(public_id, {})
     return {
         "id": public_id,
-        "category": facts.category if facts else None,
-        "block": facts.block if facts else None,
-        "photoUrl": facts.photos[0].url if facts and facts.photos else None,
+        "category": facts.get("category"),
+        "block": facts.get("block"),
+        "photoUrl": facts.get("photo"),
         # A place that left search has no page to open.
         "shown": discovery.is_shown(public_id, now),
     }
-
-
-def _on_whatsapp(conversation: Conversation, now: datetime) -> bool:
-    """The lister chose WhatsApp too, so the renter may ask for the number (`reveal`)."""
-    choice = inventory.contact_choice(conversation.listing)
-    if choice is None or not (choice.reveal and choice.whatsapp) or conversation.blocked_by:
-        return False
-    lister = identity.lister(choice.lister)
-    return lister is not None and lister.has_phone and discovery.is_shown(conversation.listing, now)
-
-
-def _person(account: str) -> dict[str, Any] | None:
-    """The first name and picture of the other person, or None once their account is gone."""
-    return _person_json(identity.lister(account) if account else None)
 
 
 def _person_json(person: identity.Lister | None) -> dict[str, Any] | None:
@@ -129,12 +115,25 @@ def _summary(
     else:
         count = sum(1 for row in page if row.sender != account and (not seen or row.sent_at > seen))
     blocked = conversation.blocked_by
+    place = _place(conversation.listing, now)
+    other = _other(conversation, account)
+    person = identity.lister(other) if other else None
+    whatsapp = False
+    if (
+        conversation.renter == account
+        and not blocked
+        and place["shown"]
+        and person
+        and person.has_phone
+    ):
+        choice = inventory.contact_choice(conversation.listing)
+        whatsapp = bool(choice and choice.lister == other and choice.reveal and choice.whatsapp)
     return {
         "id": conversation.public_id,
         "role": "renter" if conversation.renter == account else "lister",
-        "place": _place(conversation.listing, now),
-        "whatsapp": conversation.renter == account and _on_whatsapp(conversation, now),
-        "with": _person(_other(conversation, account)),
+        "place": place,
+        "whatsapp": whatsapp,
+        "with": _person_json(person),
         "last": _message_json(last, account) if last else None,
         "unread": count,
         "blocked": None if not blocked else "you" if blocked == account else "them",
