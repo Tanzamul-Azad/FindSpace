@@ -2,6 +2,8 @@
 
 import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { Map as MapIcon, X } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import { preferLiteMode } from '@/lib/lite-mode';
 import { cn } from '@findspace/ui/cn';
 import type { MapBlock, MapText } from './map-types';
 import styles from './modal.module.css';
@@ -30,13 +32,42 @@ interface MapPanelProps {
   text: MapPanelText;
 }
 
+const noSubscription = () => () => {};
+const autoLoad = () => !preferLiteMode(navigator);
+const deferToBrowser = () => false;
+
+/** Keep the list usable without a map download. A deliberate tap always takes precedence. */
+function OptionalMap({ children, label }: { children: React.ReactNode; label: string }) {
+  const automatic = useSyncExternalStore(noSubscription, autoLoad, deferToBrowser);
+  const [requested, setRequested] = useState(false);
+  if (automatic || requested) return children;
+  return (
+    <div className={cn(placeholder, 'grid place-items-center')}>
+      <button
+        type="button"
+        onClick={() => setRequested(true)}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm text-canvas"
+      >
+        <MapIcon aria-hidden="true" className="size-4" />
+        {label}
+      </button>
+    </div>
+  );
+}
+
 export function MapPanel({ blocks, text }: MapPanelProps) {
   const wide = useMediaQuery('(min-width: 1024px)');
   if (!blocks.length)
     return <p className="hidden rounded-lg bg-tint-sky p-8 text-navy lg:block">{text.empty}</p>;
   return (
     <div className="hidden h-full lg:block">
-      {wide ? <ResultsMap blocks={blocks} text={text} /> : <div className={placeholder} />}
+      {wide ? (
+        <OptionalMap label={text.open}>
+          <ResultsMap blocks={blocks} text={text} />
+        </OptionalMap>
+      ) : (
+        <div className={placeholder} />
+      )}
     </div>
   );
 }
@@ -120,7 +151,9 @@ export function ListingArea({ block, text }: { block: MapBlock; text: MapText })
   return (
     <div ref={watch} className="h-72 md:h-96">
       {near ? (
-        <ResultsMap blocks={[block]} text={text} areaOnly />
+        <OptionalMap label={text.label}>
+          <ResultsMap blocks={[block]} text={text} areaOnly />
+        </OptionalMap>
       ) : (
         <div className={placeholder} />
       )}
