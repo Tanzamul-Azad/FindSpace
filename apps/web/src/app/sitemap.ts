@@ -13,16 +13,21 @@ const PAGE = 100;
 async function listedIds(): Promise<{ id: string; confirmedAt: string }[]> {
   'use cache';
   cacheLife('hours');
-  const found: { id: string; confirmedAt: string }[] = [];
+  const found = new Map<string, { id: string; confirmedAt: string }>();
+  const params = new URLSearchParams({ limit: String(PAGE) });
   for (let offset = 0; ; offset += PAGE) {
-    const page = await serverGet(`/v1/listings?limit=${PAGE}&offset=${offset}`, SearchResult);
-    found.push(
-      ...page.results
-        .filter(({ id }) => !id.startsWith('s-'))
-        .map(({ id, confirmedAt }) => ({ id, confirmedAt })),
-    );
-    if (offset + PAGE >= page.total) return found;
+    if (!params.has('after')) params.set('offset', String(offset));
+    const page = await serverGet('/v1/listings?' + params, SearchResult);
+    for (const { id, confirmedAt } of page.results) {
+      if (!id.startsWith('s-')) found.set(id, { id, confirmedAt });
+    }
+    if (!page.results.length || page.nextCursor === null || offset + PAGE >= page.total) break;
+    if (page.nextCursor) {
+      params.delete('offset');
+      params.set('after', page.nextCursor);
+    }
   }
+  return [...found.values()];
 }
 
 /** Every public page in both languages, and every place search shows now. */
