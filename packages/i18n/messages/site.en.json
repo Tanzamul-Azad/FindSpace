@@ -735,6 +735,8 @@
       "callFrom": "From",
       "callTo": "To",
       "when": "When it is free",
+      "dateInvalid": "Choose today or a later date.",
+      "invalidOwnerPhone": "Enter a valid 11-digit mobile number, such as 017 1234 5678.",
       "dateMissing": "Choose the day it is free from.",
       "minStay": "Minimum stay, months",
       "addTo": "Add photos: {kind}",

@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { fill, formatClock, formatNumber, formatTaka } from '@findspace/i18n/format';
 import { sessionKnown, useSession } from '@/features/auth/session';
 import { ApiError } from '@/lib/api';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
+import { normalisePhone } from '@findspace/ui/field';
+import { todayInDhaka, validAvailability } from './availability';
 import { ContactSection } from './contact-section';
 import { finishDraft, useDraft } from './draft';
 import { PhotoSlots } from './photo-slots';
@@ -14,6 +16,16 @@ import { PlacePreview } from './place-preview';
 import type { StepProps } from './step-types';
 import { Progress, StepActions, StepColumns } from './step-parts';
 import { usePlacePhotos } from './use-place-photos';
+
+// A static build has no "today". Refresh the minimum on midnight rollover and tab restore.
+function watchDay(update: () => void) {
+  const timer = window.setInterval(update, 60_000);
+  document.addEventListener('visibilitychange', update);
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener('visibilitychange', update);
+  };
+}
 
 type Problem = 'signIn' | 'sms' | 'failed' | 'locked';
 
@@ -27,6 +39,7 @@ export function ReviewStep({ locale, t, blocks }: StepProps) {
   const [sending, setSending] = useState<string>();
   const [problem, setProblem] = useState<Problem>();
   const [attempt, setAttempt] = useState(0);
+  const submitting = useRef(false);
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (attempt) alert.current?.focus();
@@ -92,16 +105,21 @@ export function ReviewStep({ locale, t, blocks }: StepProps) {
 
   const [phone, setPhone] = useState('');
   const agent = draft.authority === 'agent';
+  const today = useSyncExternalStore(watchDay, todayInDhaka, () => '');
+  const ownerPhone = agent ? normalisePhone(phone) : null;
   const contactDone =
-    !!draft.available && (draft.authority === 'owner' || (agent && !!phone.trim()));
+    validAvailability(draft.available, today) && (draft.authority === 'owner' || !!ownerPhone);
   const ready = contactDone && answers.every((step) => step.missing.length === 0);
 
   async function send() {
+    if (submitting.current) return;
+    submitting.current = true;
     setProblem(undefined);
     setSending(r.sending);
     // Tapped before the page knows who this is: ask first, rather than sending them to sign in.
     if (!(user === undefined ? await sessionKnown() : user)) {
       setSending(undefined);
+      submitting.current = false;
       setProblem('signIn');
       return;
     }
@@ -111,7 +129,7 @@ export function ReviewStep({ locale, t, blocks }: StepProps) {
         draft,
         key.get(),
         (photo, total) => setSending(fill(r.sendingPhoto, { n: n(photo), total: n(total) })),
-        agent ? phone.trim() : undefined,
+        ownerPhone ?? undefined,
       );
       key.reset();
       finishDraft();
@@ -119,6 +137,7 @@ export function ReviewStep({ locale, t, blocks }: StepProps) {
         transitionTypes: ['nav-forward'],
       });
     } catch (error) {
+      submitting.current = false;
       setSending(undefined);
       const locked = error instanceof ApiError && error.code === 'LISTING_LOCKED';
       if (locked) finishDraft();
@@ -138,7 +157,7 @@ export function ReviewStep({ locale, t, blocks }: StepProps) {
       onSubmit={(event) => {
         event.preventDefault();
         if (sending || photos.busy) return;
-        if (!ready) setAttempt((count) => count + 1);
+        if (!ready || !validAvailability(draft.available)) setAttempt((count) => count + 1);
         else void send();
       }}
     >
@@ -173,7 +192,7 @@ export function ReviewStep({ locale, t, blocks }: StepProps) {
       >
         <PhotoSlots t={t} locale={locale} source={photos} />
         <div id="place-contact" className="mt-7 scroll-mt-24">
-          <ContactSection t={t} tried={attempt > 0} />
+          <ContactSection t={t} tried={attempt > 0} today={today} />
           {agent && (
             <label className="block rounded-lg bg-tint-sky p-5 font-medium">
               {r.ownerPhone}
@@ -183,9 +202,15 @@ export function ReviewStep({ locale, t, blocks }: StepProps) {
                 maxLength={20}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                aria-invalid={attempt > 0 && !phone.trim()}
+                aria-invalid={attempt > 0 && !ownerPhone}
+                aria-describedby={attempt > 0 && !ownerPhone ? 'owner-phone-error' : undefined}
                 className="mt-2 block min-h-12 w-full rounded-sm border border-ink bg-canvas px-3"
               />
+              {attempt > 0 && !ownerPhone && (
+                <span id="owner-phone-error" className="mt-2 block text-sm text-accent">
+                  {r.invalidOwnerPhone}
+                </span>
+              )}
             </label>
           )}
         </div>
