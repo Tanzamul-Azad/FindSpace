@@ -114,7 +114,10 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     // The cover runs independently of hydration. Only below-the-fold reveals
     // need to wait for its last frame or cancellation by the visitor.
     const ready = Promise.allSettled(
-      page.querySelector('.pl-light')?.getAnimations().map((a) => a.finished) ?? [],
+      page
+        .querySelector('.pl-light')
+        ?.getAnimations()
+        .map((a) => a.finished) ?? [],
     ).then(() => undefined);
 
     /** The photo that stands in when the 3D street cannot run. */

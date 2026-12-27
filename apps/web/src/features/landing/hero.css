@@ -164,7 +164,7 @@
 .landing :is(.hero-rise, .hero-l) {
   display: block;
 }
-/* A way to stop the pictures for people on a keyboard: out of sight until Tab reaches it */
+/* Keep playback reachable by touch, pointer and keyboard, clear of the location button. */
 .landing .hero-pause {
   position: absolute;
   top: calc(5.25rem + 4px);
@@ -175,13 +175,11 @@
   height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.34);
   border-radius: 50%;
-  background: rgba(10, 22, 40, 0.5);
+  background: rgba(10, 22, 40, 0.74);
   color: #fff;
-  opacity: 0;
-  pointer-events: none;
+  cursor: pointer;
 }
 .landing .hero-pause:focus-visible {
-  opacity: 1;
   outline: 2px solid #fff;
   outline-offset: -4px;
 }
@@ -454,7 +452,8 @@
     --below: 0px;
   }
   .landing .hero-pause {
-    top: 84px;
+    top: 164px;
+    right: calc(var(--edge) - var(--frame));
   }
   .landing .hero-h {
     inset-inline: calc(var(--edge) - var(--frame));
