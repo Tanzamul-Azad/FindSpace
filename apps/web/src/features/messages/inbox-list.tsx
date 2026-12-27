@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { useLayoutEffect, useRef } from 'react';
 import type { Conversation } from '@findspace/contracts';
-import { ImageOff, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronDown, ImageOff, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { fill, formatAgo, formatNumber } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -13,12 +14,16 @@ import { placeName } from './place-name';
 /** The conversations, latest first. Folded on a computer it keeps only the photos and the dots. */
 export function InboxList({
   rows,
+  more,
+  loadMore,
   current,
   folded,
   onFold,
   data,
 }: {
   rows: Conversation[];
+  more: 'idle' | 'loading' | 'failed';
+  loadMore: (() => Promise<void>) | null;
   current: string | undefined;
   folded: boolean;
   onFold: () => void;
@@ -26,6 +31,16 @@ export function InboxList({
 }) {
   const { t, locale, words, panels } = data;
   const now = new Date();
+  const list = useRef<HTMLUListElement>(null);
+  const focusFrom = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (more === 'loading' || focusFrom.current === null) return;
+    const firstNew = list.current?.querySelectorAll('a')[focusFrom.current];
+    if (more === 'idle') firstNew?.focus();
+    focusFrom.current = null;
+  }, [more, rows]);
+  const moreLabel =
+    more === 'failed' ? t.retry : more === 'loading' ? t.loading : t.olderConversations;
   const Icon = folded ? PanelLeftOpen : PanelLeftClose;
   return (
     <nav aria-label={t.title} className="flex h-full min-h-0 flex-col">
@@ -49,7 +64,7 @@ export function InboxList({
           <Icon aria-hidden="true" className="size-5" strokeWidth={1.6} />
         </button>
       </header>
-      <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2">
+      <ul ref={list} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2">
         {rows.map((row) => {
           const person = row.with?.firstName[locale] ?? t.gone;
           const place = placeName(row.place, words, locale);
@@ -128,6 +143,31 @@ export function InboxList({
             </li>
           );
         })}
+        {loadMore && (
+          <li className="px-1 py-2 text-center">
+            {more === 'failed' && (
+              <p role="alert" className={cn('text-sm text-accent', folded && 'lg:sr-only')}>
+                {t.loadFailed}
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={more === 'loading'}
+              title={folded ? moreLabel : undefined}
+              aria-busy={more === 'loading'}
+              onClick={() => {
+                focusFrom.current = rows.length;
+                void loadMore();
+              }}
+              className="min-h-11 w-full rounded-md bg-subtle px-2 text-sm font-medium text-navy hover:underline disabled:opacity-70"
+            >
+              <span className={folded ? 'lg:sr-only' : undefined}>{moreLabel}</span>
+              {folded && (
+                <ChevronDown aria-hidden="true" className="mx-auto size-5 max-lg:hidden" />
+              )}
+            </button>
+          </li>
+        )}
       </ul>
     </nav>
   );

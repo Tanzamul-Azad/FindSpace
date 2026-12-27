@@ -291,6 +291,7 @@
     "unread": "{n} new",
     "back": "All messages",
     "seePlace": "See the place",
+    "olderConversations": "Load older conversations",
     "earlier": "Load earlier messages",
     "offSearch": "This place is no longer shown in search.",
     "pick": "Pick a conversation",

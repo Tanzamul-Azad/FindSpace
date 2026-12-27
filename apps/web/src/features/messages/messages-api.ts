@@ -1,4 +1,4 @@
-import { Inbox, NumberShown, Thread, type Conversation } from '@findspace/contracts';
+import { Inbox, NumberShown, Thread } from '@findspace/contracts';
 import { onAccountExit } from '@/features/auth/session';
 import { userResource } from '@/features/saved/user-resource';
 import { api, ApiError, type Schema } from '@/lib/api';
@@ -11,20 +11,18 @@ const nothing: Schema<true> = { safeParse: () => ({ success: true, data: true })
 const one = (id: string) => `/v1/me/messages/${encodeURIComponent(id)}`;
 const listing = (id: string) => `/v1/listings/${encodeURIComponent(id)}`;
 
-export async function fetchInbox(): Promise<Conversation[]> {
-  const rows = new Map<string, Conversation>();
-  for (let offset = 0; ; offset += 50) {
-    const { conversations } = await api('/v1/me/messages?offset=' + offset, {
-      schema: Inbox,
-      fresh: true,
-    });
-    for (const row of conversations) rows.set(row.id, row);
-    if (conversations.length < 50) return [...rows.values()];
-  }
+export function fetchInbox(after?: string, signal?: AbortSignal): Promise<Inbox> {
+  return api('/v1/me/messages' + (after ? '?after=' + encodeURIComponent(after) : ''), {
+    schema: Inbox,
+    fresh: true,
+    ...(signal && { signal }),
+  });
 }
 
-/** The signed-in person's conversations, latest first. */
-export const inbox = userResource<Conversation[]>(fetchInbox, []);
+export const inbox = userResource<Inbox>(() => fetchInbox(), {
+  conversations: [],
+  nextCursor: null,
+});
 onAccountExit(() => inbox.follow(null));
 
 export const fetchThread = (id: string, signal?: AbortSignal, before?: number) =>
