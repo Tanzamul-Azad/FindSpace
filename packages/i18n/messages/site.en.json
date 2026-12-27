@@ -211,7 +211,10 @@
       "title": "Ask {name}",
       "label": "Your message to {name}",
       "quick": "Quick questions",
-      "questions": ["Is it still vacant?", "What does the advance cover?"],
+      "questions": [
+        "Is it still vacant?",
+        "What does the advance cover?"
+      ],
       "send": "Send message",
       "sending": "Sending",
       "signIn": "Sign in to send",
@@ -268,7 +271,14 @@
       "balcony": "Balcony",
       "cook": "Cook (bua)",
       "fridge": "Fridge"
-    }
+    },
+    "rented": {
+      "title": "This place has been rented",
+      "lead": "These nearby homes are the same type and within 25% above the listed monthly cost or less. Check any missing bills before you visit.",
+      "empty": "No close match is listed nearby right now. Try a different area or budget."
+    },
+    "scanTitle": "Latest update for this board",
+    "scanNote": "Check the confirmation time before you travel. The printed price may have changed."
   },
   "messages": {
     "metaTitle": "Messages · FindSpace",
@@ -382,7 +392,11 @@
     "seen": "Seen",
     "quick": {
       "label": "Quick replies",
-      "renter": ["Is it still vacant?", "What does the advance cover?", "Thank you."],
+      "renter": [
+        "Is it still vacant?",
+        "What does the advance cover?",
+        "Thank you."
+      ],
       "lister": [
         "Yes, it is still vacant.",
         "Sorry, it has been rented.",
@@ -1837,7 +1851,7 @@
     "from": "Free from {date}",
     "phone": "Phone",
     "code": "Code that opens this place on FindSpace",
-    "scan": "Scan for photos, the full cost and whether it is still vacant.",
+    "scan": "Scan for current availability, costs and nearby options.",
     "printed": "Printed {date}. The page behind the code is always up to date."
   },
   "account": {

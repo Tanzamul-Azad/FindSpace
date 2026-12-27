@@ -1,6 +1,6 @@
 import 'server-only';
 import { cacheLife } from 'next/cache';
-import { blocks, ListingDetail, SearchResult, type ListingCard } from '@findspace/contracts';
+import { Alternatives, ListingDetail, SearchResult, type ListingCard } from '@findspace/contracts';
 import { serverFind, serverGet } from '@/lib/server-api';
 
 /** One listing as search shows it right now, or null when it is not shown (or never existed). */
@@ -24,11 +24,13 @@ export async function findListingShell(id: string): Promise<ListingDetail | null
   return (await keptListing(id)) ?? findListing(id);
 }
 
-/** Other vacant places in the same area, freshest first. */
-export async function nearbyListings(listing: ListingCard, limit = 3): Promise<ListingCard[]> {
-  const area = blocks[listing.block].area;
-  const result = await serverGet(`/v1/listings?area=${area}&limit=${limit + 1}`, SearchResult);
-  return result.results.filter((other) => other.id !== listing.id).slice(0, limit);
+/** Only the public alternatives are returned when an approved home is rented. */
+export async function alternatives(id:string) {
+  try {
+    return await serverGet('/v1/listings/'+encodeURIComponent(id)+'/alternatives',Alternatives);
+  } catch {
+    return {rented:false,results:[]};
+  }
 }
 
 /** What to offer when a place is gone. A page that already says "not here" never fails over this. */

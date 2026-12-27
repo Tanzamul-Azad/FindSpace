@@ -9,7 +9,7 @@ import { Skeleton } from '@findspace/ui/skeleton';
 import { HomeIcon } from '@/components/home-icons';
 import type { Dictionary } from '@/i18n/dictionary';
 import { ListingCard } from '../search/listing-card';
-import { findListing, freshestListings, nearbyListings } from './data';
+import { alternatives, findListing, freshestListings } from './data';
 
 /*
  * Everything here depends on the current time, so it renders per request inside <Suspense>,
@@ -98,12 +98,11 @@ export function ListingChecksSkeleton() {
   return <Skeleton className="h-28 w-full" />;
 }
 
-/** Other vacant places in the same area. */
-export async function NearbyListings({ id, locale, t }: LiveProps) {
-  const { now, listing } = await live(id);
-  if (!listing) return null;
-  const nearby = await nearbyListings(listing);
-  return <Row title={t.detail.more} places={nearby} now={now} locale={locale} t={t} />;
+/** Unlike a city-wide fallback, this row only contains comparable public homes. */
+export async function NearbyListings({id,locale,t}:LiveProps){
+  await connection();
+  const nearby = await alternatives(id);
+  return <Row title={t.detail.more} places={nearby.results} now={new Date()} locale={locale} t={t}/>;
 }
 
 /** The three places confirmed most recently, for a link to a place that is gone. */
@@ -115,7 +114,7 @@ export async function FreshListings({ locale, t }: Omit<LiveProps, 'id'>) {
   );
 }
 
-function Row({
+export function Row({
   title,
   places,
   now,
