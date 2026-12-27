@@ -55,3 +55,34 @@ def test_only_renters_can_report_attendance_after_the_visit(
     item = host.get("/v1/me/performance").json()[0]
     assert item["attended"] == 1
     assert item["visits"] == 1
+
+
+def test_listing_window_is_independent_and_retries_never_count_twice(
+    request: pytest.FixtureRequest,
+) -> None:
+    from common.models import IdempotencyRecord
+    from conftest import MakeListing
+
+    visitor: Api = request.getfixturevalue("renter")
+    make: MakeListing = request.getfixturevalue("make_listing")
+    first = make(public_id="listing-one").public_id
+    second = make(public_id="listing-two").public_id
+    path = "/v1/listing-impressions"
+    for listing in [first, second, first, "missing"]:
+        assert visitor.call("POST", path, {"listing": listing}).status_code == 204
+    assert (
+        visitor.client.post(path, {"listing": first}, content_type="application/json").status_code
+        == 403
+    )
+    assert visitor.call("POST", path, {"listing": "../me"}).status_code == 400
+    assert ListingDay.objects.count() == 2
+    assert not IdempotencyRecord.objects.filter(path__contains=first).exists()
+    assert visitor.call("POST", path, {"listing": first}, key="repeat-view").status_code == 204
+    markers = IdempotencyRecord.objects.filter(path=path, key__startswith=":")
+    assert markers.count() == 2
+    markers.update(created_at=timezone.now() - timedelta(minutes=30))
+    assert visitor.call("POST", path, {"listing": first}, key="repeat-view").status_code == 204
+    assert ListingDay.objects.get(listing=first).views == 1
+    assert visitor.call("POST", path, {"listing": first}).status_code == 204
+    assert ListingDay.objects.get(listing=first).views == 2
+    assert ListingDay.objects.get(listing=second).views == 1
