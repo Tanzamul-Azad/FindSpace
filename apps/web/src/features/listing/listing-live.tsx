@@ -8,6 +8,7 @@ import { FreshChip } from '@findspace/ui/fresh-chip';
 import { Skeleton } from '@findspace/ui/skeleton';
 import { HomeIcon } from '@/components/home-icons';
 import type { Dictionary } from '@/i18n/dictionary';
+import { Impression } from './impression';
 import { ListingCard } from '../search/listing-card';
 import { alternatives, findListing, freshestListings } from './data';
 
@@ -52,6 +53,7 @@ export async function ListingStatus({ id, locale, t }: LiveProps) {
             : d.availability.noMinStay}
         </span>
       </p>
+      <Impression id={id} />
       <FreshChip pulse={fresh} label={fill(t.listing.confirmed, { ago })} />
     </div>
   );
