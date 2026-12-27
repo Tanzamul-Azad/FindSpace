@@ -160,3 +160,35 @@ def test_unlisted_place_cannot_be_reconfirmed(
     inventory.listing_changed(place)
     assert answer(owner, thread, "confirmed").status_code == 404
     assert answer(owner, thread, "cancelled").status_code == 200
+
+
+def test_recheck_is_reachable_across_pages_and_attendance_expires(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from modules.messaging.models import Conversation, Message
+
+    host: Api = request.getfixturevalue("owner")
+    visitor: Api = request.getfixturevalue("renter")
+    unit: str = request.getfixturevalue("place")
+    when = at(2)
+    thread = ask(visitor, unit, when).json()
+    assert answer(host, thread, "agreed").status_code == 200
+    room = Conversation.objects.get(public_id=thread["id"])
+    Message.objects.bulk_create(
+        [
+            Message(
+                conversation=room, sender=room.renter, text="A question", sent_at=timezone.now()
+            )
+            for _ in range(55)
+        ]
+    )
+    path = "/v1/me/messages/" + thread["id"]
+    latest = visitor.get(path).json()
+    assert len(latest["messages"]) == 50
+    assert latest["activeVisit"]["id"] == thread["messages"][0]["id"]
+    monkeypatch.setattr(timezone, "now", lambda: when - timedelta(hours=24))
+    assert answer(visitor, thread, "recheck").status_code == 200
+    assert answer(host, thread, "confirmed").status_code == 200
+    monkeypatch.setattr(timezone, "now", lambda: when + timedelta(days=7, seconds=1))
+    assert visitor.get(path).json()["activeVisit"] is None
+    assert answer(visitor, thread, "attended").status_code == 409
