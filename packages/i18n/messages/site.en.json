@@ -297,7 +297,8 @@
       "all": "View copies",
       "failed": "Could not access storage on this device.",
       "unsupported": "Offline copies need a supported browser and a secure connection.",
-      "note": "Anyone on this device can see the area, home type and price for 7 days. Up to 12 copies."
+      "note": "Anyone on this device can see the area, home type and price for 7 days. Up to 12 copies.",
+      "update": "Update offline copy"
     },
     "downloadCard": "Download card (PNG)",
     "planner": {
