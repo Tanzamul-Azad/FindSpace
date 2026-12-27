@@ -6,7 +6,7 @@ import { cn } from '@findspace/ui/cn';
 import type { Dictionary } from '@/i18n/dictionary';
 import { visitLine, visitTime } from './visit-words';
 
-export type VisitAnswer = 'agreed' | 'declined' | 'cancelled';
+export type VisitAnswer = 'agreed' | 'declined' | 'cancelled' | 'recheck' | 'confirmed';
 
 export interface VisitActions {
   busy: boolean;
@@ -36,7 +36,9 @@ export function VisitCard({
   if (visit.answer) {
     return (
       <p className="flex max-w-[min(34rem,85%)] items-start gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-[15px] text-ink">
-        {visit.state === 'agreed' ? (
+        {visit.state === 'recheck' ? (
+          <CalendarClock aria-hidden="true" className="mt-0.5 size-4.5 shrink-0" />
+        ) : visit.state === 'agreed' || visit.state === 'confirmed' ? (
           <CalendarCheck aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-fresh-ink" />
         ) : (
           <CalendarX aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-muted" />
@@ -47,7 +49,7 @@ export function VisitCard({
   }
   const coming = at.getTime() > now;
   const waiting = visit.state === 'asked' && coming;
-  const live = waiting || (visit.state === 'agreed' && coming);
+  const live = waiting || (['agreed', 'recheck', 'confirmed'].includes(visit.state) && coming);
   return (
     <div
       className={cn(
@@ -66,7 +68,7 @@ export function VisitCard({
       </div>
       <div className="px-4 py-3">
         <p className="text-sm">
-          {visit.state === 'asked' && !coming
+          {!coming && !['cancelled', 'declined', 'changed'].includes(visit.state)
             ? t.over
             : waiting && !mine
               ? t.yourTurn

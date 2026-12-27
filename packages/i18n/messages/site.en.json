@@ -327,7 +327,8 @@
       "failed": "That did not work. Check your connection and try again.",
       "VISIT_TIME": "Pick a time in the next 30 days, between 8 am and 8 pm.",
       "VISIT_OVER": "That time has already passed. Suggest another one.",
-      "ALREADY_DECIDED": "This visit was already answered."
+      "ALREADY_DECIDED": "This visit was already answered.",
+      "RECHECK_EARLY": "Check again in the 24 hours before your visit."
     },
     "finish": "Finish sign-up",
     "more": "More about this conversation",
@@ -349,7 +350,9 @@
         "agreed": "You both agreed to this time.",
         "declined": "This time was not possible.",
         "cancelled": "This visit was cancelled.",
-        "changed": "Another time was suggested."
+        "changed": "Another time was suggested.",
+        "recheck": "Waiting for the owner to confirm vacancy.",
+        "confirmed": "The owner reconfirmed vacancy for this visit."
       },
       "agree": "Agree",
       "another": "Another time",
@@ -360,14 +363,21 @@
         "asked": "You suggested a visit: {when}",
         "agreed": "You agreed to {when}.",
         "declined": "You said {when} is not possible.",
-        "cancelled": "You cancelled the visit on {when}."
+        "cancelled": "You cancelled the visit on {when}.",
+        "recheck": "Is the place still vacant for my visit on {when}?",
+        "confirmed": "I confirmed the place is still vacant for {when}."
       },
       "theirs": {
         "asked": "Suggested a visit: {when}",
         "agreed": "Agreed to {when}.",
         "declined": "Said {when} is not possible.",
-        "cancelled": "Cancelled the visit on {when}."
-      }
+        "cancelled": "Cancelled the visit on {when}.",
+        "recheck": "Is the place still vacant for the visit on {when}?",
+        "confirmed": "The owner confirmed the place is still vacant for {when}."
+      },
+      "askAgain": "Check before leaving",
+      "stillVacant": "Still vacant",
+      "soon": "You can check again in the 24 hours before your visit."
     },
     "seen": "Seen",
     "quick": {

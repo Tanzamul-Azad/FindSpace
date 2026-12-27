@@ -241,7 +241,11 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
     void writeOnWhatsApp(place.id, fill(t.whatsappText, { place: name })).catch((error: unknown) =>
       toast(problemText(error, t.problems)),
     );
-  const agreed = thread.messages.findLast(({ visit }) => visit && !visit.answer)?.visit;
+  const active = thread.activeVisit;
+  const agreed = active?.visit;
+  const soon = agreed && Date.parse(agreed.at) - now <= 24 * 60 * 60 * 1000;
+  const canCheck = thread.role === 'renter' && agreed?.state === 'agreed';
+  const canConfirm = thread.role === 'lister' && agreed?.state === 'recheck';
 
   return (
     <div className="grid h-full min-h-0 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -349,11 +353,42 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
 
         <PlaceStrip place={place} name={name} locale={locale} seePlace={t.seePlace} />
 
-        {agreed?.state === 'agreed' && Date.parse(agreed.at) > now && (
-          <p className="flex items-center gap-2.5 bg-tint-mint px-4 py-2.5 text-[15px] text-ink md:px-6">
-            <CalendarCheck aria-hidden="true" className="size-5 shrink-0 text-fresh-ink" />
-            {fill(t.visit.next, { when: visitTime(new Date(agreed.at), locale) })}
-          </p>
+        {active && agreed && Date.parse(agreed.at) > now && open && place.shown && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-tint-mint px-4 py-2 text-sm text-ink md:px-6">
+            <p className="flex min-w-0 flex-1 items-center gap-2">
+              <CalendarCheck aria-hidden="true" className="size-5 shrink-0 text-fresh-ink" />
+              <span>
+                {fill(t.visit.next, { when: visitTime(new Date(agreed.at), locale) })}
+                {agreed.state !== 'agreed' && (
+                  <span className="block">{t.visit.state[agreed.state]}</span>
+                )}
+                {!soon && canCheck && <span className="block text-muted">{t.visit.soon}</span>}
+              </span>
+            </p>
+            {soon && (canCheck || canConfirm) && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="md"
+                  loading={busy}
+                  onClick={() =>
+                    act(answerVisit(id, active.id, canCheck ? 'recheck' : 'confirmed'))
+                  }
+                >
+                  {canCheck ? t.visit.askAgain : t.visit.stillVacant}
+                </Button>
+                {canConfirm && (
+                  <Button
+                    size="md"
+                    disabled={busy}
+                    variant="secondary"
+                    onClick={() => act(answerVisit(id, active.id, 'cancelled'))}
+                  >
+                    {t.visit.cancel}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-linear-160 from-tint-sky to-tint-mint px-4 py-5 md:px-6">
@@ -491,7 +526,12 @@ export function Thread({ id, userId, data }: { id: string; userId: string; data:
         {open && place.shown && (
           <Button size="md" variant="secondary" onClick={() => setPicking(true)}>
             <CalendarPlus aria-hidden="true" strokeWidth={1.7} />
-            {agreed && agreed.state !== 'cancelled' ? t.visit.another : t.visit.suggest}
+            {agreed ||
+            thread.messages.some(
+              (m) => m.visit?.state === 'asked' && !m.visit.answer && Date.parse(m.visit.at) > now,
+            )
+              ? t.visit.another
+              : t.visit.suggest}
           </Button>
         )}
         {thread.whatsapp && (
