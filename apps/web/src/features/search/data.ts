@@ -41,7 +41,14 @@ export interface Results {
 
 /** Only a deep link needs an offset. Continue from the last actual sort key thereafter. */
 export async function searchListings(query: SearchQuery): Promise<Results> {
-  const wanted = openCount(query, Number.POSITIVE_INFINITY);
+  return resultWindow(query, openCount(query, Number.POSITIVE_INFINITY), true);
+}
+
+async function resultWindow(
+  query: SearchQuery,
+  wanted: number,
+  canRestart: boolean,
+): Promise<Results> {
   const start = Math.max(0, wanted - 10 * PAGE_SIZE);
   const params = filterParams(query);
   const unique = new Map<string, ListingCard>();
@@ -53,9 +60,9 @@ export async function searchListings(query: SearchQuery): Promise<Results> {
     const page = await serverGet(`/v1/listings?${params}`, SearchResult);
     total = page.total;
     hidden = page.hiddenByUnknown;
-    if (start && total <= start) {
-      // One bounded restart if the original window has disappeared.
-      return searchListings({ ...query, shown: Math.min(total || 1, 10 * PAGE_SIZE) });
+    if (canRestart && start > 0 && total > 0 && total <= start) {
+      // Keep the final window, including when more than ten pages still exist.
+      return resultWindow(query, total, false);
     }
     for (const card of page.results) unique.set(card.id, card);
     if (!page.results.length || page.nextCursor === null) break;

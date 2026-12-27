@@ -42,3 +42,13 @@ it('recovers from an expired deep link without unbounded retries', async () => {
   expect(result.listings[0]?.id).toBe('last');
   expect(get).toHaveBeenCalledTimes(2);
 });
+
+it('anchors expired deep links at the last window of a large result set', async () => {
+  get
+    .mockResolvedValueOnce({ total: 310, results: [], nextCursor: null })
+    .mockResolvedValueOnce({ total: 310, results: [{ id: 'last' }], nextCursor: null });
+  await searchListings({ ...query, shown: 1000 });
+  const url = new URL(get.mock.calls[1]?.[0], 'https://example.test');
+  expect(url.searchParams.get('offset')).toBe('70');
+  expect(get).toHaveBeenCalledTimes(2);
+});

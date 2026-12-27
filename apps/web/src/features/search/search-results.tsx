@@ -148,19 +148,20 @@ export async function SearchResults({ searchParams, locale, t }: SearchResultsPr
             className="mt-4 grid gap-5 md:mt-6 md:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]"
           >
             {listings.map((listing, i) => {
-              const fresh = open > PAGE_SIZE && i >= open - lastPage;
+              const index = i + open - listings.length;
+              const fresh = open > PAGE_SIZE && index >= open - lastPage;
               return (
                 <li
                   key={listing.id}
                   id={'result-' + listing.id}
-                  data-result-index={i + open - listings.length}
+                  data-result-index={index}
                   className={cn(
                     'scroll-mt-24',
                     fresh && 'animate-rise-in [animation-fill-mode:both]',
                   )}
                   style={
                     fresh
-                      ? { animationDelay: `${Math.min(i - (open - lastPage), 5) * 50}ms` }
+                      ? { animationDelay: `${Math.min(index - (open - lastPage), 5) * 50}ms` }
                       : undefined
                   }
                 >
