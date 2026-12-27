@@ -1498,15 +1498,23 @@ html.no-map .landing .areas-grid {
   border-radius: 999px;
   padding: 3px;
 }
-.landing .lang button {
-  height: 38px;
+.landing .lang button,
+.landing .lang span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
 }
-.landing .lang button.on {
+.landing .lang button:hover,
+.landing .lang button:focus-visible {
+  color: var(--ink);
+}
+.landing .lang .on {
   background: var(--ink);
   color: #fff;
 }
@@ -1521,9 +1529,11 @@ html.no-map .landing .areas-grid {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 12px;
 }
 .landing .foot-col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 15px;
   color: var(--muted);
   transition: color 200ms var(--ease);
@@ -1548,6 +1558,13 @@ html.no-map .landing .areas-grid {
   font-size: 13px;
   color: var(--muted);
 }
+.landing .foot-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 /* The assistant's button sits over the right end. */
 @media (min-width: 1024px) {
   .landing .foot-legal {
@@ -1560,16 +1577,6 @@ html.no-map .landing .areas-grid {
   }
   .landing .foot-brand {
     grid-column: 1/-1;
-  }
-}
-@media (max-width: 760px) {
-  .landing .foot-col ul {
-    gap: 0;
-  }
-  .landing .foot-col a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
   }
 }
 .landing .campus .cs {
@@ -1862,34 +1869,17 @@ html.no-map .landing .areas-grid {
     padding: 14px 0 18px;
     gap: 4px 20px;
   }
-  .landing .foot-legal a {
-    position: relative;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .landing .foot-legal a::after {
-    content: '';
-    position: absolute;
-    inset: -14px -8px;
-  }
   .landing .foot-brand p {
     max-width: none;
     margin: 8px 0 14px;
-  }
-  .landing .lang button::after,
-  .landing .brand::after {
-    content: '';
-    position: absolute;
-    inset: -4px 0;
-  }
-  .landing .lang button {
-    position: relative;
   }
   .landing .brand {
     position: relative;
     display: inline-block;
   }
   .landing .brand::after {
+    content: '';
+    position: absolute;
     inset: -8px -4px;
   }
   .landing .range input {
@@ -1959,26 +1949,7 @@ html.no-map .landing .areas-grid {
   line-height: 1.3;
 }
 
-/* App wiring: language links instead of buttons, a whole-card link on deck cards, flat card layers */
-.landing .lang a,
-.landing .lang span {
-  display: inline-flex;
-  align-items: center;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-  position: relative;
-}
-.landing .lang .on {
-  background: var(--ink);
-  color: #fff;
-}
-.landing .lang a:hover {
-  color: var(--ink);
-}
+/* Extend the card link without covering its other controls. */
 .landing .card .stretch::after {
   content: '';
   position: absolute;
@@ -1995,14 +1966,6 @@ html.no-map .landing .areas-grid {
 .landing[data-motion='steady'] .card .body,
 .landing[data-motion='steady'] .card .ph .fresh {
   transform: none;
-}
-@media (max-width: 859.98px) {
-  .landing .lang a::after,
-  .landing .lang span::after {
-    content: '';
-    position: absolute;
-    inset: -4px 0;
-  }
 }
 
 /* Areas map palette (read by landing-map.ts): cool white ground, real water and greens, sky and haze */
