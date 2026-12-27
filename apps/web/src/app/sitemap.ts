@@ -21,11 +21,12 @@ async function listedIds(): Promise<{ id: string; confirmedAt: string }[]> {
     for (const { id, confirmedAt } of page.results) {
       if (!id.startsWith('s-')) found.set(id, { id, confirmedAt });
     }
-    if (!page.results.length || page.nextCursor === null || offset + PAGE >= page.total) break;
+    if (!page.results.length || page.nextCursor === null) break;
     if (page.nextCursor) {
+      if (page.nextCursor === params.get('after')) break;
       params.delete('offset');
       params.set('after', page.nextCursor);
-    }
+    } else if (offset + PAGE >= page.total) break;
   }
   return [...found.values()];
 }
