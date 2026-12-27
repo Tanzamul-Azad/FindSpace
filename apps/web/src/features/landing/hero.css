@@ -345,6 +345,9 @@
   letter-spacing: -0.02em;
   line-height: 1.08;
 }
+.landing:lang(bn) .hero-h span {
+  line-height: 1.04;
+}
 /* The letters' own margin, so that they start on the edge of the copy and the search */
 @media (min-width: 860px) {
   .landing .hero-h {
@@ -537,9 +540,6 @@
   }
   .landing:lang(bn) .hero-h[data-scene='monsoon'] {
     --dip: 0.1em;
-  }
-  .landing:lang(bn) .hero-h span {
-    line-height: 0.98;
   }
   .landing .near-count {
     grid-template-columns: auto minmax(0, 1fr);

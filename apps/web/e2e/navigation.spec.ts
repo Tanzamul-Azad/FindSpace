@@ -1,6 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { existingAccount, testAccounts } from './accounts';
 import { expectNoAxeViolations } from './axe';
+
+// Server-rendered controls can appear before React attaches their click handlers.
+async function waitForHydration(control: Locator) {
+  await expect
+    .poll(() => control.evaluate((el) => Object.keys(el).some((key) => key.startsWith('__react'))))
+    .toBe(true);
+}
 
 test('client navigation across languages does not render a React script element', async ({
   page,
@@ -17,9 +24,7 @@ test('client navigation across languages does not render a React script element'
   const documentStart = await page.evaluate(() => performance.timeOrigin);
   const bangla = page.getByRole('banner').locator('a[hreflang="bn"]');
   // Before React has taken the link over, a click is an ordinary page load.
-  await expect
-    .poll(() => bangla.evaluate((el) => Object.keys(el).some((key) => key.startsWith('__react'))))
-    .toBe(true);
+  await waitForHydration(bangla);
   await bangla.click();
   await expect(page).toHaveURL('/bn/about');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
@@ -37,10 +42,9 @@ test('sign-in keeps the search and its pending action across a language change',
     'href',
     '/en/signin?next=%2Fen%2Fsearch%3Ftype%3Dseat%26max%3D7000',
   );
-  await page
-    .getByRole('button', { name: /^Save / })
-    .first()
-    .click();
+  const save = page.getByRole('button', { name: /^Save / }).first();
+  await waitForHydration(save);
+  await save.click();
   await page.getByRole('dialog').getByRole('link').click();
   await expect(page).toHaveURL(/\/en\/signin\?/);
   const returnTo = new URL(page.url()).searchParams.get('next')!;
@@ -72,7 +76,9 @@ test('a direct sample listing offers nearby search, photo controls and a reachab
     'href',
     '/en/search?area=rampura',
   );
-  await page.getByRole('button', { name: 'Next photo' }).click();
+  const nextPhoto = page.getByRole('button', { name: 'Next photo' });
+  await waitForHydration(nextPhoto);
+  await nextPhoto.click();
   await expect(
     page.locator('[aria-live="polite"]').filter({ hasText: /The building · Photo 2 of/ }),
   ).toBeVisible();
@@ -153,4 +159,18 @@ test('an unavailable listing photo keeps its gallery frame and an accessible nex
   await expect(first.getByText('ছবিটা খুলছে না')).toBeVisible();
   await page.getByRole('button', { name: 'পরের ছবি' }).click();
   await expect(gallery.getByRole('listitem').nth(1)).toBeInViewport({ ratio: 0.9 });
+});
+
+test('changing language keeps the report section and listing reference', async ({ page }) => {
+  await page.goto('/en/help?listing=s-101#report');
+  const header = page.getByRole('banner');
+  const switcher = header.locator('a[hreflang="bn"]');
+  await expect(switcher).toHaveAttribute('href', '/bn/help?listing=s-101#report');
+  await switcher.click();
+  await expect(page).toHaveURL('/bn/help?listing=s-101#report');
+  await expect(page.getByRole('region', { name: 'কোনো বাসা নিয়ে রিপোর্ট' })).toBeInViewport();
+  await expect(header.locator('a[hreflang="en"]')).toHaveAttribute(
+    'href',
+    '/en/help?listing=s-101#report',
+  );
 });

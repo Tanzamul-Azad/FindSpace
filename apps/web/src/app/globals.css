@@ -105,15 +105,6 @@
       animation-range: entry 0% entry 55%;
     }
   }
-
-  /* The Dhaka drawings: windows light one by one and the rickshaw rolls in, once. */
-  .street-lamp {
-    animation: lamp-on 320ms var(--ease-soft) both;
-    animation-delay: calc(400ms + var(--i, 0) * 70ms);
-  }
-  .street-ride {
-    animation: ride-in 1.4s var(--ease-soft) 300ms both;
-  }
 }
 
 @keyframes reveal {
@@ -122,18 +113,6 @@
     transform: translateY(28px);
   }
 }
-@keyframes lamp-on {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes ride-in {
-  from {
-    opacity: 0;
-    transform: translateX(-90px);
-  }
-}
-
 /* Short, local feedback. The state is always usable before the animation ends. */
 @media (prefers-reduced-motion: no-preference) {
   .motion-dialog[open] {

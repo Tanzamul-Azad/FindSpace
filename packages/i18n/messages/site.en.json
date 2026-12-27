@@ -36,7 +36,7 @@
       "label": "Sections",
       "home": "Home",
       "search": "Search",
-      "list": "List a place",
+      "list": "List yours",
       "ask": "Ask"
     },
     "account": {
@@ -578,15 +578,15 @@
     "panel": {
       "startTitle": "No account needed to look around",
       "codeTitle": "One code, no password",
-      "codeBody": "A code works for 5 minutes and only once.",
+      "codeBody": "Your code is valid for 5 minutes and can only be used once.",
       "smsFrom": "FindSpace",
       "smsText": "Your FindSpace code is ●●●●●●. It works for 5 minutes. Never share it.",
       "smsWhen": "now",
       "profileTitle": "Your first search",
-      "startLead": "Sign in to save a place, write to its owner or hear about new ones.",
+      "startLead": "Sign in to save places, message owners or get alerts about new listings.",
       "listTitle": "Renters see exactly what you enter",
       "listLead": "৳299 once, and free until launch. You decide whether your number is shown.",
-      "profileLead": "We open the search with the areas and budget you choose. Change them whenever you like."
+      "profileLead": "Your first search uses your preferred areas and budget. You can change them at any time."
     },
     "joinMetaTitle": "Make an account · FindSpace"
   },
@@ -782,7 +782,7 @@
     "photos_on_site": "Photos are taken on that visit. We never use edited or AI-made photos of a place.",
     "phone": "The owner's phone number is checked with a one-time code.",
     "freshTitle": "Freshness",
-    "freshBody": "This is when the owner last told us the place is still vacant.",
+    "freshBody": "It means the owner last confirmed the place was vacant two hours ago.",
     "costTitle": "The full cost",
     "costBody": "You will never see “negotiable” or “call for price”. You see the rent plus every monthly charge, and the cash you need on the day you move in. Anything the owner hasn’t told us is marked unknown.",
     "privacyTitle": "Privacy",
@@ -850,8 +850,8 @@
     "faq": [
       {
         "topic": "renting",
-        "q": "What does “Confirmed 2 h ago” mean?",
-        "a": "This is when the owner last told us the place is still vacant."
+        "q": "What does “Confirmed 2 hours ago” mean?",
+        "a": "It means the owner last confirmed the place was vacant two hours ago."
       },
       {
         "topic": "renting",
@@ -1035,7 +1035,7 @@
     "proNotified": "We will tell you here when it opens",
     "daysLeft": "{n} days left to confirm",
     "signInTitle": "Sign in to see your places",
-    "signInLede": "Your places, their checks and the weekly vacancy confirmations are kept in your account.",
+    "signInLede": "Manage your listings, checks and weekly availability updates in your account.",
     "signIn": "Sign in",
     "loadFailed": "Your places did not load.",
     "retry": "Try again",
@@ -1799,7 +1799,7 @@
     },
     "expired": {
       "title": "This link is no longer valid",
-      "body": "Links work for two weeks. You can confirm the place from your dashboard."
+      "body": "These links expire after two weeks. You can still confirm availability from your dashboard."
     },
     "failed": {
       "title": "That did not work",

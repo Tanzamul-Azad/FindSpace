@@ -377,4 +377,18 @@
   .landing .search .fields:not(.words) {
     grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) 54px;
   }
+  .landing .search .f-ic {
+    left: 7px;
+  }
+  .landing .search .f label {
+    left: 25px;
+    right: 3px;
+  }
+  .landing .search .f select {
+    padding-inline: 7px 18px;
+    font-size: 14px;
+  }
+  .landing .search .f-chev {
+    right: 3px;
+  }
 }

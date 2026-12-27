@@ -85,10 +85,10 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
       </div>
       {/* On wide screens the right end is left free for the assistant's button. */}
       <div className="page-width mx-auto flex items-center justify-between gap-6 border-t border-line py-4 text-[13px] text-muted lg:pr-48">
-        <p className="flex flex-wrap gap-x-6 gap-y-1">
+        <p className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <FooterLegal
             t={t}
-            linkClass="relative underline underline-offset-4 hover:text-ink max-lg:after:absolute max-lg:after:-inset-x-2 max-lg:after:-inset-y-3.5"
+            linkClass="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink"
           />
         </p>
         <LanguageLink {...languageProps} />

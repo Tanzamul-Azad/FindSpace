@@ -9,11 +9,11 @@
 
 **Verified, currently vacant seats, rooms, mess and flats for students and young workers in Dhaka.**
 
-Every listing shows who checked it and when, how recently someone confirmed it is still empty, and the full monthly cost.
+Each listing shows who checked it, when the owner last confirmed availability and how much it costs per month.
 
-> ঢাকায় শিক্ষার্থী ও তরুণ চাকরিজীবীদের জন্য যাচাই করা, এখন খালি সিট, রুম, মেস ও ফ্ল্যাট। প্রতিটি লিস্টিংয়ে থাকে কে কবে দেখেছে, কত আগে কনফার্ম হয়েছে, আর মাসের মোট খরচ।
+> ঢাকায় শিক্ষার্থী ও তরুণ চাকরিজীবীদের জন্য যাচাই করা, এখন খালি সিট, রুম, মেস ও ফ্ল্যাট। প্রতিটি বিজ্ঞাপনে দেখুন কে বাসাটি যাচাই করেছেন, মালিক শেষ কবে বাসা খালি থাকার কথা জানিয়েছেন আর মাসে মোট কত খরচ হবে।
 
-**Status:** the web app and the API are built and work together on sample data, in English and Bangla, for all of Dhaka. Real places, hosting and the outside accounts come next. [See what's next](docs/STATUS.md).
+**Status:** the web app and the API are built and work together on sample data, in English and Bangla, for all of Dhaka. Real places, hosting and the outside accounts come next. [See what's next](docs/STATUS.md) or [preview the mobile and desktop layouts](docs/design/product-showcase.md).
 
 ## What works today
 

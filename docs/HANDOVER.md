@@ -1,6 +1,6 @@
 # Handover: picking up FindSpace
 
-Updated 25 Dec 2026 (written 14 Dec) for the teammate who continues the work. Read `CLAUDE.md` first (house rules),
+Updated 27 Dec 2026 (written 14 Dec) for the teammate who continues the work. Read `CLAUDE.md` first (house rules),
 then `docs/STATUS.md` (where things stand). This page is the short path in.
 
 ## 1. Run it on your machine
@@ -65,10 +65,11 @@ Coverage is all of Dhaka: 21 areas, 56 blocks (ADR 0015).
 
 ## 5. What is next, in order
 
-1. **Outside accounts** (`docs/FOUNDER_SETUP.md`): an email sender, and an SMS gateway once there
-   is a trade licence. Until then only email codes, passwords and Google can work in production.
-2. **Deploy** with `docs/DEPLOY_FREE.md`. The images and the nightly backup are written, and the
-   compose file validates; they have not been built on the ARM server yet.
+1. Follow [founder setup](FOUNDER_SETUP.md) for email, SMS, Turnstile and Google production settings.
+   Email codes need a sender. SMS delivery is disabled until a compatible gateway is configured.
+2. Follow [the deployment guide](DEPLOY_FREE.md). CI exercises the containers on ARM. The target
+   server still needs a release and a restore drill. Configure `MONITOR_DOMAIN` to enable the
+   public readiness checks after the domain is live.
 3. **Real places** in place of the samples, checked by people who can travel across Dhaka.
 4. **Before launch:** a lawyer's review of Terms and Privacy, a native reader for the Bangla, and
    Lighthouse plus a real mid-range Android phone.

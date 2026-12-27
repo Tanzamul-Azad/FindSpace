@@ -2,6 +2,14 @@
 
 Last updated: 27 Dec 2026. Update this file at the end of every working session.
 
+## Level 1 web and documentation checks · 27 December 2026
+
+- Cleaned up retired motion and pricing styles. Fixed narrow search labels, Bangla headline spacing, footer targets and language switching on a listing report. The assistant gives cancellable feedback on slow first opens. The intro releases on page hide and changes to the motion preference.
+- Revised English and Bangla copy and added key, placeholder and brand checks across five bilingual message bundles. Updated the README screenshot and both [product previews](design/product-showcase.md). The static concepts point demo-only actions to a preview notice.
+- Local production build, lint, type checks and 105 unit tests passed. Selected browser tests passed in Chrome (25) and WebKit (23), with phone-only and desktop-only cases run on their applicable layouts. Checked delayed assistant opening, cancellation, re-opening and intro skipping separately.
+- Checked 25 signed-out routes and states in each language at 320, 360, 390, 768, 1024 and 1440 px. No horizontal page overflow or header collisions. The deliberate 404 fixture and the signed-in story target are distinct from public link failures. No physical device or live inventory testing.
+- Pricing is still an owner decision. This pass leaves the fee, promotion and verification rules unchanged.
+
 ## Building F on landing reload · 27 December 2026
 
 - Opening or reloading either home page now shows the building F on phones and desktops. The roof settles before the dark window flickers twice and stays blue (#2178DC). Only pixels inside the square change during the flicker. The ground shadow stays still. The cover fades out over 160 ms. The full wordmark remains in the header.
@@ -18,7 +26,7 @@ Last updated: 27 Dec 2026. Update this file at the end of every working session.
 ## FindSpace everywhere · 26 December 2026
 
 - The repository is https://github.com/Tanzamul-Azad/FindSpace. The packages are `@findspace/*`, and the docs, the design skill (`findspace-design`), the server files, the API and what the browser stores use the new name. A half-filled listing draft kept in a browser under the old name does not carry over.
-- Still under the old name, on purpose: the Google Cloud project (its id cannot change), the database and `bharaghor-local` folder of the local set-ups (renaming them would strand existing data), and the shared sample password. The product showcase pictures in `docs/design/` still show the old logo.
+- Still under the old name, on purpose: the Google Cloud project (its id cannot change), the database and `bharaghor-local` folder of the local set-ups (renaming them would strand existing data), and the shared sample password. The product previews were refreshed on 27 December.
 - Without a graphics card the 3D street held the landing page for up to 5.6 seconds, which failed the deck's browser test on main. The photo now stands in there. Browsers do not always admit that they draw in software, so the name of the renderer is read too (`graphics.ts`); the test failed 3 times in 3 with GitHub's kind of browser and then passed 4 in 4. With a graphics card nothing changes.
 - The logo is now a vector (`public/icons/findspace.svg` and `findspace-inverse.svg`, drawn from the same artwork) in place of the PNGs, so it stays sharp at every size. A broken corner in its p is mended. It is 128 px wide in the desktop header (was 155) and 114 px on a 390 px phone (was 136), with its lettering centred on the links. Below about 100 px, in message samples and footer columns, the name is plain text.
 - Open: the landing page says listing is free, while Terms, Help, the listing form, the assistant and ADR 0019 still say ৳299 once.
@@ -370,10 +378,10 @@ Founder review: the site read as AI-made (italic accent words, highlight boxes, 
 
 The plan for every page is [design/PAGES_PLAN.md](design/PAGES_PLAN.md).
 
-1. Production for 0 taka (ADR 0012, [DEPLOY_FREE.md](DEPLOY_FREE.md)): the founder makes the Oracle Cloud account and server, then a teammate follows the steps. The first build on that ARM server is untested. Still to build: an uptime check.
+1. Production for 0 taka (ADR 0012, [DEPLOY_FREE.md](DEPLOY_FREE.md)): the founder makes the Oracle Cloud account and server, then a teammate follows the steps. CI runs the containers on ARM. Verify the target server and set `MONITOR_DOMAIN` for the [public readiness workflow](../.github/workflows/monitor.yml), scheduled every ten minutes.
 2. From the founder (step by step in [FOUNDER_SETUP.md](FOUNDER_SETUP.md)): an SMS gateway, an email sender and a Cloudflare Turnstile key. SMS and email codes are off in production until then. For Google, the production address and "Publish app".
 3. Decide who visits places: covering all of Dhaka means site checks across the whole city.
-4. Try the site on a mid-range Android phone: first paint, scrolling and the 3D chapter. Run Lighthouse (not installed locally).
+4. Try the site on a mid-range Android phone: first paint, scrolling and the 3D chapter. Run a fresh Lighthouse audit against the deployed build.
 5. Before launch:
    - a lawyer's review of the Terms and Privacy pages;
    - a native speaker's review of the Bangla text;

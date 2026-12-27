@@ -1,6 +1,6 @@
 # FindSpace product showcase
 
-26 December 2026 · Campaign previews for students and young workers looking for a place in Dhaka.
+27 December 2026 · Campaign previews for students and young workers looking for a place in Dhaka.
 
 | Use | 1280 × 720 thumbnail | 1920 × 1080 master |
 | --- | --- | --- |
@@ -11,11 +11,13 @@
 
 ![Responsive website showcase](findspace-thumbnail.jpg)
 
-The midnight campaign asks “ঢাকায় ঘর খুঁজছেন?” The house-shaped opening echoes the app icon. The phones show how to go from a room search to an itemised cost. The sky-blue version gives the desktop landing page the most space and keeps the mobile journey alongside it.
+The midnight campaign asks “ঢাকায় ঘর খুঁজছেন?” The house-shaped opening echoes the app icon. The phones show a Bangla room search and the itemised costs for an English sample listing. The sky-blue version gives the desktop landing page the most space and keeps the mobile journey alongside it.
 
-Both designs use the actual house mark, General Sans, Instrument Serif and Noto Sans Bengali. Chrome captured the real Next.js UI at double density on the synthetic test database. The three views come from `/en`, `/bn/search?type=room` and `/en/listing/s-101`. Only the studio surroundings are generated artwork. The rooms are the product's existing sample photos. No listing photography was generated or retouched.
+The current single-line FindSpace wordmark appears both on the devices and in the presentation. Use the inverse SVG on midnight and the regular SVG on pale backgrounds. Both have a 473 × 125 viewBox. Keep the artwork proportional. Reserve the building F for square icons and the loading cover.
 
-Keep the sample notice visible. The numbers, dates and availability are demo states. Before a live inventory campaign, fix the availability count in the [audit](../AUDIT_2026-12-26.md), get permission to feature the chosen homes and recapture the screens.
+Chrome captured the local production build with sample data at double density. The desktop shows `/en` at 1440 × 900. The phones show `/bn/search?type=room` and `/en/listing/s-101` at 390 × 844. The compositions use General Sans, Noto Sans Bengali, CSS device frames and the product's sky image. The sample room photos are unchanged.
+
+Keep the sample notice visible. Availability, prices and dates describe a demonstration. Before publishing a campaign with real inventory, verify the figures, obtain permission for the featured homes and capture fresh screens.
 
 ## Design references
 
