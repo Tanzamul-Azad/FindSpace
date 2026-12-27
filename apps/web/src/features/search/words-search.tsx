@@ -31,16 +31,29 @@ export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
   const [error, setError] = useState<string>();
   const errorId = useId();
   const pending = useRef(false);
-  const last = useRef('');
   useEffect(() => {
-    if (!filters || last.current === filters) return;
-    last.current = filters;
-    void api('/v1/search-impressions', {
-      method: 'POST',
-      body: { filters },
-      idempotencyKey: newIdempotencyKey(),
-      schema: { safeParse: () => ({ success: true, data: null }) },
-    }).catch(() => undefined);
+    if (!filters) return;
+    let sent = false;
+    const key = newIdempotencyKey();
+    const record = () => {
+      if (sent || document.visibilityState !== 'visible' || !navigator.onLine) return;
+      sent = true;
+      void api('/v1/search-impressions', {
+        method: 'POST',
+        body: { filters },
+        idempotencyKey: key,
+        schema: { safeParse: () => ({ success: true, data: null }) },
+      }).catch(() => {
+        sent = false;
+      });
+    };
+    record();
+    window.addEventListener('online', record);
+    document.addEventListener('visibilitychange', record);
+    return () => {
+      window.removeEventListener('online', record);
+      document.removeEventListener('visibilitychange', record);
+    };
   }, [filters]);
   const match = result?.query === here ? result : null;
   const unused = match?.unused;
