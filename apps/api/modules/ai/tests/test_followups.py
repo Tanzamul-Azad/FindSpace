@@ -46,3 +46,20 @@ def test_clarify_before_choosing(text: str, topic: str, make_listing: MakeListin
     assert reply.topic == topic
     assert not reply.places
     assert not reply.go
+
+
+def test_deictic_room_is_a_home_not_a_fresh_search(make_listing: MakeListing) -> None:
+    make_listing(public_id="home", category="room")
+    now = timezone.now()
+    here = rules.answer(ask("How much advance for this room?", listing="home"), now)
+    assert here.topic == "advance"
+    assert [p["id"] for p in here.places] == ["home"]
+    ambiguous = rules.answer(ask("how much advance for this room?", shown=("home", "other")), now)
+    assert ambiguous.topic == "choose_home"
+    floor = rules.answer(ask("second floor", shown=("other", "home")), now)
+    assert not floor.places
+    assert floor.topic != "choose_home"
+    assert (
+        rules.answer(ask("first or second one", shown=("home", "other")), now).topic
+        == "choose_home"
+    )

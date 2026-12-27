@@ -36,6 +36,9 @@ _ORDER = [
     re.compile(word("second", "2nd", "ditiyo", "ditiyota", "দ্বিতীয়", "২য়", "2 no", "2 number")),
     re.compile(word("third", "3rd", "tritiyo", "tritiyota", "তৃতীয়", "৩য়", "3 no", "3 number")),
 ]
+_FLOOR = re.compile(
+    word("first floor", "second floor", "third floor", "প্রথম তলা", "দ্বিতীয় তলা", "তৃতীয় তলা")
+)
 _THIS = re.compile(
     word("this one", "this place", "this home", "this room", "this flat", "it", "eta", "eita",
          "ei basa", "এটা", "এইটা", "এটার", "এই বাসা", "এই রুম", "এই সিট")
@@ -107,6 +110,8 @@ def search(params: dict[str, str], unused: list[str], now: datetime) -> Reply:
 
 def _pointed_at(ask: Ask, text: str) -> str | None:
     """The home meant by "the second one" or "this one"."""
+    if _FLOOR.search(text):
+        return None
     for place, name in zip(ask.shown, _ORDER, strict=False):
         if name.search(text):
             return place
@@ -136,7 +141,7 @@ def clarification(ask: Ask) -> Reply | None:
     positions = [i for i, name in enumerate(_ORDER) if name.search(text)]
     if not positions and not _THIS.search(text):
         return None
-    if re.search(word("first floor", "cheapest first", "প্রথম তলা", "কম ভাড়া আগে"), text):
+    if _FLOOR.search(text) or re.search(word("cheapest first", "কম ভাড়া আগে"), text):
         return None
     if positions:
         if len(positions) > 1 or positions[0] >= len(ask.shown):
@@ -156,6 +161,11 @@ def answer(ask: Ask, now: datetime) -> Reply:
     said = discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
     new = dict(said.params)
 
+    # "This room" names the open listing. A location, price, sort or other
+    # explicit filter still starts a search instead of answering about that page.
+    referring = topic in _OF_A_PLACE and _THIS.search(text) and set(new) <= {"type"}
+    if referring:
+        new.pop("type", None)
     if not (_ANCHORS | {"sort"}) & new.keys() and (question := clarification(ask)):
         return question
     if said.multiple_landmarks:
