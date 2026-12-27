@@ -77,7 +77,7 @@ export function ListingCard({
             src={samplePhoto(listing.photoUrl)}
             alt={fill(t.photoAlt, { category, block })}
             unavailable={t.photoUnavailable}
-            sizes="(min-width: 1024px) 420px, (min-width: 768px) 48vw, 100vw"
+            sizes="(min-width: 1024px) 420px, (min-width: 768px) 48vw, calc(100vw - 32px)"
             priority={priority}
             quality={60}
           />

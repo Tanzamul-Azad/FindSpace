@@ -42,9 +42,10 @@ export async function SearchResults({ searchParams, locale, t }: SearchResultsPr
   await connection();
   const query = askedSearch(await searchParams);
   const now = new Date();
-  const [{ listings, total, hidden }, summary] = await Promise.all([
+  const [{ listings, total, hidden }, summary, split] = await Promise.all([
     searchListings(query),
     searchSummary(query),
+    readPanel('map'),
   ]);
   const drop = bestFilterToDrop(query, summary);
   const closest = total === 0 ? await closestPlaces(query, drop) : [];
@@ -55,7 +56,6 @@ export async function SearchResults({ searchParams, locale, t }: SearchResultsPr
   const source = searchQueryToParams(query);
   source.set('from', 'results');
   const listingQuery = `?${source}`;
-  const split = await readPanel('map');
 
   return (
     <SearchLayout
@@ -346,6 +346,7 @@ function EmptyState({
         >
           {t.search.empty.title}
         </h1>
+        {!drop && <p className="mt-3 max-w-prose text-muted">{t.search.empty.hint}</p>}
         {drop && (
           <p className="mt-3 text-muted">
             {fill(t.search.empty.relax, {

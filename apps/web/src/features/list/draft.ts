@@ -102,6 +102,7 @@ export const emptyDraft: Draft = {
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; draft: Draft } = { raw: null, draft: emptyDraft };
 let memoryOnly = false;
+let parkedInMemory: Draft | null = null;
 
 function read(): Draft {
   let raw: string | null = null;
@@ -208,10 +209,11 @@ export function editPlace(place: ListerPlace) {
   const current = read();
   if (current.placeId === place.id) return;
   if (isStarted(current) && !current.placeId) {
+    parkedInMemory = current;
     try {
       localStorage.setItem(PARKED, JSON.stringify(current));
     } catch {
-      // Storage is blocked, so there was no saved draft to keep either.
+      // Reopening an account listing must not discard unsent edits in a storage-limited tab.
     }
   }
   saveDraft(draftFrom(place));
@@ -219,19 +221,30 @@ export function editPlace(place: ListerPlace) {
 
 /** The account has this draft now: start afresh, or bring back the one that was set aside. */
 export function finishDraft() {
-  let next = emptyDraft;
+  const editing = !!read().placeId;
+  let next = editing && parkedInMemory ? parkedInMemory : emptyDraft;
+  parkedInMemory = null;
   try {
     const parked = localStorage.getItem(PARKED);
-    if (parked && read().placeId) next = { ...emptyDraft, ...(JSON.parse(parked) as Draft) };
+    if (editing && next === emptyDraft && parked) {
+      const draft = JSON.parse(parked) as Draft;
+      if (Array.isArray(draft?.features) && Array.isArray(draft.options))
+        next = { ...emptyDraft, ...draft };
+    }
+  } catch {
+    // Keep the in-memory copy even when storage cannot be read.
+  }
+  try {
     localStorage.removeItem(PARKED);
   } catch {
-    next = emptyDraft;
+    // Storage may be read-only.
   }
-  saveDraft({ ...next });
+  saveDraft(next);
 }
 
 /** Confirmed sign-out and account switches also forget the parked place. */
 export function clearLocalDrafts() {
+  parkedInMemory = null;
   clearDraftPhotos();
   cache = { raw: null, draft: emptyDraft };
   memoryOnly = false;

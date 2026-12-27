@@ -42,6 +42,8 @@ export function ListingPhoto({
       key={retry?.fallback ?? src}
       src={retry?.fallback ?? src}
       unoptimized={!!retry}
+      decoding="async"
+      fetchPriority={imageProps.priority ? 'high' : 'auto'}
       alt={alt}
       fill
       className={cn(contain ? 'object-contain' : 'object-cover', className)}

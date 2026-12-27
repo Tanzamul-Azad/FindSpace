@@ -466,8 +466,8 @@ html.no-motion .landing .cursor {
   place-items: center;
   background: #fff;
   transition:
-    opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0s linear 160ms;
+    opacity 145ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 145ms;
 }
 html.pl-on .landing .preloader {
   display: grid;
@@ -483,14 +483,15 @@ html.pl-done .landing .preloader {
 .landing .preloader svg {
   width: min(clamp(156px, 32vmin, 248px), 48vmin);
   overflow: visible;
-  --roof-time: 560ms;
-  --window-time: 460ms;
+  --roof-time: 450ms;
+  --settled-time: 50ms;
+  --window-time: 380ms;
 }
 .landing .pl-roof {
   animation: pl-settle var(--roof-time) cubic-bezier(0.36, 0.04, 0.24, 1) both;
 }
 .landing .pl-light {
-  animation: pl-ignite var(--window-time) var(--roof-time) linear both;
+  animation: pl-ignite var(--window-time) calc(var(--roof-time) + var(--settled-time)) linear both;
 }
 @keyframes pl-settle {
   0%, 12% {
@@ -1988,7 +1989,9 @@ html.no-map .landing .areas-grid {
   --lmap-white: #ffffff;
 }
 
-html.no-motion .landing *,
+/* Lite mode can start mid-intro. Let its tiny CSS sequence and fade finish independently.
+   The reduced-motion media query above and the Save-Data gate still skip the cover. */
+html.no-motion .landing :not(.preloader, .pl-roof, .pl-light),
 html.no-motion .landing *::before,
 html.no-motion .landing *::after {
   animation: none !important;

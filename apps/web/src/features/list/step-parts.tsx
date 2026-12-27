@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { fill, formatNumber } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
 import { buttonStyles } from '@findspace/ui/button';
 import { cn } from '@findspace/ui/cn';
+import { useHydrated } from '@/lib/use-hydrated';
 import { isStarted, parseAmount, saveDraft, useDraft, useMemoryOnlyDraft } from './draft';
 import { steps, type ListText, type Step } from './step-types';
 
@@ -15,15 +16,6 @@ import { steps, type ListText, type Step } from './step-types';
 const choice =
   'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-[15px] hover:border-ink has-checked:border-navy has-checked:bg-navy has-checked:text-canvas has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-navy';
 export const input = 'ui-input tabular-nums';
-
-/** True once the browser has read the saved draft (after hydration). */
-export function useHydrated() {
-  return useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
-}
 
 /** Where the lister is, the way back to finished steps, and that nothing typed is lost. */
 export function Progress({ step, t, locale }: { step: Step; t: ListText; locale: Locale }) {
@@ -285,8 +277,9 @@ export function StepActions({
   busy?: boolean;
   children: ReactNode;
 }) {
+  const hydrated = useHydrated();
   return (
-    <div className="mt-5 flex items-center justify-between gap-4">
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
       <Link
         href={back.href}
         transitionTypes={['nav-back']}
@@ -296,7 +289,7 @@ export function StepActions({
       </Link>
       <button
         type="submit"
-        disabled={busy}
+        disabled={!hydrated || busy}
         aria-busy={busy}
         className={buttonStyles({ size: 'lg' })}
       >

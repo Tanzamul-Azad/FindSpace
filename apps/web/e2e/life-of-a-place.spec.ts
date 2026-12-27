@@ -60,7 +60,8 @@ test('a place from the owner’s form to a renter’s alert, a visit, a complain
     await owner.locator('[name=rent]').fill('9100');
     await next.click();
     await expect(owner).toHaveURL('/en/list/review');
-    await owner.locator('[name=available]').fill('2027-01-01');
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    await owner.locator('[name=available]').fill(tomorrow);
     await main.getByLabel('I own this place').check();
     await main.getByText('Signed-in renters may ask for my number').click();
     await main.getByText('WhatsApp is fine too').click();

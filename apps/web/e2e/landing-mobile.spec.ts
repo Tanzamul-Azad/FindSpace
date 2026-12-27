@@ -57,10 +57,16 @@ test('landing navigation uses the shared tabs at compact widths and leaves searc
   await expect(tabs.locator('[aria-current="page"]')).toHaveAttribute('href', '/bn');
   await expect(page.getByRole('banner').getByRole('button', { name: 'English' })).toBeInViewport();
   const submit = page.locator('form.search:visible button.go');
+  // The address-aware form replaces the first one while the landing streams in.
+  await expect(page.locator('.preloader')).toBeHidden();
+  await expect(page.locator('form.search')).toHaveCount(1);
   await expect(submit).toBeInViewport({ ratio: 1 });
-  const button = await submit.boundingBox();
-  const bar = await tabs.boundingBox();
-  expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
+  await expect
+    .poll(async () => {
+      const [button, bar] = await Promise.all([submit.boundingBox(), tabs.boundingBox()]);
+      return button && bar && button.y + button.height <= bar.y;
+    })
+    .toBe(true);
   await tabs.locator('a[href="/bn/me/saved"]').click();
   await expect(page).toHaveURL(/\/bn\/me\/saved/);
 });

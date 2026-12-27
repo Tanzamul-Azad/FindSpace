@@ -7,8 +7,8 @@
   if (reducedMotion.matches || navigator.connection?.saveData) return;
 
   // The page paints underneath. Never hold it for the app bundle or a slow image.
-  const maxCoverMs = 1250;
-  const readyRate = 1.6;
+  const maxCoverMs = 1100;
+  const readyRate = 1.32;
   const controller = new AbortController();
   const { signal } = controller;
   let timeout;
@@ -22,10 +22,12 @@
     setTimeout(clear, 200);
   }
 
+  function guard() {
+    if (!signal.aborted) timeout ??= setTimeout(() => reveal(true), maxCoverMs);
+  }
+
   function start() {
-    // A missing animation event must never leave a cover over the page.
-    clearTimeout(timeout);
-    timeout = setTimeout(() => reveal(true), maxCoverMs);
+    guard();
     const images = document.querySelectorAll('.hero-scene[data-on] img');
     const marks = document.querySelectorAll('.pl-roof, .pl-light');
     const assets = [document.fonts.ready, ...Array.from(images, (img) => img.decode())];
@@ -59,14 +61,20 @@
     },
     { signal },
   );
+  document.addEventListener(
+    'animationcancel',
+    (event) => {
+      if (event.animationName === 'pl-ignite') reveal(true);
+    },
+    { signal },
+  );
   for (const type of ['pointerdown', 'keydown', 'wheel']) {
     document.addEventListener(type, () => reveal(true), { capture: true, passive: true, signal });
   }
-  // Some browsers suppress animations without reporting reduced motion.
-  const guard = () => {
-    timeout ??= setTimeout(() => reveal(true), maxCoverMs);
-  };
+  // DOMContentLoaded can precede first paint by seconds on a cold browser. If animation
+  // events are suppressed, start the same safety timer at the first render opportunity.
+  const onReady = () => requestAnimationFrame(guard);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', guard, { signal });
-  } else guard();
+    document.addEventListener('DOMContentLoaded', onReady, { signal });
+  } else onReady();
 })();

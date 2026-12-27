@@ -1,7 +1,7 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useId, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { DescribedSearch } from '@findspace/contracts';
+import { useHydrated } from '@/lib/use-hydrated';
 import { api, newIdempotencyKey } from '@/lib/api';
 import { Search } from 'lucide-react';
 import { fill } from '@findspace/i18n/format';
@@ -21,13 +21,16 @@ interface WordsSearchProps {
  * filters under it, and says which words had no filter.
  */
 export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
+  const hydrated = useHydrated();
   const router = useRouter();
   const here = useSearchParams().toString();
   const [result, setResult] = useState<{ query: string; unused: string; words: string } | null>(
     null,
   );
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string>();
+  const errorId = useId();
+  const pending = useRef(false);
   const last = useRef('');
   useEffect(() => {
     if (!filters || last.current === filters) return;
@@ -43,10 +46,17 @@ export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
   const unused = match?.unused;
   async function submit(form: FormData) {
     const words = String(form.get('q') ?? '').trim();
-    if (!words || busy) return;
+    if (pending.current) return;
+    if (!words) {
+      setError(t.required);
+      return;
+    }
+    pending.current = true;
     setBusy(true);
-    setFailed(false);
+    setError(undefined);
     try {
+      // Parsing a typed request is optional. Keep its validation library out of the result list.
+      const { DescribedSearch } = await import('@findspace/contracts');
       const found = await api('/v1/describe-search', {
         method: 'POST',
         body: { q: words },
@@ -56,9 +66,10 @@ export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
       setResult({ query, unused: found.unused.join(', '), words });
       router.push('/' + locale + '/search' + (query ? '?' + query : ''));
     } catch {
-      setFailed(true);
+      setError(navigator.onLine ? t.failed : t.offline);
       setResult({ query: here, unused: '', words });
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -67,7 +78,11 @@ export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
       <form
         // A new search starts from its own words, not from what was typed before it.
         key={here}
-        action={submit}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit(new FormData(event.currentTarget));
+        }}
+        aria-busy={busy}
         role="search"
         className="flex h-14 items-center gap-2 rounded-full border border-line-strong bg-surface pr-1.5 pl-5 shadow-rest focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy"
       >
@@ -76,6 +91,10 @@ export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
           name="q"
           type="search"
           required
+          readOnly={busy}
+          onChange={() => error && setError(undefined)}
+          aria-invalid={error === t.required}
+          aria-describedby={error ? errorId : undefined}
           maxLength={200}
           autoComplete="off"
           enterKeyHint="search"
@@ -85,14 +104,18 @@ export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
           className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
         />
         <button
-          disabled={busy}
+          disabled={!hydrated || busy}
           type="submit"
           className={cn(buttonStyles({ size: 'md' }), 'rounded-full')}
         >
-          {t.submit}
+          {error && error !== t.required ? t.retry : t.submit}
         </button>
       </form>
-      {failed && <p role="alert">{t.failed}</p>}
+      {error && (
+        <p role="alert" id={errorId} className="mt-2 px-5 text-sm text-accent">
+          {error}
+        </p>
+      )}
       {unused && (
         <p role="status" className="mt-2 px-5 text-[15px] text-ink/75">
           {fill(match?.query ? t.unused : t.nothing, { words: unused })}

@@ -25,7 +25,7 @@ export function PersonHero({ title, lead, scene, alert, children }: PersonHeroPr
     loading: 'eager',
     fetchPriority: 'high',
     quality: 60,
-    sizes: '(min-width: 1024px) 100vw, (min-width: 640px) 110vw, 135vw',
+    sizes: '(min-width: 1488px) 1440px, (min-width: 768px) calc(100vw - 48px), 100vw',
     className: 'object-cover object-[85%_20%] lg:object-[50%_20%]',
   });
   return (

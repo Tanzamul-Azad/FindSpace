@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { fill, formatNumber } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { preferLiteMode } from '@/lib/lite-mode';
 import { hasGraphicsCard } from './graphics';
 import { byDistance, listed, type AreaRow, type Zone } from './landing-areas';
 import type { Campus, LandingMap, MapText, Selection } from './landing-map';
@@ -19,7 +20,6 @@ interface LandingMotionProps {
   campuses: Campus[];
 }
 
-type Connection = { saveData?: boolean; effectiveType?: string };
 interface Projected {
   x: number;
   y: number;
@@ -31,11 +31,18 @@ interface Frame {
 }
 
 /** The visitor is at home on the page: the first scroll or, on a computer, a few quiet seconds. */
-const settled = (waitForScroll: boolean) =>
+const settled = (waitForScroll: boolean, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
-    if (scrollY > 0) return resolve();
-    addEventListener('scroll', () => resolve(), { once: true, passive: true });
-    if (!waitForScroll) setTimeout(resolve, 3500);
+    if (scrollY > 0 || signal.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      removeEventListener('scroll', done);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = waitForScroll ? undefined : window.setTimeout(done, 3500);
+    addEventListener('scroll', done, { once: true, passive: true });
+    signal.addEventListener('abort', done, { once: true });
   });
 
 /**
@@ -52,6 +59,8 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     const root = document.documentElement;
     const disposers: (() => void)[] = [];
     let alive = true;
+    const controller = new AbortController();
+    disposers.push(() => controller.abort());
     const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
       page.querySelector<T>(`#${id}`);
     const on = (target: EventTarget, type: string, fn: EventListener) => {
@@ -77,14 +86,11 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     };
     const number = (n: number) => formatNumber(n, locale);
 
-    const connection = (navigator as Navigator & { connection?: Connection }).connection;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const touch = matchMedia('(hover: none)').matches;
-    const calm = reduce || !!connection?.saveData;
+    const calm = reduce || preferLiteMode(navigator);
     const small = innerWidth < 860;
     const webgl = 'WebGLRenderingContext' in window;
-    // Set-up starts ahead of the visitor on a good connection, and close to its section on a slow one.
-    const quick = (connection?.effectiveType ?? '4g') === '4g';
     const pace = createPace();
     disposers.push(pace.stop);
     /** Watches how far away a section is, in pixels, without reading the layout. */
@@ -108,7 +114,10 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     // The cover runs independently of hydration. Only below-the-fold reveals
     // need to wait for its last frame or cancellation by the visitor.
     const ready = Promise.allSettled(
-      page.querySelector('.pl-light')?.getAnimations().map((a) => a.finished) ?? [],
+      page
+        .querySelector('.pl-light')
+        ?.getAnimations()
+        .map((a) => a.finished) ?? [],
     ).then(() => undefined);
 
     /** The photo that stands in when the 3D street cannot run. */
@@ -228,7 +237,7 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     const mapCard = byId('mapCard');
     const mapEl = byId('map');
     const loadMap = async () => {
-      if (!mapEl || !mapCard) return;
+      if (!alive || !mapEl || !mapCard) return;
       const { isClose } = within(mapCard, 700);
       await pace.turn(isClose);
       const [{ mountLandingMap }, { gsap }] = await Promise.all([
@@ -237,6 +246,7 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
         import('maplibre-gl'),
       ]);
       await pace.turn(isClose);
+      if (!alive) return;
       const landingStyle = getComputedStyle(page);
       const api = await mountLandingMap({
         container: mapEl,
@@ -314,7 +324,7 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
           if (el.style.transform !== transform) el.style.transform = transform;
         }
       };
-      if (!canvas) return;
+      if (!alive || !canvas) return;
       measure();
       void document.fonts.ready.then(measure);
       on(window, 'resize', measure);
@@ -346,6 +356,7 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
       if (!hasGraphicsCard()) throw new Error('No graphics card to draw the street with.');
       const { mountBuilding } = await import('./building3d');
       await pace.turn(isClose);
+      if (!alive) return;
       const street = mountBuilding(canvas, S, options);
       building = street;
       await street.ready;
@@ -356,13 +367,12 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
       no3d();
       flag('no-map');
     } else {
-      // Ahead of time once the visitor sets off, or as they arrive when the connection is slow.
-      const far = quick ? 14000 : 900;
-      const street = within(byId('how'), far)
-        .arrived.then(() => (quick ? settled(small) : undefined))
+      // Warm the street first. Do not request map tiles while the visitor is still in the hero.
+      const street = within(byId('how'), small ? 1500 : 4200)
+        .arrived.then(() => settled(small, controller.signal))
         .then(load3d)
         .catch(() => alive && no3d());
-      void Promise.all([street, within(mapCard, far).arrived])
+      void Promise.all([street, within(mapCard, 1200).arrived])
         .then(loadMap)
         .catch(() => flag('no-map'));
     }
@@ -375,7 +385,7 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
     if (calm) return disposePage;
 
     // Motion: GSAP, Lenis and the scroll chapters, after first paint
-    void import('./landing-scroll').then(({ runLandingScroll }) => {
+    const motion = import('./landing-scroll').then(({ runLandingScroll }) => {
       if (!alive) return;
       runLandingScroll({
         page,
@@ -389,6 +399,13 @@ export function LandingMotion({ locale, text, rows, zones, campuses }: LandingMo
         on,
         flag,
       });
+    });
+
+    void motion.catch(() => {
+      if (!alive) return;
+      page.dataset.motion = 'steady';
+      flag('no-motion');
+      no3d();
     });
 
     return disposePage;

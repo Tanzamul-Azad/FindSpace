@@ -6,16 +6,22 @@ import { cn } from '@findspace/ui/cn';
 import { saveDraft, useDraft } from './draft';
 import { input, NumberField } from './step-parts';
 import type { ListText } from './step-types';
-
-/** The day in Dhaka as "YYYY-MM-DD": a place cannot be offered from a day already gone. */
-const today = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', dateStyle: 'short' }).format();
+import { validAvailability } from './availability';
 
 /** When the place is free, who is listing it, and how renters may reach them. */
-export function ContactSection({ t, tried }: { t: ListText; tried: boolean }) {
+export function ContactSection({
+  t,
+  tried,
+  today,
+}: {
+  t: ListText;
+  tried: boolean;
+  today: string;
+}) {
   const r = t.list.review;
   const draft = useDraft();
   const id = useId();
+  const showDateError = tried && !validAvailability(draft.available, today);
   const time = (name: 'callFrom' | 'callTo', label: string) => (
     <label className="block text-[15px] font-medium">
       {label}
@@ -34,15 +40,15 @@ export function ContactSection({ t, tried }: { t: ListText; tried: boolean }) {
         <h2 id={`${id}-free`} className="text-[1.375rem] leading-snug tracking-[-0.02em]">
           {r.when}
         </h2>
-        <div className="mt-3 grid grid-cols-2 items-end gap-4">
+        <div className="mt-3 grid items-end gap-4 min-[420px]:grid-cols-2 md:max-lg:grid-cols-1">
           <label className="block text-[15px] font-medium">
             {r.date}
             <input
               type="date"
               name="available"
-              min={today()}
-              aria-invalid={tried && !draft.available}
-              aria-describedby={tried && !draft.available ? `${id}-date` : undefined}
+              min={today || undefined}
+              aria-invalid={showDateError}
+              aria-describedby={showDateError ? `${id}-date` : undefined}
               className={cn(input, 'mt-2 font-normal')}
               value={draft.available}
               onChange={(event) => saveDraft({ available: event.target.value })}
@@ -55,9 +61,9 @@ export function ContactSection({ t, tried }: { t: ListText; tried: boolean }) {
             onChange={(minStayMonths) => saveDraft({ minStayMonths: minStayMonths || null })}
           />
         </div>
-        {tried && !draft.available && (
+        {showDateError && (
           <p id={`${id}-date`} className="mt-2 text-[15px] text-accent">
-            {r.dateMissing}
+            {draft.available ? r.dateInvalid : r.dateMissing}
           </p>
         )}
         <fieldset className="mt-6" aria-describedby={`${id}-right`}>

@@ -1,3 +1,4 @@
+import { alternates } from '@/lib/site';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
@@ -16,11 +17,11 @@ import { getDictionary } from '@/i18n/dictionary';
 import morning from '@/images/places/morning.webp';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
+  const { locale, t } = await getDictionary();
   return {
     title: t.safetyPage.metaTitle,
     description: t.safetyPage.lead,
-    alternates: { languages: { bn: '/bn/safety', en: '/en/safety' } },
+    alternates: alternates(locale, '/safety'),
   };
 }
 

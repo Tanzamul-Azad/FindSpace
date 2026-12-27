@@ -3,6 +3,7 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LandingDictionary } from '@/i18n/dictionary';
+import { preferLiteMode } from '@/lib/lite-mode';
 import { useClip } from './hero-clip';
 
 /**
@@ -27,6 +28,7 @@ function Layer({ scene, part, on }: { scene: Scene; part: 'sky' | 'roofs'; on: b
       <img
         className={`hero-${part}`}
         src={`${src}-wide.webp`}
+        decoding="async"
         fetchPriority={first ? 'high' : 'low'}
         alt=""
       />
@@ -54,16 +56,25 @@ const filmOf = (frame: HTMLElement | null, scene: Scene) =>
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Plays the clip to its end. False when the browser will not play it. */
-async function played(clip: HTMLVideoElement) {
+async function played(clip: HTMLVideoElement, signal: AbortSignal) {
   try {
     await clip.play();
   } catch {
     return false;
   }
-  if (!clip.ended) {
-    await new Promise((resolve) => clip.addEventListener('ended', resolve, { once: true }));
-  }
-  return true;
+  if (signal.aborted || clip.error) return false;
+  if (clip.ended) return true;
+  return new Promise<boolean>((resolve) => {
+    const finish = () => {
+      clip.removeEventListener('ended', finish);
+      clip.removeEventListener('error', finish);
+      signal.removeEventListener('abort', finish);
+      resolve(clip.ended);
+    };
+    clip.addEventListener('ended', finish);
+    clip.addEventListener('error', finish);
+    signal.addEventListener('abort', finish);
+  });
 }
 
 /**
@@ -95,9 +106,8 @@ export function HeroScenes({
   const moves = { city: cityMoves, monsoon: monsoonMoves, dusk: duskMoves }[scene];
 
   useEffect(() => {
-    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    if (connection?.saveData) return;
+    if (preferLiteMode(navigator)) return;
     let idle = 0;
     const start = () => {
       idle = window.setTimeout(() => setTurns(!calm.matches), 1200);
@@ -136,11 +146,14 @@ export function HeroScenes({
     if (!turns || paused || !seen) return;
     const next = (at + 1) % scenes.length;
     const film = moves ? filmOf(frame.current, scene) : null;
-    let alive = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     void (async () => {
       setLoaded((count) => Math.max(count, next + 1));
-      if (!film || !(await played(film))) await wait(HOLD);
-      if (!alive) return;
+      const finished = film && (await played(film, signal));
+      if (signal.aborted) return;
+      if (!finished) await wait(HOLD);
+      if (signal.aborted) return;
       const photos = frame.current?.querySelectorAll<HTMLImageElement>(
         `[data-scene="${scenes[next]}"] img`,
       );
@@ -149,13 +162,13 @@ export function HeroScenes({
       } catch {
         return; // The photo did not arrive: this scene stays.
       }
-      if (!alive) return;
+      if (signal.aborted) return;
       setDown(true);
       await wait(SINK);
-      if (alive) setAt(next);
+      if (!signal.aborted) setAt(next);
     })();
     return () => {
-      alive = false;
+      controller.abort();
       film?.pause();
       setDown(false);
     };

@@ -9,15 +9,15 @@ import { BrandText } from '@/components/wordmark';
 import { ExampleReceipt, ReceiptSkeleton } from '@/features/listing/example-receipt';
 import { areaOptions } from '@/lib/area-options';
 import { getDictionary } from '@/i18n/dictionary';
-import { developer } from '@/lib/site';
+import { alternates, developer } from '@/lib/site';
 import walk from '@/images/scenes/walk.webp';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
+  const { locale, t } = await getDictionary();
   return {
     title: t.about.metaTitle,
     description: t.about.lead,
-    alternates: { languages: { bn: '/bn/about', en: '/en/about' } },
+    alternates: alternates(locale, '/about'),
   };
 }
 

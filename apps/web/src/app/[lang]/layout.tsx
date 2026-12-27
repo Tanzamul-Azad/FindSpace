@@ -5,7 +5,7 @@ import en from '@findspace/i18n/messages/en';
 import { locales } from '@findspace/i18n/locales';
 import { Toaster } from '@findspace/ui/toast';
 import { getDictionary } from '@/i18n/dictionary';
-import { developer } from '@/lib/site';
+import { developer, isPreview, siteUrl } from '@/lib/site';
 import '../globals.css';
 
 const bangla = Noto_Sans_Bengali({
@@ -17,6 +17,8 @@ const accent = Instrument_Serif({
   subsets: ['latin'],
   weight: '400',
   style: 'italic',
+  // Decorative landing accents must not compete with body text on every route.
+  preload: false,
   variable: '--font-accent',
 });
 
@@ -32,6 +34,8 @@ const latin = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  ...(isPreview() && { robots: { index: false, follow: false } }),
   applicationName: en.common.brand,
   title: en.common.brand,
   authors: [developer],

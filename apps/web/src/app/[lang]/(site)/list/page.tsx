@@ -1,3 +1,4 @@
+import { alternates } from '@/lib/site';
 import type { Metadata } from 'next';
 import { categories } from '@findspace/contracts';
 import { PageMain } from '@/components/page-main';
@@ -9,11 +10,11 @@ import { getDictionary } from '@/i18n/dictionary';
 import owner from '@/images/scenes/owner.webp';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
+  const { locale, t } = await getDictionary();
   return {
     title: t.list.metaTitle,
     description: t.list.intro.body,
-    alternates: { languages: { bn: '/bn/list', en: '/en/list' } },
+    alternates: alternates(locale, '/list'),
   };
 }
 

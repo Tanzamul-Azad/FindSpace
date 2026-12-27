@@ -35,31 +35,32 @@ export function runLandingScroll(context: ScrollContext): void {
     const summary = item.querySelector('summary');
     const answer = item.querySelector<HTMLElement>('.ans');
     if (!summary || !answer) return;
+    let tween: gsap.core.Tween | undefined;
+    let expanded = item.open;
     on(summary, 'click', (event) => {
       event.preventDefault();
-      if (item.open)
-        gsap.to(answer, {
-          height: 0,
+      expanded = !expanded;
+      const height = item.open ? answer.getBoundingClientRect().height : 0;
+      tween?.kill();
+      item.open = true;
+      tween = gsap.fromTo(
+        answer,
+        { height },
+        {
+          height: expanded ? 'auto' : 0,
           duration: 0.32,
           ease: 'power2.inOut',
           onComplete: () => {
-            item.open = false;
+            item.open = expanded;
             answer.style.height = '';
           },
-        });
-      else {
-        item.open = true;
-        gsap.fromTo(
-          answer,
-          { height: 0 },
-          {
-            height: 'auto',
-            duration: 0.32,
-            ease: 'power2.out',
-            onComplete: () => void (answer.style.height = ''),
-          },
-        );
-      }
+        },
+      );
+    });
+    disposers.push(() => {
+      tween?.kill();
+      answer.style.height = '';
+      item.open = expanded;
     });
   });
 
