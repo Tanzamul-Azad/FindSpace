@@ -398,7 +398,7 @@ def _suggest(conversation: Conversation, account: str, at: datetime, now: dateti
     if not now < at <= now + _VISIT_WITHIN or timezone.localtime(at).hour not in _VISIT_HOURS:
         raise ApiProblem(400, "VISIT_TIME")
     conversation.messages.filter(
-        visit_of=None, visit_state__in=[VisitState.ASKED, *_BOOKED]
+        visit_of=None, visit_at__gt=now, visit_state__in=[VisitState.ASKED, *_BOOKED]
     ).update(visit_state=VisitState.CHANGED)
     _send(conversation, account, "", now, visit_at=at, visit_state=VisitState.ASKED)
 
@@ -430,9 +430,18 @@ def answer_visit(
     visit = conversation.messages.filter(pk=message, visit_of=None, visit_at__isnull=False).first()
     if visit is None:
         raise ApiProblem(404, "NOT_FOUND")
-    if visit.visit_at is None or visit.visit_at <= now:
+    if visit.visit_at is None:
         raise ApiProblem(409, "VISIT_OVER")
-    if state in (VisitState.RECHECK, VisitState.CONFIRMED):
+    if state == VisitState.ATTENDED:
+        if account != conversation.renter:
+            raise ApiProblem(403, "FORBIDDEN")
+        if visit.visit_state not in _BOOKED:
+            raise ApiProblem(409, "ALREADY_DECIDED")
+        if not now - timedelta(days=7) <= visit.visit_at <= now:
+            raise ApiProblem(409, "VISIT_OVER")
+    elif visit.visit_at <= now:
+        raise ApiProblem(409, "VISIT_OVER")
+    elif state in (VisitState.RECHECK, VisitState.CONFIRMED):
         asking = state == VisitState.RECHECK
         if account != (conversation.renter if asking else conversation.lister):
             raise ApiProblem(403, "FORBIDDEN")
@@ -584,12 +593,23 @@ def performance(account: str, since: datetime) -> dict[str, dict[str, int | None
         Message.objects.filter(
             conversation__lister=account,
             visit_of__isnull=True,
-            visit_state__in=_BOOKED,
+            visit_state__in=[*_BOOKED, VisitState.ATTENDED],
             sent_at__gte=since,
         )
         .order_by()
         .values_list("conversation__listing")
         .annotate(total=Count("pk"))
+    )
+    attended = dict(
+        Message.objects.filter(
+            conversation__lister=account,
+            visit_of__isnull=False,
+            visit_state=VisitState.ATTENDED,
+            visit_at__gte=since,
+        )
+        .order_by()
+        .values_list("conversation__listing")
+        .annotate(total=Count("sender", distinct=True))
     )
     reveals = dict(
         Reveal.objects.filter(lister=account, at__gte=since)
@@ -603,7 +623,8 @@ def performance(account: str, since: datetime) -> dict[str, dict[str, int | None
             "answered": len(delays[key]),
             "minutes": round(median(delays[key])) if delays[key] else None,
             "visits": visits.get(key, 0),
+            "attended": attended.get(key, 0),
             "reveals": reveals.get(key, 0),
         }
-        for key in started.keys() | visits.keys() | reveals.keys()
+        for key in started.keys() | visits.keys() | reveals.keys() | attended.keys()
     }

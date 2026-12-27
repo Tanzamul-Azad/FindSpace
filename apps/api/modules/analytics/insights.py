@@ -52,6 +52,7 @@ class PerformanceSerializer(serializers.Serializer[dict[str, Any]]):
     answered = serializers.IntegerField()
     minutes = serializers.IntegerField(allow_null=True)
     visits = serializers.IntegerField()
+    attended = serializers.IntegerField()
     reveals = serializers.IntegerField()
 
 
@@ -71,7 +72,14 @@ class OwnerPerformance(APIView):
             .annotate(total=Sum("views"))
         )
         activity = messaging.performance(account, since)
-        empty = {"inquiries": 0, "answered": 0, "visits": 0, "reveals": 0, "minutes": None}
+        empty = {
+            "inquiries": 0,
+            "answered": 0,
+            "visits": 0,
+            "attended": 0,
+            "reveals": 0,
+            "minutes": None,
+        }
         return Response(
             [
                 {"listing": key, "views": views.get(key, 0), **activity.get(key, empty)}

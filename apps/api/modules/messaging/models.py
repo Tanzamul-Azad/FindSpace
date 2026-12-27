@@ -47,6 +47,7 @@ class VisitState(models.TextChoices):
     AGREED = "agreed"
     RECHECK = "recheck"
     CONFIRMED = "confirmed"
+    ATTENDED = "attended"
     DECLINED = "declined"
     CANCELLED = "cancelled"
     # Another time was suggested instead.

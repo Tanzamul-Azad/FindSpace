@@ -23,6 +23,7 @@ class VisitAnswerSerializer(serializers.Serializer[dict[str, str]]):
             VisitState.CANCELLED,
             VisitState.RECHECK,
             VisitState.CONFIRMED,
+            VisitState.ATTENDED,
         ],
     )
 
