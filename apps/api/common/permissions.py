@@ -22,8 +22,12 @@ def pass_second_step(request: Request) -> None:
 def second_step_passed(request: Request | HttpRequest) -> bool:
     if not settings.STAFF_SECOND_STEP:
         return True
-    at = float(request.session.get(_SECOND_STEP, 0))
-    return at > (timezone.now() - _SECOND_STEP_LASTS).timestamp()
+    at = request.session.get(_SECOND_STEP)
+    now = timezone.now()
+    return (
+        isinstance(at, (int, float))
+        and (now - _SECOND_STEP_LASTS).timestamp() < at <= now.timestamp()
+    )
 
 
 def require_second_step(request: Request) -> None:
