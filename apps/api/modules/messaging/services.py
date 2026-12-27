@@ -116,12 +116,18 @@ def _message_json(message: Message, account: str) -> dict[str, Any]:
     }
 
 
-def _summary(conversation: Conversation, account: str, now: datetime) -> dict[str, Any]:
-    last = conversation.messages.last()
+def _summary(
+    conversation: Conversation, account: str, now: datetime, page: list[Message], before: int
+) -> dict[str, Any]:
+    last = conversation.messages.last() if before else (page[0] if page else None)
     seen: datetime | None = getattr(conversation, _read_field(conversation, account))
-    unread = conversation.messages.exclude(sender=account)
-    if seen:
-        unread = unread.filter(sent_at__gt=seen)
+    if before or len(page) > 50:
+        unread = conversation.messages.exclude(sender=account)
+        if seen:
+            unread = unread.filter(sent_at__gt=seen)
+        count = unread.count()
+    else:
+        count = sum(1 for row in page if row.sender != account and (not seen or row.sent_at > seen))
     blocked = conversation.blocked_by
     return {
         "id": conversation.public_id,
@@ -130,7 +136,7 @@ def _summary(conversation: Conversation, account: str, now: datetime) -> dict[st
         "whatsapp": conversation.renter == account and _on_whatsapp(conversation, now),
         "with": _person(_other(conversation, account)),
         "last": _message_json(last, account) if last else None,
-        "unread": unread.count(),
+        "unread": count,
         "blocked": None if not blocked else "you" if blocked == account else "them",
     }
 
@@ -273,14 +279,28 @@ _BOOKED = (VisitState.AGREED, VisitState.RECHECK, VisitState.CONFIRMED)
 
 def thread(account: str, public_id: str, now: datetime, before: int = 0) -> dict[str, Any]:
     conversation = _own(account, public_id)
-    # An appointment can predate the newest page of messages.
-    active = conversation.messages.filter(
-        visit_of=None, visit_at__gt=now, visit_state__in=_BOOKED
-    ).last()
+    page = _message_page(conversation, before)
+    # A complete thread already contains every fact needed by the header.
+    active = next(
+        (
+            row
+            for row in page
+            if not row.visit_of_id
+            and row.visit_state in _BOOKED
+            and row.visit_at
+            and row.visit_at > now
+        ),
+        None,
+    )
+    if before or (active is None and len(page) > 50):
+        active = conversation.messages.filter(
+            visit_of=None, visit_at__gt=now, visit_state__in=_BOOKED
+        ).last()
     return {
         "activeVisit": _message_json(active, account) if active else None,
-        **_summary(conversation, account, now),
-        **_messages(conversation, account, before),
+        **_summary(conversation, account, now, page, before),
+        "messages": [_message_json(m, account) for m in reversed(page[:50])],
+        "hasEarlier": len(page) > 50,
         # When the other person last looked, for "Seen" under the reader's own last message.
         "seenAt": _iso(
             getattr(conversation, _read_field(conversation, _other(conversation, account)))
@@ -288,7 +308,7 @@ def thread(account: str, public_id: str, now: datetime, before: int = 0) -> dict
     }
 
 
-def _messages(conversation: Conversation, account: str, before: int) -> dict[str, Any]:
+def _message_page(conversation: Conversation, before: int) -> list[Message]:
     messages = conversation.messages.order_by("-sent_at", "-id")
     if before:
         pivot = messages.filter(pk=before).first()
@@ -297,11 +317,7 @@ def _messages(conversation: Conversation, account: str, before: int) -> dict[str
         messages = messages.filter(
             Q(sent_at__lt=pivot.sent_at) | Q(sent_at=pivot.sent_at, pk__lt=before)
         )
-    page = list(messages[:51])
-    return {
-        "messages": [_message_json(m, account) for m in reversed(page[:50])],
-        "hasEarlier": len(page) > 50,
-    }
+    return list(messages[:51])
 
 
 def _notify(conversation: Conversation, sender: str) -> None:
