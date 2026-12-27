@@ -3,6 +3,7 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LandingDictionary } from '@/i18n/dictionary';
+import { preferLiteMode } from '@/lib/lite-mode';
 import { useClip } from './hero-clip';
 
 /**
@@ -27,6 +28,7 @@ function Layer({ scene, part, on }: { scene: Scene; part: 'sky' | 'roofs'; on: b
       <img
         className={`hero-${part}`}
         src={`${src}-wide.webp`}
+        decoding="async"
         fetchPriority={first ? 'high' : 'low'}
         alt=""
       />
@@ -95,9 +97,8 @@ export function HeroScenes({
   const moves = { city: cityMoves, monsoon: monsoonMoves, dusk: duskMoves }[scene];
 
   useEffect(() => {
-    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    if (connection?.saveData) return;
+    if (preferLiteMode(navigator)) return;
     let idle = 0;
     const start = () => {
       idle = window.setTimeout(() => setTurns(!calm.matches), 1200);
