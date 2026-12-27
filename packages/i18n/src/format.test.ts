@@ -29,6 +29,7 @@ test('relative time picks minutes, hours, then days', () => {
   const ago = (ms: number) => new Date(now.getTime() - ms);
   assert.equal(formatAgo(ago(20 * 60_000), now, 'en'), '20 minutes ago');
   assert.equal(formatAgo(ago(6 * 3_600_000), now, 'en'), '6 hours ago');
+  assert.equal(formatAgo(ago(6 * 3_600_000), now, 'bn'), '৬ ঘণ্টা আগে');
   assert.equal(formatAgo(ago(3 * 86_400_000), now, 'en'), '3 days ago');
 });
 

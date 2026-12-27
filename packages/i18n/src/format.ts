@@ -30,7 +30,11 @@ export function formatAgo(from: Date, now: Date, locale: Locale): string {
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   if (minutes < 60) return rtf.format(-Math.max(1, minutes), 'minute');
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return rtf.format(-hours, 'hour');
+  if (hours < 48) {
+    const value = rtf.format(-hours, 'hour');
+    // Older ICU data spells the Bangla unit differently.
+    return locale === 'bn' ? value.replace('ঘন্টা', 'ঘণ্টা') : value;
+  }
   return rtf.format(-Math.round(hours / 24), 'day');
 }
 
