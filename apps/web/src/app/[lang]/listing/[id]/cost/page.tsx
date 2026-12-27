@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import { placeName } from '@findspace/contracts';
-import { fill, formatShortDate, formatYear } from '@findspace/i18n/format';
+import { fill } from '@findspace/i18n/format';
 import { Skeleton } from '@findspace/ui/skeleton';
 import { Wordmark } from '@/components/wordmark';
 import { findListing } from '@/features/listing/data';
@@ -39,7 +39,12 @@ async function Content({ params }: PageProps<'/[lang]/listing/[id]/cost'>) {
   });
   const stamp = new Date(listing.confirmedAt);
   const date = fill(r.updated, {
-    date: formatShortDate(stamp, locale) + ' ' + formatYear(stamp.getFullYear(), locale),
+    date: new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Dhaka',
+    }).format(stamp),
   });
   const sections = [
     [c.monthly, summary.monthlyLines, summary.monthly],
