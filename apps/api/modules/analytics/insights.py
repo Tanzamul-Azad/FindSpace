@@ -46,10 +46,11 @@ class ViewListing(APIView):
         if discovery.countable_view(public_id, viewer, now) and first_in_window(
             request, f"view:{public_id}", timedelta(minutes=30)
         ):
-            row, _ = ListingDay.objects.get_or_create(
-                listing=public_id, day=timezone.localdate(now)
+            row, created = ListingDay.objects.get_or_create(
+                listing=public_id, day=timezone.localdate(now), defaults={"views": 1}
             )
-            ListingDay.objects.filter(pk=row.pk).update(views=F("views") + 1)
+            if not created:
+                ListingDay.objects.filter(pk=row.pk).update(views=F("views") + 1)
         return Response(status=204)
 
 
