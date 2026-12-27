@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Image from 'next/image';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, Download } from 'lucide-react';
 import { Button } from '@findspace/ui/button';
 import type { ShareProps } from './share-listing';
 
@@ -10,6 +10,8 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
   const field = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
   const [showPreview, setShowPreview] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const cardSrc = new URL(url).pathname.replace(/^\/(bn|en)\/listing\//, '/share/$1/');
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -23,12 +25,13 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
     <>
       {showPreview && (
         <Image
-          src={new URL(url).pathname.replace(/^\/(bn|en)\/listing\//, '/share/$1/')}
+          src={cardSrc}
           className="mt-3 w-full rounded-md border border-line"
           width={1200}
           height={630}
           alt={title}
           unoptimized
+          onLoad={() => setLoaded(true)}
           onError={() => setShowPreview(false)}
         />
       )}
@@ -67,6 +70,16 @@ export default function ShareActions({ t, title, url }: ShareProps & { url: stri
         >
           {t.openShare}
         </Button>
+      )}
+      {showPreview && loaded && (
+        <a
+          className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-sm font-medium text-navy underline underline-offset-4"
+          href={cardSrc}
+          download="FindSpace-listing.png"
+        >
+          <Download size={17} aria-hidden="true" />
+          {t.downloadCard}
+        </a>
       )}
       <p role="status" className={status === t.manual ? 'mt-2 text-sm text-navy' : 'sr-only'}>
         {status}

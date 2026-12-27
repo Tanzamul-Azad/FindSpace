@@ -98,6 +98,7 @@ export function ListingDetailView({
                 copy: d.copy,
                 manual: d.manual,
                 openShare: d.openShare,
+                downloadCard: d.downloadCard,
               }}
             />
             <SaveButton

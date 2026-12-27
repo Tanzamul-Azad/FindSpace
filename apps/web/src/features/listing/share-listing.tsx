@@ -6,7 +6,7 @@ import type { Dictionary } from '@/i18n/dictionary';
 
 type Labels = Pick<
   Dictionary['detail'],
-  'share' | 'close' | 'copied' | 'copy' | 'manual' | 'openShare'
+  'share' | 'close' | 'copied' | 'copy' | 'manual' | 'openShare' | 'downloadCard'
 >;
 
 const ShareActions = lazy(() => import('./share-actions'));
@@ -33,7 +33,7 @@ export function ShareListing({ t, title }: ShareProps) {
         ref={ref}
         onClose={() => setUrl('')}
         aria-label={t.share}
-        className="motion-dialog m-auto w-[min(28rem,100%-32px)] rounded-lg bg-surface p-5 text-ink shadow-float backdrop:bg-ink/50"
+        className="motion-dialog m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain w-[min(28rem,100%-32px)] rounded-lg bg-surface p-5 text-ink shadow-float backdrop:bg-ink/50"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-xl">{t.share}</h2>
