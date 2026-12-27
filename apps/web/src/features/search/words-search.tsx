@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { DescribedSearch } from '@findspace/contracts';
 import { api, newIdempotencyKey } from '@/lib/api';
 import { Search } from 'lucide-react';
 import { fill } from '@findspace/i18n/format';
@@ -47,6 +46,8 @@ export function WordsSearch({ locale, filters, t }: WordsSearchProps) {
     setBusy(true);
     setFailed(false);
     try {
+      // Parsing a typed request is optional. Keep its validation library out of the result list.
+      const { DescribedSearch } = await import('@findspace/contracts');
       const found = await api('/v1/describe-search', {
         method: 'POST',
         body: { q: words },
