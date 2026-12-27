@@ -47,6 +47,32 @@ def _scopes(request: Request) -> tuple[str, ...]:
     return f"browser:{digest}", f"s:{session.session_key}"
 
 
+def first_in_window(request: Request, event: str, window: timedelta) -> bool:
+    """Claim a short-lived event within an idempotent POST, rolling it back with the request.
+
+    Use a reserved key prefix that clients cannot submit. Neither filters nor session
+    credentials are copied into the marker. Repeats never extend the original window.
+    """
+    scope = _scopes(request)[0]
+    data = f"{scope}:{request.path}:{event}"
+    key = ":" + salted_hmac("event", data, algorithm="sha256").hexdigest()[:63]
+    # The unique constraint arbitrates first arrivals. A conditional update awards
+    # an expired window to just one transaction even when two tabs reload together.
+    marker, created = IdempotencyRecord.objects.get_or_create(
+        scope=scope, key=key, defaults={"method": "POST", "path": request.path, "status": 204}
+    )
+    if created:
+        return True
+    now = timezone.now()
+    if marker.created_at > now - window:
+        return False
+    return bool(
+        IdempotencyRecord.objects.filter(pk=marker.pk, created_at__lte=now - window).update(
+            created_at=now
+        )
+    )
+
+
 def idempotent[View: Callable[..., Response]](view: View) -> View:
     """Wrap a view method: replay the stored answer for a repeated key, store a new success."""
 

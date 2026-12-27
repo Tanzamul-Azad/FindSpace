@@ -1,4 +1,5 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from datetime import timedelta
 from typing import Any
 from urllib.parse import urlencode
 
@@ -13,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from common.csrf import CsrfProtected
-from common.idempotency import idempotent, require_key
+from common.idempotency import first_in_window, idempotent, require_key
 from common.problems import ApiProblem
 from modules.analytics import services as analytics
 from modules.geo import services as geo
@@ -175,7 +176,13 @@ class ImpressionView(APIView):
         data = ImpressionInputSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         query = read_query(data.validated_data["filters"], geo.area_slugs())
-        if query.is_filtered:
+        # Reordering a list or reloading a tab doesn't change the search.
+        canonical = replace(
+            query,
+            sort="fresh",
+            include_unknown=query.max_monthly is not None and query.include_unknown,
+        )
+        if query.is_filtered and first_in_window(request, repr(canonical), timedelta(minutes=5)):
             analytics.record_search(services.count(query, timezone.now()), timezone.localdate())
         return Response(status=204)
 
