@@ -13,8 +13,9 @@ export function Impression({ id }: { id: string }) {
       if (sent || document.visibilityState !== 'visible' || !navigator.onLine) return;
       timer = window.setTimeout(() => {
         sent = true;
-        void api('/v1/listings/' + encodeURIComponent(id) + '/impression', {
+        void api('/v1/listing-impressions', {
           method: 'POST',
+          body: { listing: id },
           idempotencyKey: key,
           schema: { safeParse: () => ({ success: true, data: true }) },
         }).catch(() => {

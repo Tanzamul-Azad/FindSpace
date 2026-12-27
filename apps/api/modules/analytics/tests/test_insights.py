@@ -15,14 +15,15 @@ def test_views_and_owner_statistics(request: pytest.FixtureRequest) -> None:
     host: Api = request.getfixturevalue("owner")
     visitor: Api = request.getfixturevalue("renter")
     unit: str = request.getfixturevalue("place")
-    url = f"/v1/listings/{unit}/impression"
+    url = "/v1/listing-impressions"
+    body = {"listing": unit}
     path = "/v1/me/performance"
     assert Api().get(path).status_code in (401, 403)
     assert visitor.get(path).json() == []
-    assert host.call("POST", url).status_code == 204
+    assert host.call("POST", url, body).status_code == 204
     assert not ListingDay.objects.exists()
     for browser in (visitor, visitor, Api()):
-        assert browser.call("POST", url).status_code == 204
+        assert browser.call("POST", url, body).status_code == 204
     assert ListingDay.objects.get().views == 2
     ListingDay.objects.create(listing=unit, day=timezone.localdate() - timedelta(days=30), views=9)
     assert host.get(path).json()[0]["minutes"] is None

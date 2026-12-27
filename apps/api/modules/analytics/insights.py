@@ -25,18 +25,26 @@ from .models import ListingDay
 DAYS = 30
 
 
+class ImpressionSerializer(serializers.Serializer[dict[str, Any]]):
+    listing = serializers.SlugField(max_length=48)
+
+
 class ViewListing(APIView):
     permission_classes = [AllowAny, CsrfProtected]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "writes"
 
-    @extend_schema(request=None, responses={204: None}, auth=[])
+    @extend_schema(request=ImpressionSerializer, responses={204: None}, auth=[])
     @idempotent
-    def post(self, request: Request, public_id: str) -> Response:
+    def post(self, request: Request) -> Response:
+        # The replay table retains request paths. Keep the listing ID in the hashed body.
+        form = ImpressionSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        public_id = form.validated_data["listing"]
         now = timezone.now()
         viewer = identity.account_id(request.user)
         if discovery.countable_view(public_id, viewer, now) and first_in_window(
-            request, "view", timedelta(minutes=30)
+            request, f"view:{public_id}", timedelta(minutes=30)
         ):
             row, _ = ListingDay.objects.get_or_create(
                 listing=public_id, day=timezone.localdate(now)
