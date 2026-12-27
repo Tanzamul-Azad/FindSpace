@@ -29,3 +29,33 @@ test('a printed board has a current status, safe share preview and itemized esti
   await expect(page.getByText(/from ৳6,500/).first()).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+test('offline reload shows just opted-in copies and always returns to live information', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/en/listing/s-104');
+  const keep = page.getByRole('button', { name: 'Keep offline' });
+  await expect(keep).toBeEnabled({ timeout: 12000 });
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await keep.click();
+  await expect(page.getByRole('button', { name: 'Remove offline copy' })).toBeVisible();
+  const cached = await page.evaluate(async () => {
+    const name = (await caches.keys()).find((key) => key.startsWith('findspace-offline-'));
+    if (!name) return [];
+    return (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname).sort();
+  });
+  expect(cached).toEqual(['/icons/findspace.svg', '/offline.html']);
+  try {
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+    await expect(page.locator('article')).toContainText('৳6,500');
+    await page.getByRole('button', { name: 'Remove' }).click();
+    await expect(page.locator('article')).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(keep).toBeEnabled();
+});
