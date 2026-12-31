@@ -134,6 +134,15 @@ def pay(listing: str, account: str, reference: UUID) -> str:
         fee.state = "pending"
         fee.save(update_fields=["state"])
     url = checkout.hosted(fee)
-    if not Fee.objects.filter(pk=reference, state="pending", current=True).exists():
+    # The provider round trip deliberately releases the listing lock. Never hand
+    # out a checkout link if approval, visibility or the offer changed in flight.
+    now = timezone.now()
+    window = _window(listing, account, now)
+    if (
+        not selling()
+        or not window
+        or _renewals(window, fee.days, now)
+        or not Fee.objects.filter(pk=reference, state="pending", current=True).exists()
+    ):
         raise ApiProblem(409, "NOT_PAYABLE")
     return url
