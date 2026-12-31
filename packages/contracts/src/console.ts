@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Intent } from './auth';
 import { PlaceGlimpse } from './staff';
 import { Story } from './story';
+import { AdCreative } from './report';
 
 /* The rest of the admin console (/v1/staff/…): the overview, people, money and the log. */
 
@@ -52,6 +53,7 @@ export const StaffQuestion = z.object({
   campaign: z
     .object({
       placement: z.enum(['local', 'guide', 'project']),
+      creative: AdCreative.optional(),
       days: z.number().int(),
       decision: z.enum(['quote', 'revise', 'decline']).nullable(),
     })
