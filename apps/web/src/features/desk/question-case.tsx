@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import type { StaffQuestion } from '@findspace/contracts';
-import { fill, formatAgo } from '@findspace/i18n/format';
+import { fill, formatAgo, formatNumber } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
 import { Field } from '@findspace/ui/field';
 import { primary } from '@/features/workspace/shared';
@@ -26,6 +26,8 @@ export function QuestionCase({
 }) {
   const { d, locale } = data;
   const words = d.questionsView;
+  const [decision, setDecision] = useState('');
+  const campaign = question.campaign;
   const [answer, setAnswer] = useState('');
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -41,7 +43,10 @@ export function QuestionCase({
     }
     setBusy(true);
     try {
-      onAnswered((await answerQuestion(question.reference, answer.trim(), key.get())).emailed);
+      onAnswered(
+        (await answerQuestion(question.reference, answer.trim(), key.get(), decision || undefined))
+          .emailed,
+      );
     } catch (error) {
       if (onProblem(error) !== 'failed') key.reset();
       setBusy(false);
@@ -69,6 +74,38 @@ export function QuestionCase({
           </a>
         )}
       </header>
+      {campaign && (
+        <div className="mt-5 rounded-lg bg-tint-sky p-4 text-ink">
+          <p className="font-medium">
+            {words.ads[campaign.placement]} ·{' '}
+            {fill(words.ads.days, { days: formatNumber(campaign.days, locale) })}
+          </p>
+          <p className="mt-1 text-sm">{words.ads.review}</p>
+          {campaign.decision ? (
+            <p className="mt-2 font-medium">{words.ads[campaign.decision]}</p>
+          ) : (
+            <label className="mt-3 grid gap-1 text-sm">
+              {words.ads.decision}
+              <select
+                value={decision}
+                onChange={(e) => {
+                  key.reset();
+                  setDecision(e.target.value);
+                }}
+                disabled={busy}
+                className="min-h-11 rounded-sm border border-line-strong bg-surface px-2"
+              >
+                <option value="">{words.ads.choose}</option>
+                {(['quote', 'revise', 'decline'] as const).map((v) => (
+                  <option value={v} key={v}>
+                    {words.ads[v]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <section aria-labelledby="asked" className="mt-6">
         <h3 id="asked" className="text-sm text-muted">
           {words.asked}
@@ -104,6 +141,7 @@ export function QuestionCase({
                   maxLength={2000}
                   value={answer}
                   onChange={(event) => {
+                    key.reset();
                     setAnswer(event.target.value);
                     setMissing(false);
                   }}
@@ -114,7 +152,7 @@ export function QuestionCase({
             <button
               type="button"
               className={cn(primary, 'mt-4 max-sm:w-full')}
-              disabled={busy}
+              disabled={busy || (!!campaign && !decision)}
               onClick={() => void send()}
             >
               {byEmail ? words.send : words.keep}

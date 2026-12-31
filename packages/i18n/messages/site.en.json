@@ -18,7 +18,13 @@
     "send": "Send proposal",
     "done": "Proposal received · {id}",
     "next": "We’ll review your proposal and reply to {to}.",
-    "again": "Send another proposal"
+    "again": "Send another proposal",
+    "placement": "Placement",
+    "duration": "Requested duration",
+    "week": "7 days",
+    "fortnight": "14 days",
+    "month": "30 days",
+    "policy": "Prices are quoted after review. We check the business, claims and destination. Approved ads must be labelled Sponsored. This request makes no booking or payment."
   },
   "nav": {
     "label": "Main",
@@ -1672,7 +1678,19 @@
       "kept": "The answer to {reference} is saved.",
       "given": "Our answer",
       "person": "See this person",
-      "search": "Search these questions"
+      "search": "Search these questions",
+      "ads": {
+        "local": "Local offer",
+        "guide": "Area guide",
+        "project": "Housing project",
+        "days": "{days} days",
+        "review": "Check identity, claims, targeting, rights and destination. Explain your decision in the reply. This review cannot publish an ad.",
+        "decision": "Proposal review",
+        "choose": "Select a decision",
+        "quote": "Eligible for a quote",
+        "revise": "Request changes",
+        "decline": "Decline"
+      }
     },
     "storiesView": {
       "waiting": "Waiting",
