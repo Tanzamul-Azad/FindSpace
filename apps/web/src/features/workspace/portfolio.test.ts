@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { portfolioCsv } from './portfolio-export';
 import { portfolio, selectPlaces, totals } from './portfolio';
 import type { PlaceState } from './place-state';
 const now = Date.parse('2026-12-31T03:00:00Z');
@@ -72,3 +73,35 @@ it('places measured zeros ahead of missing values and never invents a zero reply
   expect(totals(entries).reply).toBeNull();
   expect(totals(selectPlaces(entries, 'unanswered', 'priority')).covered).toBe(0);
 });
+
+it.each(['en', 'bn'] as const)(
+  'exports a localised working set with missing data blank and no contacts (%s)',
+  async (locale) => {
+    const { workspace } = (
+      await import(`../../../../../packages/i18n/messages/site.${locale}.json`)
+    ).default;
+    const { portfolio: labels } = (
+      await import(`../../../../../packages/i18n/messages/${locale}.json`)
+    ).default;
+    const risky = item('private-account-id');
+    risky.row.name = '  =1,"quoted"';
+    const entries = portfolio(
+      [risky, item('two'), item('filtered', 'rented')],
+      [metric('two', 4, 1, 5)],
+      now,
+    );
+    const csv = portfolioCsv(selectPlaces(entries, 'live', 'priority'), {
+      labels,
+      locale,
+      t: workspace,
+    });
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    const lines = csv.trimEnd().split('\r\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain(labels.answered);
+    expect(csv).toContain(`"'  =1,""quoted"""`);
+    expect(csv).not.toContain('private-account-id');
+    expect(csv).toContain(',5,4,1,0,0,0,');
+    expect(lines.find((line) => line.includes('quoted'))).toMatch(/,{7}$/);
+  },
+);

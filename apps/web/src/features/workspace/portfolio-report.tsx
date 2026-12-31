@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ChartNoAxesColumn, ArrowRight } from 'lucide-react';
+import { ChartNoAxesColumn, ArrowRight, Download } from 'lucide-react';
 import { fill, formatNumber, formatShortDate } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
 import type { OwnerProps } from './workspace-page';
@@ -13,6 +13,7 @@ import {
   type Scope,
   type Order,
 } from './portfolio';
+import { portfolioCsv, downloadPortfolio } from './portfolio-export';
 import { Activity } from './activity';
 import { secondary } from './shared';
 
@@ -30,6 +31,7 @@ export function PortfolioReport({
   locale,
   manage,
 }: ReportProps & { entries: Entry[] }) {
+  const [failed, setFailed] = useState(false);
   const [scope, setScope] = useState<Scope>('all');
   const [order, setOrder] = useState<Order>('priority');
   const [compact, setCompact] = useState(entries.length > 1);
@@ -39,6 +41,14 @@ export function PortfolioReport({
   const n = (value: number) => formatNumber(value, locale);
   const measure = (value: number) => (summary.covered ? n(value) : labels.missing);
   const missing = entries.some((e) => !e.metric);
+  function download() {
+    try {
+      downloadPortfolio(portfolioCsv(shown, { t: workspace, locale, labels }));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }
   return (
     <section aria-labelledby="portfolio-title" className="space-y-5">
       <div className="rounded-lg bg-tint-sky p-5 text-ink md:p-6">
@@ -50,10 +60,26 @@ export function PortfolioReport({
             <ChartNoAxesColumn aria-hidden="true" className="size-5 shrink-0" />
             {labels.heading}
           </h2>
-          <p role="status" className="text-sm text-navy">
-            {fill(labels.coverage, { n: n(shown.length), total: n(entries.length) })}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p role="status" className="text-sm text-navy">
+              {fill(labels.coverage, { n: n(shown.length), total: n(entries.length) })}
+            </p>
+            <button
+              type="button"
+              disabled={!shown.length || !summary.covered}
+              onClick={download}
+              className={cn(secondary, 'gap-2 disabled:opacity-50')}
+            >
+              <Download size={16} aria-hidden="true" />
+              {labels.export}
+            </button>
+          </div>
         </div>
+        {failed && (
+          <p role="alert" className="mt-2 text-sm text-accent">
+            {labels.downloadFailed}
+          </p>
+        )}
         {entries.length > 1 && (
           <>
             <div className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">

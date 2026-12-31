@@ -281,6 +281,14 @@
     "vacancy": "Confirm vacancy by {date}",
     "staff": "Staff recheck by {date}",
     "selected": "Show details",
-    "compact": "Compare places"
+    "compact": "Compare places",
+    "export": "Download CSV",
+    "downloadFailed": "The file could not be saved. Allow downloads and try again.",
+    "reportPeriod": "Last 30 days",
+    "state": "Listing status",
+    "next": "Next deadline",
+    "answered": "Conversations answered",
+    "cost": "Monthly cost",
+    "minuteUnit": "min"
   }
 }
