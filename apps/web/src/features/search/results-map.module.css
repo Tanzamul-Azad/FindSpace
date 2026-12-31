@@ -41,6 +41,7 @@
 .price:focus-visible,
 .price[data-active='true'] {
   z-index: 2;
+  translate: var(--nudge, 0 0);
 }
 .price[data-active='true'],
 .price:hover {

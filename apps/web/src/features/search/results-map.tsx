@@ -100,17 +100,20 @@ function MapCanvas({
       queueMicrotask(fail);
       return;
     }
+    const bounds = boundsOf(blocks);
+    // Leave room for prices, the neighbourhood note and the controls.
+    const fit = {
+      padding: { top: 108, right: 72, bottom: 64, left: 64 },
+      maxZoom: 14.5,
+      duration: 0,
+    };
     let map: maplibregl.Map;
     try {
       map = new maplibregl.Map({
         container: container.current,
         style: STYLE_URL,
-        bounds: boundsOf(blocks),
-        // The note at the top must not cover a price.
-        fitBoundsOptions: {
-          padding: { top: 108, right: 72, bottom: 64, left: 64 },
-          maxZoom: 14.5,
-        },
+        bounds,
+        fitBoundsOptions: fit,
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -198,27 +201,48 @@ function MapCanvas({
         .addTo(map);
     }
 
-    // Zoomed out over the whole city, prices that would cover an earlier one shrink to a dot.
+    // Keep a dot at the block when the price would overlap or run off the map.
+    // A highlighted label may shift inward, but the block itself never moves.
     const widths = new Map([...markers].map(([id, el]) => [id, el.offsetWidth]));
     const makeRoom = () => {
       const kept: { x: number; y: number; half: number }[] = [];
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
       for (const block of blocks) {
         const el = markers.get(block.id);
         if (!el) continue;
         const { x, y } = map.project([block.center[0], block.center[1]]);
         const half = (widths.get(block.id) ?? 0) / 2;
-        const covered = kept.some(
-          (other) =>
-            Math.abs(other.x - x) < other.half + half + PRICE_ROOM.x &&
-            Math.abs(other.y - y) < PRICE_ROOM.y,
-        );
-        el.dataset.small = String(covered);
+        const outside = x < 0 || x > width || y < 0 || y > height;
+        if (el.hidden !== outside) el.hidden = outside;
+        if (outside) continue;
+        const shift = Math.round(Math.max(half + 2, Math.min(width - half - 2, x)) - x);
+        // The 32px price sits 6px above its anchor. Keep a 2px inset at the top.
+        const down = Math.max(0, Math.ceil(40 - y));
+        if (shift || down) el.style.setProperty('--nudge', shift + 'px ' + down + 'px');
+        else el.style.removeProperty('--nudge');
+        const covered =
+          shift !== 0 ||
+          y < 96 ||
+          y > height - 48 ||
+          kept.some(
+            (other) =>
+              Math.abs(other.x - x) < other.half + half + PRICE_ROOM.x &&
+              Math.abs(other.y - y) < PRICE_ROOM.y,
+          );
+        if (el.dataset.small !== String(covered)) el.dataset.small = String(covered);
         if (!covered) kept.push({ x, y, half });
       }
     };
     makeRoom();
-    map.on('zoom', makeRoom);
-    map.on('resize', makeRoom);
+    map.on('move', makeRoom);
+    // Keep the whole search visible while resizing until the renter chooses a view.
+    let autoFit = !full && !areaOnly;
+    map.on('movestart', (event) => {
+      if (event.originalEvent) autoFit = false;
+    });
+    map.on('resize', () => {
+      if (autoFit) map.fitBounds(bounds, fit);
+    });
 
     const onPointer = (event: Event) => {
       const card = (event.target as Element | null)?.closest<HTMLElement>(LIST_SELECTOR);
@@ -236,7 +260,7 @@ function MapCanvas({
       if (!areaOnly) setLinked(null);
       map.remove();
     };
-  }, [blocks, failed, areaOnly]);
+  }, [blocks, failed, areaOnly, full]);
 
   if (failed)
     return (
@@ -291,7 +315,7 @@ function MapCanvas({
       )}
     >
       <div ref={container} role="region" aria-label={text.label} className="h-full w-full" />
-      <figcaption className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-surface/90 px-3 py-1.5 text-xs text-muted">
+      <figcaption className="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-4.75rem)] rounded-2xl bg-surface/90 px-3 py-1.5 text-xs text-balance text-muted">
         {offline ? text.offline : text.approx}
       </figcaption>
     </figure>
