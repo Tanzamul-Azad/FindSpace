@@ -654,7 +654,7 @@
       "profileTitle": "Your first search",
       "startLead": "Sign in to save places, message owners or get alerts about new listings.",
       "listTitle": "Renters see exactly what you enter",
-      "listLead": "৳299 once, and free until launch. You decide whether your number is shown.",
+      "listLead": "Standard listings are always free. You choose whether to show your number.",
       "profileLead": "Your first search uses your preferred areas and budget. You can change them at any time."
     },
     "joinMetaTitle": "Make an account · FindSpace"
@@ -875,7 +875,7 @@
     "pilotTitle": "All over Dhaka",
     "pilotBody": "You can search and list in every area here. Some have many places, some only a few yet, and the search always says how many.",
     "p3": "The full monthly cost, never “negotiable”.",
-    "p4": "Free for renters. One payment for owners, no commission.",
+    "p4": "Free for renters. Standard listings are free too, with no commission.",
     "cta": "Find a place",
     "receipt": {
       "label": "What a month costs",
@@ -967,7 +967,7 @@
       {
         "topic": "listers",
         "q": "Does it cost anything to list my place?",
-        "a": "৳299 once for each place. It stays up until it is rented, with no commission and no monthly fee. Until launch it is free. We visit before it goes live."
+        "a": "Standard listings are always free, with no commission or monthly fee. We visit before publication. Optional paid Boost is planned for extra visibility."
       },
       {
         "topic": "listers",
@@ -1208,7 +1208,7 @@
     "shortTitle": "The short version",
     "short": [
       "Searching, saving and messaging owners is free for renters.",
-      "Owners pay once for each place, never a commission. Until launch, listing is free.",
+      "Standard listings are always free. Extra promotion is optional.",
       "We never take rent, advance or a deposit. You pay the owner directly, after you have seen the place.",
       "Owners must have the right to rent the place and must show the full monthly cost.",
       "A check shows what we saw on that date. It is not a promise about the future."
@@ -1272,9 +1272,9 @@
         "title": "What it costs",
         "points": [
           "Renters pay nothing: not for searching, saving, writing to owners or moving in.",
-          "Owners pay ৳299 once for each place. It stays up until it is rented or you take it down. There is no commission and no monthly fee.",
-          "Until launch, listing is free and we take no payment. We won't charge you later for a place you listed before launch.",
-          "From launch, you pay only after our visit, when your place is ready to go live. If we turn it down, you pay nothing.",
+          "Standard listings are always free. There is no charge or commission for posting, editing or confirming availability.",
+          "Every place follows the same review and availability rules. You cannot buy approval or verification.",
+          "When available, Boost will offer optional paid promotion for a fixed time. No payment is taken now. A rental is never guaranteed.",
           "Owner Pro, for several places, will cost ৳999 a month when it opens. It is your choice, and you can stop it any time.",
           "If a price changes, we show the new one before you pay. It never applies to something you have already paid for. Paid placements always show the word \"Sponsored\"."
         ]

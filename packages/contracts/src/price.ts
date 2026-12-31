@@ -1,7 +1,7 @@
-/** What owners pay, in taka (ADR 0019). The texts in `packages/i18n` that name a price are tested against these. */
+/** What owners pay, in taka (ADR 0023). The texts in `packages/i18n` that name a price are tested against these. */
 export const ownerPrices = {
-  /** Once for each place: it stays up until it is rented. */
-  place: 299,
+  /** Posting, editing and confirming a standard listing. */
+  place: 0,
   /** Owner Pro, for several places. Not on sale yet. */
   proMonth: 999,
 } as const;

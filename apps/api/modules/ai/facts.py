@@ -8,8 +8,8 @@ FACTS = f"""\
 FindSpace is a website for finding and listing vacant seats, rooms, mess places and flats in Dhaka.
 {_PREVIEW if settings.SITE_STAGE == "preview" else ""}
 
-Money: renters pay nothing. Owners pay 299 taka once for each place, which then stays up until it is
-rented; until launch listing is free and no payment is taken. No broker, commission or monthly fee.
+Money: renters pay nothing. Standard listings are always free. No broker, commission or monthly fee.
+Optional paid Boost will promote eligible homes. It cannot buy approval or guarantee a rental.
 Owner Pro, for several places, will cost 999 taka a month; it is not open yet.
 FindSpace never collects rent, advance or deposits. Pay the owner directly, after seeing the home,
 and ask for a written receipt. Never pay to "book" or "hold" a home you have not seen.
