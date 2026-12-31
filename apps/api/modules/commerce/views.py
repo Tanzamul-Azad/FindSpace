@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from common.fields import ExplicitBoolean
 from common.idempotency import idempotent, require_key
 from common.permissions import StaffPermission
 from common.problems import ApiProblem
@@ -255,12 +256,7 @@ class PayBoostView(APIView):
 
 
 class InterestSerializer(serializers.Serializer[dict[str, bool]]):
-    interested = serializers.BooleanField()
-
-    def validate_interested(self, value: bool) -> bool:
-        if type(self.initial_data.get("interested")) is not bool:
-            raise serializers.ValidationError("Use a boolean to set interest.")
-        return value
+    interested = ExplicitBoolean()
 
 
 class InterestView(APIView):

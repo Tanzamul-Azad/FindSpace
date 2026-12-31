@@ -6,14 +6,22 @@ from typing import Any
 
 from rest_framework import serializers
 
+from common.fields import ExplicitBoolean
+
 from .models import Placement
 
 # Keep contact and tracking details out of copy earmarked for a future placement.
-_PRIVATE = re.compile(r"@|://|www\.|[a-z0-9-]+\.[a-z]{2,}\b|(?:\d[. \-()]*){9}|[<>]", re.I)
+_PRIVATE = re.compile(
+    r"@|://|www\.|[a-z0-9-]+\.[a-z]{2,}\b|(?:\d[.\s/()\u2010-\u2015-]*){9}|[<>]", re.I
+)
 
 
 def clean_copy(text: str) -> str:
-    if _PRIVATE.search(unicodedata.normalize("NFKC", text)):
+    # Compare without invisible formatting, but preserve valid Bengali joiners
+    # in the saved copy. Only the brief is screened, never an uploaded asset.
+    normal = unicodedata.normalize("NFKC", text)
+    visible = "".join(c for c in normal if unicodedata.category(c) != "Cf")
+    if (text and not visible.strip()) or _PRIVATE.search(visible):
         raise serializers.ValidationError("Use plain copy without contact details or links.")
     return text
 
@@ -23,7 +31,7 @@ class CreativeSerializer(serializers.Serializer[dict[str, Any]]):
     headline = serializers.CharField(max_length=80, allow_blank=True, default="")
     description = serializers.CharField(max_length=400, allow_blank=True, default="")
     seconds = serializers.IntegerField(min_value=6, max_value=30, required=False)
-    rights = serializers.BooleanField(default=False)
+    rights = ExplicitBoolean(default=False)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         kind = attrs["kind"]
@@ -31,10 +39,12 @@ class CreativeSerializer(serializers.Serializer[dict[str, Any]]):
         description = clean_copy(attrs["description"])
         if (kind == "video") != ("seconds" in attrs):
             raise serializers.ValidationError({"seconds": "Supply a length for video only."})
+        if kind != "text" and not attrs["rights"]:
+            raise serializers.ValidationError({"rights": "Confirm media permission."})
         if kind == "text":
             if attrs["rights"] or description:
                 raise serializers.ValidationError("Text posts only need a headline.")
-        elif not headline or len(description) < 10 or not attrs["rights"]:
+        elif not headline or len(description) < 10:
             raise serializers.ValidationError("Describe the media and confirm permission.")
         if kind == "image" and len(description) > 160:
             raise serializers.ValidationError({"description": "Use up to 160 characters."})
