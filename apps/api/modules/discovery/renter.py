@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.http import QueryDict
 from django.utils import timezone
 
@@ -56,6 +56,7 @@ def alert_json(alert: Alert, shown: set[str]) -> dict[str, Any]:
         "query": alert.query,
         "channels": {"sms": alert.sms, "email": alert.email},
         "frequency": alert.frequency,
+        **delivery_state(alert),
         "createdAt": iso(alert.created_at),
         "newPlaces": [place for place in alert.unseen if place in shown],
     }
@@ -66,6 +67,36 @@ def alerts(account: str, now: datetime) -> list[dict[str, Any]]:
     told = {place for alert in found for place in alert.unseen}
     shown = set(fresh(now).filter(pk__in=told).values_list("pk", flat=True)) if told else set()
     return [alert_json(alert, shown) for alert in found]
+
+
+def delivery_state(alert: Alert) -> dict[str, Any]:
+    return {
+        "pausedUntil": iso(alert.paused_until) if alert.paused_until else None,
+        "version": alert.version,
+    }
+
+
+@transaction.atomic
+def pause_alert(
+    account: str, public_id: str, days: int, expected_version: int, now: datetime
+) -> dict[str, Any]:
+    """Change future delivery only. Keep unseen results and the original match set."""
+    locks.until_commit(f"alerts:{account}")
+    alert = Alert.objects.select_for_update().filter(account=account, public_id=public_id).first()
+    if not alert:
+        raise ApiProblem(404, "NOT_FOUND")
+    if alert.version != expected_version:
+        raise ApiProblem(409, "VERSION_CONFLICT", currentVersion=alert.version)
+    alert.paused_until = now + timedelta(days=days) if days else None
+    alert.version += 1
+    alert.save(update_fields=["paused_until", "version"])
+    return delivery_state(alert)
+
+
+def _active(now: datetime) -> QuerySet[Alert]:
+    # A pause expires without a cron update. The regular scan rechecks current
+    # matches, so homes that closed while paused never cause a catch-up notice.
+    return Alert.objects.filter(Q(paused_until__isnull=True) | Q(paused_until__lte=now))
 
 
 def stop_alert(account: str, alert: str) -> None:
@@ -115,8 +146,11 @@ def set_alert(
         return urlencode([(key, fields[key]) for key in order if key in fields])
 
     query = signature(query)
+    paused_until = None
     for previous in Alert.objects.filter(account=account):
         if signature(previous.query) == query:
+            if previous.paused_until and previous.paused_until > now:
+                paused_until = previous.paused_until
             stop_alert(account, previous.public_id)
     alert = Alert(
         account=account,
@@ -125,6 +159,7 @@ def set_alert(
         email=email,
         frequency=frequency,
         checked_at=now,
+        paused_until=paused_until,
     )
     # The person has these in front of them: only what comes after is news.
     alert.initialized = True
@@ -149,7 +184,7 @@ def send_due(now: datetime) -> int:
     """Send each due alert that has new matches. Returns how many messages were sent."""
     areas = geo.area_slugs()
     sent = 0
-    queries = Alert.objects.order_by("query").values_list("query", flat=True).distinct()
+    queries = _active(now).order_by("query").values_list("query", flat=True).distinct()
     for raw in queries.iterator(chunk_size=100):
         query = read_query(raw, areas)
         candidates = list(
@@ -162,7 +197,8 @@ def send_due(now: datetime) -> int:
         while True:
             with transaction.atomic():
                 batch = list(
-                    Alert.objects.select_for_update(skip_locked=True)
+                    _active(now)
+                    .select_for_update(skip_locked=True)
                     .filter(query=raw, pk__gt=cursor)
                     .order_by("pk")
                     .prefetch_related("matches")[:100]
@@ -201,7 +237,7 @@ def send_due(now: datetime) -> int:
 def place_opened(place: str) -> None:
     """A place came into search, or now suits more people: tell those waiting for one like it
     right away, in the background (PLACE_OPENED)."""
-    if Alert.objects.filter(frequency="instant").exists():
+    if _active(timezone.now()).filter(frequency="instant").exists():
         from . import tasks
 
         run_later(tasks.tell_waiting, place)
@@ -215,8 +251,8 @@ def place_closed(place: str) -> None:
 def tell_waiting(place: str, now: datetime) -> int:
     """Check each distinct filter once for this opening."""
     areas = geo.area_slugs()
-    waiting = Alert.objects.filter(frequency="instant", initialized=True).exclude(
-        matches__listing=place
+    waiting = (
+        _active(now).filter(frequency="instant", initialized=True).exclude(matches__listing=place)
     )
     sent = 0
     for raw in waiting.order_by("query").values_list("query", flat=True).distinct().iterator():
@@ -233,7 +269,7 @@ def tell_waiting(place: str, now: datetime) -> int:
             waiting.filter(query=raw).exclude(account=owner).values_list("pk", flat=True).iterator()
         ):
             with transaction.atomic():
-                alert = Alert.objects.select_for_update().filter(pk=pk).first()
+                alert = _active(now).select_for_update().filter(pk=pk).first()
                 if not alert or AlertMatch.objects.filter(alert=alert, listing=place).exists():
                     continue
                 delivered = _tell(alert, [place], now)

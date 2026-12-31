@@ -25,7 +25,17 @@ export const AlertInput = z.object({
 });
 export type AlertInput = z.infer<typeof AlertInput>;
 
+export const AlertDelivery = z.object({
+  pausedUntil: z.iso.datetime().nullable(),
+  version: z.number().int().positive(),
+});
+export type AlertDelivery = z.infer<typeof AlertDelivery>;
+export type AlertPauseDays = 0 | 7 | 30;
+
 export const Alert = AlertInput.extend({
+  // An older server may still be running during a rolling deploy.
+  pausedUntil: AlertDelivery.shape.pausedUntil.default(null),
+  version: AlertDelivery.shape.version.default(1),
   id: z.string(),
   createdAt: z.iso.datetime(),
   /** Homes it found that the person has not looked at yet, newest first. */
