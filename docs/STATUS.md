@@ -2,6 +2,13 @@
 
 Last updated: 31 Dec 2026. Update this file at the end of every working session.
 
+## Resizable search map · 31 December 2026
+
+- A sticky 44 px divider lets renters change the map with a pointer, touch or keyboard from 1024 px. The smaller map keeps its proportions within the available height. The feed grows existing cards until another 17 rem column fits.
+- Pull 24 px past the minimum map width of 256 px to close it. Reopening or double-clicking restores the normal 64/36 split. Escape cancels an active drag. The full-screen map stays available at smaller widths.
+- Auto-fit the results until the renter pans or zooms. Prices at the edge can collapse to dots and move inward on focus. Keep locations approximate.
+- Local verification covers [divider behaviour](../apps/web/e2e/map-divider.spec.ts), English and Bangla layouts from 390 to 1440 px, real tile rendering in Chrome, simulated touch, panel recovery, keyboard interaction and the listing jump. Physical devices remain unverified.
+
 ## Listing lifecycle check · 31 December 2026
 
 The main run after #14 retried an alert assertion. Poll for the specific approved place across two scheduled outbox cycles, returning immediately on a match. The five-second worker schedule and all application code stay unchanged.
