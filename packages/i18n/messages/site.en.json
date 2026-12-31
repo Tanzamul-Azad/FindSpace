@@ -212,10 +212,7 @@
       "title": "Ask {name}",
       "label": "Your message to {name}",
       "quick": "Quick questions",
-      "questions": [
-        "Is it still vacant?",
-        "What does the advance cover?"
-      ],
+      "questions": ["Is it still vacant?", "What does the advance cover?"],
       "send": "Send message",
       "sending": "Sending",
       "signIn": "Sign in to send",
@@ -442,11 +439,7 @@
     "seen": "Seen",
     "quick": {
       "label": "Quick replies",
-      "renter": [
-        "Is it still vacant?",
-        "What does the advance cover?",
-        "Thank you."
-      ],
+      "renter": ["Is it still vacant?", "What does the advance cover?", "Thank you."],
       "lister": [
         "Yes, it is still vacant.",
         "Sorry, it has been rented.",
@@ -1108,9 +1101,9 @@
     },
     "proLabel": "Owner Pro",
     "soon": "Coming soon",
-    "proTitle": "More renters, less chasing",
-    "proNotify": "Tell me when it opens",
-    "proNotified": "We will tell you here when it opens",
+    "proTitle": "Tools for several homes",
+    "proNotify": "Register interest",
+    "proNotified": "Withdraw interest",
     "daysLeft": "{n} days left to confirm",
     "signInTitle": "Sign in to see your places",
     "signInLede": "Manage your listings, checks and weekly availability updates in your account.",
@@ -1178,7 +1171,7 @@
         "The floor, who can stay, and the day it is free"
       ]
     },
-    "proBody": "Put a place at the top of its area, always labelled Sponsored. Order a printed To-Let board and we hang it. Run several places or a mess from one desk. The board you print yourself and the area rent guide stay free. ৳999 a month when it opens.",
+    "proBody": "We’re considering portfolio reports, a printed QR board and a Boost allowance for ৳999 a month. The rent guide and DIY board stay free. Registering is free and does not start a subscription.",
     "asked": "{name} asked",
     "reply": "Reply",
     "messages": "Messages",
@@ -1300,7 +1293,7 @@
           "Standard listings are always free. There is no charge or commission for posting, editing or confirming availability.",
           "Every place follows the same review and availability rules. You cannot buy approval or verification.",
           "When available, Boost will offer optional paid promotion for a fixed time. No payment is taken now. A rental is never guaranteed.",
-          "Owner Pro, for several places, will cost ৳999 a month when it opens. It is your choice, and you can stop it any time.",
+          "Owner Pro is a proposal at ৳999 per month. You can register or withdraw interest without starting a subscription.",
           "If a price changes, we show the new one before you pay. It never applies to something you have already paid for. Paid placements always show the word \"Sponsored\"."
         ]
       },

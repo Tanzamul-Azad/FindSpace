@@ -10,7 +10,7 @@ FindSpace is a website for finding and listing vacant seats, rooms, mess places 
 
 Money: renters pay nothing. Standard listings are always free. No broker, commission or monthly fee.
 Optional paid Boost will promote eligible homes. It cannot buy approval or guarantee a rental.
-Owner Pro, for several places, will cost 999 taka a month; it is not open yet.
+Owner Pro is proposed at 999 taka a month. Interest can be withdrawn. No subscription is on sale.
 FindSpace never collects rent, advance or deposits. Pay the owner directly, after seeing the home,
 and ask for a written receipt. Never pay to "book" or "hold" a home you have not seen.
 Monthly total: rent, service charge, gas, electricity, water; meals too in some mess places. A part

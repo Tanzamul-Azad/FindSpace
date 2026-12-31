@@ -1,18 +1,41 @@
 import type { WorkspaceProps } from './workspace-page';
 
-/**
- * Paid owner tools, shown before they are on sale (founder decision, 13 Dec 2026): what they are,
- * "Coming soon", and a way to be told. Boosts stay labelled as sponsored.
- */
-export function ProCard({
-  t,
-  notified,
-  onNotify,
-}: {
-  t: WorkspaceProps['t'];
-  notified: boolean;
-  onNotify: () => void;
-}) {
+import { useEffect, useState } from 'react';
+import { ProInterest } from '@findspace/contracts';
+import { api } from '@/lib/api';
+
+const path = '/v1/me/pro-interest';
+export function ProCard({ t }: { t: WorkspaceProps['t'] }) {
+  const [interested, setInterested] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void api(path, { schema: ProInterest, fresh: true, signal: controller.signal }).then(
+      (data) => setInterested(data.interested),
+      () => {
+        if (!controller.signal.aborted) setFailed(true);
+      },
+    );
+    return () => controller.abort();
+  }, []);
+  async function change() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const next = await api(path, {
+        schema: ProInterest,
+        fresh: true,
+        ...(failed ? {} : { method: 'POST', body: { interested: !interested } }),
+      });
+      setInterested(next.interested);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section
       id="pro"
@@ -30,12 +53,14 @@ export function ProCard({
       </div>
       <button
         type="button"
-        aria-pressed={notified}
-        onClick={onNotify}
+        disabled={busy || (!failed && interested === undefined)}
+        aria-pressed={interested}
+        onClick={() => void change()}
         className="inline-flex min-h-11 items-center rounded-sm border border-transparent bg-canvas px-4 text-sm font-medium text-ink hover:bg-surface focus-visible:outline-canvas aria-pressed:bg-transparent aria-pressed:px-0 aria-pressed:text-on-midnight"
       >
-        {notified ? t.proNotified : t.proNotify}
+        {failed ? t.retry : interested ? t.proNotified : t.proNotify}
       </button>
+      {failed && <p role="alert">{t.actionFailed}</p>}
     </section>
   );
 }

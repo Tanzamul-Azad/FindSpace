@@ -36,3 +36,5 @@ export const ownerPrices = {
   /** Owner Pro, for several places. Not on sale yet. */
   proMonth: 999,
 } as const;
+
+export const ProInterest = z.object({ interested: z.boolean() });

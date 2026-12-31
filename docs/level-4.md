@@ -43,3 +43,16 @@ Research reviewed 31 December 2026. Source links sit next to the observation. Pu
 | Evidence | test_promotion covers prior terms, retries, stale choices, live switch, cross-owner access, bad redirect, verified receipt, sort parity, filter mismatch, stale and rented homes, expiry and repeat refund. exposure.test covers repeat bounds and rotation. |
 
 **Open** rate approval, refund/early stop rules, per-market inventory capacity and settlement integration. A separate paid release must check pre-payment copy, paused time, pending timeout handling and support escalation. The current pilot is saved choices only.
+
+## 43 · Owner Pro
+
+**Recommended** defer billing. **Provisional** ৳999 per month for operators of several homes. [BariViews](https://bariviews.com/en/for-owners) sets a local reference for accessible landlord tools. [Avail pricing](https://www.avail.co/pricing) illustrates free and paid landlord services. [Slack’s fair billing model](https://slack.com/help/articles/218915077-Slacks-Fair-Billing-Policy/) demonstrates the complexity of activity-based proration. [Stripe subscription states](https://docs.stripe.com/billing/subscriptions/overview) show why a signup is insufficient for access. Prefer a simple monthly offer only after measuring demand.
+
+| Decision area | Acceptance and rationale |
+| --- | --- |
+| Audience and value | Multi-property owners or mess operators. Keep messaging, ordinary reports, rent guide, self-print board and review free. Compare demand for portfolio reports, limited credits and a printed QR board. No promises about delivery, top position or verification. |
+| Economics | At proposed rates three weekly Boosts cost ৳900. Bundling those would leave ৳99 versus their list value before printing, support and payment costs. Limit allowances, price printing separately or reject the bundle if margins are weak. |
+| Activation | Pro card loads account state from GET /v1/me/pro-interest. POST the desired boolean with a new action key. One row per account in commerce 0004. No billing, marketing consent, checkout link, auto-upgrade, quota or access control change. An old device flag is not consent. |
+| Retention | Remove on withdrawal or account deletion. Show retry on network failure. Count aggregate interest, withdrawals and demand among repeat owners before a paid trial. Do not export contact lists or imply a launch date. |
+| Later gates | Separate acceptance, clear pricing, renewal date, cancellation and refund terms, reminder and tax invoice. Require a confirmed initial charge. Bound credits per period, prevent duplicate renewals and pause new benefits on failed renewal. Downgrade at term end without taking down homes. No trial conversion, proration, transfers or annual contracts until specified. |
+| Checks | test_interest verifies isolation, repeat actions, opt-out, erasure and absence of billing. Future subscription states require new tests for recovery, year boundaries, notification failure and cancellation races before launch. |

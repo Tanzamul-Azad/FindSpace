@@ -24,8 +24,8 @@ const filters = ['all', 'live', 'needs', 'review', 'rented'] as const;
 type Filter = (typeof filters)[number];
 type Tab = 'listings' | 'verification' | 'performance';
 type Item = { place: ListerPlace; row: Unit; state: PlaceState };
-// 'guide' hides the setup guide and 'notify' asks to hear about Owner Pro; both stay on this device.
-type Preference = { id: string; action: 'guide' | 'notify'; at: number };
+// Only the setup guide preference is device-local.
+type Preference = { id: string; action: 'guide'; at: number };
 function valid(c: unknown): c is Preference {
   return (
     !!c &&
@@ -33,7 +33,7 @@ function valid(c: unknown): c is Preference {
     'id' in c &&
     typeof c.id === 'string' &&
     'action' in c &&
-    (c.action === 'guide' || c.action === 'notify') &&
+    c.action === 'guide' &&
     'at' in c &&
     typeof c.at === 'number'
   );
@@ -137,8 +137,7 @@ export function Owner(
     { id: 'visit', done: passed('site_visit'), go: openChecks(t.steps.visit.go) },
   ];
   const guideHidden = preferences.some((c) => c.action === 'guide');
-  const notified = preferences.some((c) => c.action === 'notify');
-  const remember = (action: 'guide' | 'notify', on: boolean) =>
+  const remember = (action: 'guide', on: boolean) =>
     save(
       on
         ? [{ id: action, action, at: Date.now() }, ...preferences]
@@ -248,7 +247,7 @@ export function Owner(
               />
             ))}
           </div>
-          <ProCard t={t} notified={notified} onNotify={() => remember('notify', !notified)} />
+          <ProCard t={t} />
         </>
       )}
       {tab === 'performance' &&
