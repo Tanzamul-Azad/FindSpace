@@ -33,6 +33,12 @@ test('video requires captions, permission and a compatible placement', async ({ 
   await expect(video).toBeDisabled();
   await placement.selectOption('project');
   await video.check();
+  await placement.selectOption('local');
+  await expect(form.getByRole('alert')).toContainText('Choose a guide');
+  await expect(form.locator('button[type=submit]')).toBeDisabled();
+  await placement.selectOption('project');
+  await expect(video).toBeChecked();
+  await expect(form.locator('button[type=submit]')).toBeEnabled();
   await form
     .locator('input[type="file"]')
     .setInputFiles({ name: 'invalid.mp4', mimeType: 'video/mp4', buffer: Buffer.from('invalid') });
@@ -85,4 +91,35 @@ test('a search leads to a current comparison and a numbered follow-up', async ({
   await expect(ask.getByText(/Move-in · |Move-in amount unknown/).first()).toBeVisible();
   await ask.getByRole('button', { name: 'The second one' }).click();
   await expect(ask.getByRole('log')).toContainText('The second one');
+});
+
+test('a local image stays private and its description follows the preview', async ({ page }) => {
+  await page.goto('/en/advertise');
+  const form = page.locator('form').filter({ has: page.locator('[name="organization"]') });
+  await expect(form.locator('button[type=submit]')).toBeEnabled();
+  await form.getByRole('radio', { name: 'Image', exact: true }).check();
+  const png = await page.evaluate(() => {
+    const frame = document.createElement('canvas');
+    frame.width = 160;
+    frame.height = 90;
+    return frame.toDataURL().split(',')[1]!;
+  });
+  await form.locator('input[type=file]').setInputFiles({
+    name: 'private-preview.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(form.getByText(/File fits the suggested format/)).toBeVisible();
+  await form.locator('[name=description]').fill('Neighbourhood project map');
+  await expect(form.getByRole('img', { name: 'Neighbourhood project map' })).toHaveAttribute(
+    'src',
+    /^blob:/,
+  );
+  await form.locator('[name=headline]').fill('Contact us at ০১৭১২৩৪৫৬৭৮');
+  await expect(form.getByRole('alert')).toContainText('Use plain text');
+  await form.locator('[name=headline]').fill('A guide to local amenities');
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await form.getByRole('radio', { name: 'Text post' }).check();
+  await expect(form.locator('input[type=file],img')).toHaveCount(0);
+  await expect(form.locator('[name=headline]')).toHaveValue('A guide to local amenities');
 });

@@ -13,14 +13,17 @@ export function CreativeFields({
   t,
   placement,
   prefix,
+  kind,
+  setKind,
   block,
 }: {
   t: Copy;
   placement: Placement;
   prefix: string;
+  kind: AdCreative['kind'];
+  setKind: (value: AdCreative['kind']) => void;
   block: (value: boolean) => void;
 }) {
-  const [kind, setKind] = useState<AdCreative['kind']>('text');
   const [headline, setHeadline] = useState('');
   const [descriptions, describe] = useState({ image: '', video: '' });
   const [length, setLength] = useState('15');

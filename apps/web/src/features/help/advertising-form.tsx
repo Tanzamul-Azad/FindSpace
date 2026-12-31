@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import type { AdvertisingProposal } from '@findspace/contracts';
+import type { AdCreative, AdvertisingProposal } from '@findspace/contracts';
 import { fill } from '@findspace/i18n/format';
 import { Button } from '@findspace/ui/button';
 import { Field, TextInput } from '@findspace/ui/field';
@@ -24,7 +24,9 @@ export function AdvertisingForm({
   messages: Pick<Dictionary['help']['write'], 'errorPrefix' | 'sending' | 'offline' | 'failed'>;
 }) {
   const [placement, setPlacement] = useState<Placement>('guide');
-  const [blocked, block] = useState(false);
+  const [kind, setKind] = useState<AdCreative['kind']>('text');
+  const [fileBlocked, block] = useState(false);
+  const blocked = fileBlocked || (kind === 'video' && placement === 'local');
   const hydrated = useHydrated();
   const user = useSession();
   const key = useIdempotencyKey();
@@ -186,7 +188,14 @@ export function AdvertisingForm({
             </select>
           )}
         </Field>
-        <CreativeFields t={t} placement={placement} prefix={messages.errorPrefix} block={block} />
+        <CreativeFields
+          kind={kind}
+          setKind={setKind}
+          t={t}
+          placement={placement}
+          prefix={messages.errorPrefix}
+          block={block}
+        />
         <Field label={t.area} errorPrefix={messages.errorPrefix}>
           {(ids) => <TextInput {...ids} name="area" required maxLength={80} />}
         </Field>
