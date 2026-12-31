@@ -15,6 +15,12 @@ export const Boost = z.object({
   selling: z.boolean(),
   version: z.string(),
   plans: z.array(plan),
+  renewals: z.array(
+    z.object({
+      days: plan.shape.days,
+      checks: z.array(z.enum(['vacancy', 'evidence'])),
+    }),
+  ),
   order: plan
     .extend({
       reference: z.string().uuid(),

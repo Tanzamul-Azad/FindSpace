@@ -24,7 +24,14 @@ from .facts import (
     rented_hint,
     vacancy,
 )
-from .lister import Change, change_availability, lock_represented, payable, withdraw_permission
+from .lister import (
+    Change,
+    PromotionWindow,
+    change_availability,
+    lock_represented,
+    promotion_window,
+    withdraw_permission,
+)
 from .models import Decision, PhotoKind, SentBackReason
 from .review import (
     Verdict,
@@ -50,6 +57,7 @@ __all__ = [
     "PhotoFacts",
     "PhotoKind",
     "PlaceSerializer",
+    "PromotionWindow",
     "PublicFacts",
     "SentBackReason",
     "Vacancy",
@@ -67,8 +75,8 @@ __all__ = [
     "load_sample",
     "lock_represented",
     "oldest_waiting",
-    "payable",
     "places",
+    "promotion_window",
     "public_facts",
     "public_ids",
     "rented_hint",

@@ -1,5 +1,6 @@
 """One optional campaign per place at a time. A saved quote is never an entitlement."""
 
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -38,11 +39,33 @@ def status(fee: Fee) -> str:
     return fee.state
 
 
+def _window(
+    listing: str, account: str, now: datetime, *, lock: bool = False
+) -> inventory.PromotionWindow | None:
+    window = inventory.promotion_window(listing, account, now, lock=lock)
+    return window if window and discovery.is_shown(listing, now) else None
+
+
+def _renewals(window: inventory.PromotionWindow, days: int, now: datetime) -> list[str]:
+    """Keep both clocks independent. A vacancy confirmation never extends staff evidence."""
+    end = now + timedelta(days=days)
+    required = []
+    if window.vacancy < end:
+        required.append("vacancy")
+    if window.evidence is not None and window.evidence < end:
+        required.append("evidence")
+    return required
+
+
 def overview(listing: str, account: str) -> dict[str, Any]:
-    eligible = inventory.payable(listing, account) and discovery.is_shown(listing, timezone.now())
+    now = timezone.now()
+    window = _window(listing, account, now)
     fee = current(listing, account)
     return {
-        "eligible": eligible,
+        "eligible": window is not None,
+        "renewals": [{"days": days, "checks": _renewals(window, days, now)} for days in RATES]
+        if window
+        else [],
         "selling": selling(),
         "version": VERSION,
         "plans": [{"days": days, "amount": amount} for days, amount in RATES.items()],
@@ -57,11 +80,6 @@ def overview(listing: str, account: str) -> dict[str, Any]:
             "receipt": fee.receipt.reference if fee.receipt else None,
         },
     }
-
-
-def _eligible(listing: str, account: str) -> None:
-    if not inventory.payable(listing, account) or not discovery.is_shown(listing, timezone.now()):
-        raise ApiProblem(409, "NOT_PAYABLE")
 
 
 @transaction.atomic
@@ -79,7 +97,8 @@ def choose(
             raise ApiProblem(409, "NOT_PAYABLE")
         fee.delete()
     else:
-        _eligible(listing, account)
+        if not _window(listing, account, timezone.now(), lock=True):
+            raise ApiProblem(409, "NOT_PAYABLE")
         price = RATES[days]
         if fee:
             if fee.state == "due":
@@ -108,7 +127,10 @@ def pay(listing: str, account: str, reference: UUID) -> str:
             or RATES.get(fee.days) != fee.amount
         ):
             raise ApiProblem(409, "NOT_PAYABLE")
-        _eligible(listing, account)
+        now = timezone.now()
+        window = _window(listing, account, now, lock=True)
+        if not window or _renewals(window, fee.days, now):
+            raise ApiProblem(409, "NOT_PAYABLE")
         fee.state = "pending"
         fee.save(update_fields=["state"])
     url = checkout.hosted(fee)
