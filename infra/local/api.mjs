@@ -34,8 +34,10 @@ const repo = resolve(import.meta.dirname, '../..');
 const home = process.env.BHARAGHOR_LOCAL ?? join(parse(repo).root, 'bharaghor-local');
 const pg = join(home, 'pgsql');
 const data = join(home, 'data');
-const venv = join(home, 'venv');
 const api = join(repo, 'apps/api');
+const venv = process.env.UV_PROJECT_ENVIRONMENT
+  ? resolve(api, process.env.UV_PROJECT_ENVIRONMENT)
+  : join(home, 'venv');
 const python = join(venv, 'Scripts/python.exe');
 const tool = (name) => join(pg, 'bin', `${name}.exe`);
 
@@ -47,10 +49,10 @@ const login = 'renthome:renthome@127.0.0.1';
 
 const downloads = [
   {
-    name: 'PostgreSQL 16.11 (324 MB)',
-    file: 'postgresql.zip',
-    url: 'https://get.enterprisedb.com/postgresql/postgresql-16.11-1-windows-x64-binaries.zip',
-    sha256: '3761aee1252a2083679020b5dc79c75df2d567eea708a2cbb9f6ff5402e27101',
+    name: 'PostgreSQL 16.16 (378 MB)',
+    file: 'postgresql-16.16.zip',
+    url: 'https://get.enterprisedb.com/postgresql/postgresql-16.16-1-windows-x64-binaries.zip',
+    sha256: '5c0d06f3d26a929ecb36dd931409f1e51a4181355794a259b90aae8bffc57a9f',
     // The archive also holds pgAdmin and the manual, which nothing here uses.
     parts: ['pgsql/bin', 'pgsql/lib', 'pgsql/share'],
   },
