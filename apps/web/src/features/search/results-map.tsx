@@ -101,9 +101,12 @@ function MapCanvas({
       return;
     }
     const bounds = boundsOf(blocks);
+    const close = full
+      ? container.current.closest('dialog')?.querySelector<HTMLElement>('[data-map-close]')
+      : null;
     // Leave room for prices, the neighbourhood note and the controls.
     const fit = {
-      padding: { top: 108, right: 72, bottom: 64, left: 64 },
+      padding: { top: 108, right: 72, bottom: full ? 124 : 64, left: 64 },
       maxZoom: 14.5,
       duration: 0,
     };
@@ -114,6 +117,8 @@ function MapCanvas({
         style: STYLE_URL,
         bounds,
         fitBoundsOptions: fit,
+        // Resize with the panel before paint, without the library's 50 ms throttle.
+        trackResize: false,
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -196,7 +201,12 @@ function MapCanvas({
       el.addEventListener('mouseleave', () => highlight(null));
       el.addEventListener('click', () => select(block.id, reduceMotion));
       markers.set(block.id, el);
-      new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -6] })
+      new maplibregl.Marker({
+        element: el,
+        anchor: 'bottom',
+        offset: [0, -6],
+        subpixelPositioning: true,
+      })
         .setLngLat([block.center[0], block.center[1]])
         .addTo(map);
     }
@@ -204,9 +214,14 @@ function MapCanvas({
     // Keep a dot at the block when the price would overlap or run off the map.
     // A highlighted label may shift inward, but the block itself never moves.
     const widths = new Map([...markers].map(([id, el]) => [id, el.offsetWidth]));
+    let resizing = false;
     const makeRoom = () => {
+      if (resizing || !markers.size) return;
       const kept: { x: number; y: number; half: number }[] = [];
       const { clientWidth: width, clientHeight: height } = map.getContainer();
+      // Read the real thumb target, including the device's bottom safe area.
+      const closeTop = close?.offsetTop ?? height;
+      const closeHalf = (close?.offsetWidth ?? 0) / 2;
       for (const block of blocks) {
         const el = markers.get(block.id);
         if (!el) continue;
@@ -220,14 +235,19 @@ function MapCanvas({
         const down = Math.max(0, Math.ceil(40 - y));
         if (shift || down) el.style.setProperty('--nudge', shift + 'px ' + down + 'px');
         else el.style.removeProperty('--nudge');
+        // A collapsed price needs a little extra room before reopening so
+        // tiny reversals near a collision do not flash the same label.
+        const margin = el.dataset.small === 'true' ? 3 : 0;
         const covered =
-          shift !== 0 ||
-          y < 96 ||
-          y > height - 48 ||
+          x < half + 2 + margin ||
+          x > width - half - 2 - margin ||
+          (y > closeTop - margin && Math.abs(x - width / 2) < closeHalf + half + 6 + margin) ||
+          y < 96 + margin ||
+          y > height - 48 - margin ||
           kept.some(
             (other) =>
-              Math.abs(other.x - x) < other.half + half + PRICE_ROOM.x &&
-              Math.abs(other.y - y) < PRICE_ROOM.y,
+              Math.abs(other.x - x) < other.half + half + PRICE_ROOM.x + margin &&
+              Math.abs(other.y - y) < PRICE_ROOM.y + margin,
           );
         if (el.dataset.small !== String(covered)) el.dataset.small = String(covered);
         if (!covered) kept.push({ x, y, half });
@@ -236,13 +256,33 @@ function MapCanvas({
     makeRoom();
     map.on('move', makeRoom);
     // Keep the whole search visible while resizing until the renter chooses a view.
-    let autoFit = !full && !areaOnly;
+    let autoFit = !areaOnly;
     map.on('movestart', (event) => {
       if (event.originalEvent) autoFit = false;
     });
-    map.on('resize', () => {
-      if (autoFit) map.fitBounds(bounds, fit);
+    const host = map.getContainer();
+    let width = host.clientWidth;
+    let height = host.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h || (width === w && height === h)) return;
+      width = w;
+      height = h;
+
+      // Both operations emit move events. Place labels just once, using the
+      // final camera, and draw the new canvas in the same paint as the cards.
+      resizing = true;
+      try {
+        map.resize();
+        if (autoFit) map.fitBounds(bounds, fit);
+      } finally {
+        resizing = false;
+      }
+      makeRoom();
+      map.redraw();
     });
+    observer.observe(host);
 
     const onPointer = (event: Event) => {
       const card = (event.target as Element | null)?.closest<HTMLElement>(LIST_SELECTOR);
@@ -253,6 +293,7 @@ function MapCanvas({
     list?.addEventListener('pointerleave', onPointer);
 
     return () => {
+      observer.disconnect();
       list?.removeEventListener('pointerover', onPointer);
       list?.removeEventListener('pointerleave', onPointer);
       window.clearTimeout(timer);
