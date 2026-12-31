@@ -372,9 +372,11 @@ def count(query: Query, now: datetime) -> int:
     return _matching(query, now, query.include_unknown).count()
 
 
-def active_count(now: datetime) -> tuple[int, int]:
+def active_count(now: datetime, *, include_samples: bool = True) -> tuple[int, int]:
     """(places renters can see, how many of them were confirmed in the last 72 hours)."""
     units = fresh(now).filter(available_from__lte=timezone.localdate(now))
+    if not include_samples:
+        units = units.using("default").exclude(public_id__startswith="s-")
     counts = units.aggregate(
         total=Count("pk"), recent=Count("pk", filter=Q(confirmed_at__gte=now - _RECENT))
     )

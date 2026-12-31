@@ -38,7 +38,7 @@ def measures(now: datetime) -> list[Measure]:
     sample = PilotSample.objects.filter(
         week_ending__lte=today, week_ending__gt=today - WEEK
     ).first()
-    active, recent = discovery.active_count(now)
+    active, recent = discovery.active_count(now, include_samples=False)
     good, opened = messaging.qualified_connections(now - WEEK)
     searches = SearchDay.objects.filter(day__gt=(now - WEEK).date()).aggregate(
         all=Sum("searches", default=0), choice=Sum("with_choice", default=0)

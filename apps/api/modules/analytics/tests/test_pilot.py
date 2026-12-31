@@ -2,7 +2,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.contrib.auth.models import Group, User
-from django.test import Client
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from conftest import Api
@@ -76,3 +76,14 @@ def test_only_staff_see_the_board(api: Api) -> None:
     api.client.force_login(staff)
     keys = [m["key"] for m in api.get("/v1/staff/pilot").json()["measures"]]
     assert keys[0] == "connections"
+
+
+@override_settings(SITE_STAGE="preview")
+def test_preview_examples_never_count_as_pilot_supply(make_listing: Any) -> None:
+    make_listing(public_id="s-preview")
+    make_listing(public_id="coming", available_from=timezone.localdate() + timedelta(days=1))
+    make_listing(public_id="verified", confirmed_at=timezone.now() - timedelta(days=5))
+    results = {m.key: m for m in pilot.measures(timezone.now())}
+    assert results["active"].value == 1
+    assert results["recent"].value == 0
+    assert results["recent"].based_on == 1
