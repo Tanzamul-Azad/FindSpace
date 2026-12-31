@@ -13,6 +13,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
+from redis.exceptions import RedisError
 
 deadline: ContextVar[float | None] = ContextVar("assistant_deadline", default=None)
 remaining: ContextVar[int] = ContextVar("assistant_calls", default=6)
@@ -31,7 +32,7 @@ class NoAnswerError(Exception):
 def resting(company: str) -> bool:
     try:
         return bool(cache.get(f"ai:{company}:resting"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RedisError):
         return True
 
 
@@ -46,7 +47,7 @@ def spend(company: str, now: datetime) -> None:
     try:
         cache.add(key, 0, 90_000)
         used = cache.incr(key)
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, RedisError) as exc:
         raise NoAnswerError("quota unavailable") from exc
     if not isinstance(used, int) or not 1 <= used <= settings.ASSISTANT_CALLS_PER_DAY:
         raise NoAnswerError("today's calls are used up")
@@ -55,7 +56,7 @@ def spend(company: str, now: datetime) -> None:
 def _reason(error: HTTPError) -> str:
     """The company's own code for a refusal, such as an empty balance; never the whole answer."""
     try:
-        found = json.load(error)["error"]
+        found = json.loads(error.read(8192))["error"]
         return " ".join(str(found[key]) for key in ("type", "code") if found.get(key))
     except (ValueError, KeyError, TypeError, AttributeError, OSError):
         return ""
@@ -87,7 +88,10 @@ def send(company: str, url: str, headers: dict[str, str], body: dict[str, Any]) 
         if error.code in (401, 403, 429) or error.code >= 500:
             broke = "insufficient_quota" in reason
             rest = NO_CREDIT_REST_SECONDS if broke else REST_SECONDS
-            cache.set(f"ai:{company}:resting", True, rest)
+            try:
+                cache.set(f"ai:{company}:resting", True, rest)
+            except RedisError:
+                raise NoAnswerError("cache unavailable") from None
         raise NoAnswerError(f"{company} answered {error.code} {reason}".strip()) from error
     except (URLError, TimeoutError, ValueError) as error:
         raise NoAnswerError(f"{company} did not answer") from error

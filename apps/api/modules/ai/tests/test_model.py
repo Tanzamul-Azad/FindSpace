@@ -277,3 +277,17 @@ def test_spend_limit_shared_and_fails_closed(settings: Any) -> None:
     settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
     with pytest.raises(wire.NoAnswerError):
         wire.spend("openai", now)
+
+
+def test_unavailable_shared_cache_cannot_send_a_prompt(
+    api: Api, google: Model, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from redis.exceptions import RedisError
+
+    def offline(*args: Any, **kwargs: Any) -> None:
+        raise RedisError("unavailable")
+
+    with monkeypatch.context() as guard:
+        guard.setattr(cache, "incr", offline)
+        post(api, "room in rampura")
+    assert not google.sent
