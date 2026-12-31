@@ -18,8 +18,8 @@ from modules.geo import services as geo
 
 from . import gemini, openai
 from .facts import FACTS
-from .private import redact
-from .reply import Ask, Reply
+from .private import redact, unsafe_reply
+from .reply import MAX_PLACES, Ask, Reply
 from .tools import Desk, declarations
 from .topics import page_asked
 from .wire import NoAnswerError, spend
@@ -71,7 +71,7 @@ def companies() -> list[ModuleType]:
     return list(chosen) if all(provider.available() for provider in chosen) else []
 
 
-def _instructions(ask: Ask, now: datetime, areas: list[geo.AreaInfo]) -> str:
+def _instructions(ask: Ask, now: datetime, areas: list[geo.AreaInfo]) -> tuple[str, set[str]]:
     ids = list(ask.shown)
     if ask.listing:
         ids.append(ask.listing)
@@ -92,7 +92,7 @@ def _instructions(ask: Ask, now: datetime, areas: list[geo.AreaInfo]) -> str:
         context.append(f"The homes last shown, in order: {', '.join(ask.shown)}.")
     asked = next((turn.text for turn in reversed(ask.turns) if turn.who == "person"), "")
     bangla = ask.lang == "bn" or in_bangla(asked)
-    return _RULES.format(
+    instructions = _RULES.format(
         language="Bangla, in Bangla script even when they type it in Latin letters: the everyday "
         "spoken kind used in Dhaka, with আপনি"
         if bangla
@@ -102,6 +102,7 @@ def _instructions(ask: Ask, now: datetime, areas: list[geo.AreaInfo]) -> str:
         areas="; ".join(f"{area.slug} {area.name_en}" for area in areas),
         facts=FACTS,
     )
+    return instructions, allowed
 
 
 def _plain(text: str) -> str:
@@ -118,9 +119,8 @@ def answer(
 ) -> Reply:
     desk = Desk(now)
     turns = [replace(turn, text=redact(turn.text)) for turn in ask.turns[-1:]]
-    talk = chosen.Talk(
-        turns, _instructions(ask, now, areas), declarations(sorted(area.slug for area in areas))
-    )
+    instructions, allowed = _instructions(ask, now, areas)
+    talk = chosen.Talk(turns, instructions, declarations(sorted(area.slug for area in areas)))
     used = False
     for _ in range(ROUNDS):
         spend(chosen.COMPANY, now)
@@ -134,9 +134,7 @@ def answer(
             # Facts including short travel times are rendered from typed tool output only.
             if not used or re.search(r"\d", text):
                 raise NoAnswerError("use structured answer")
-            if redact(text) != text or re.search(
-                r"www\.|\b(?:guaranteed|guarantee)\b|নিশ্চয়তা দিচ্ছি", text, re.I
-            ):
+            if unsafe_reply(text):
                 raise NoAnswerError("unsupported external reference or guarantee")
             if desk.reply.go and desk.reply.go != page_asked(clean(ask.text)):
                 raise NoAnswerError("navigation was not requested")
@@ -151,6 +149,15 @@ def answer(
                         raise NoAnswerError("changed search preference")
             desk.reply.text = text
             return desk.reply
+        # One lookup per displayed card plus one action is enough. A response
+        # must not fan out into unlimited queries or choose unrelated listings.
+        if len(calls) > MAX_PLACES + 1:
+            raise NoAnswerError("too many tool calls")
+        visible = allowed | {card["id"] for card in desk.reply.places}
+        if any(
+            name == "look_at_home" and given.get("id") not in visible for _, name, given in calls
+        ):
+            raise NoAnswerError("home outside the current context")
         results = [(call, name, desk.run(name, given)) for call, name, given in calls]
         if any("error" in result for _, _, result in results):
             raise NoAnswerError("unknown tool")
