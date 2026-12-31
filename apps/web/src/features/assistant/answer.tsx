@@ -7,7 +7,7 @@ import { AlertButton } from '@/features/saved/alert-button';
 import { alertQuery } from '@/features/search/search-sentence';
 import { pageHref } from './pages';
 import { PlaceRow } from './place-row';
-import { queryOf, sentenceOf } from './say';
+import { moveInLine, queryOf, sentenceOf } from './say';
 import type { AssistantText } from './text';
 
 interface AnswerProps {
@@ -40,6 +40,9 @@ export function Answer({ words, reply, listing, locale, text, now, onLeave }: An
               place={place}
               locale={locale}
               text={core}
+              comparison={
+                reply.topic === 'compare' ? moveInLine(place, locale, a, core.listing.from) : null
+              }
               now={now}
               onOpen={onLeave}
             />

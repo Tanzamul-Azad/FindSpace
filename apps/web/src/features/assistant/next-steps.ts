@@ -13,6 +13,8 @@ export function nextSteps(
   if (topic === 'choose_home') {
     return shown ? [next.first, next.second, next.third].slice(0, shown) : [next.example];
   }
+  if (topic === 'compare' && places.length > 1)
+    return [next.first, next.second, next.third].slice(0, places.length);
   if (topic === 'fees' || topic === 'post') return [next.boost, next.pro];
   if (topic === 'boost' || topic === 'owner_pro') return [next.fees, next.advertise];
   if (topic === 'advertise') return [next.boost, next.fees];
@@ -35,8 +37,9 @@ export function nextSteps(
   }
   const query = queryOf(search.params);
   return [
+    ...(places.length > 1 ? [next.compare] : []),
     ...(search.total > 1 && query.sort !== 'price' ? [a.next.price] : []),
     ...(search.total > 3 && !query.has.includes('wifi') ? [a.next.wifi] : []),
     ...(search.total < 2 && query.area.length > 0 ? [a.next.anywhere] : []),
-  ];
+  ].slice(0, 2);
 }

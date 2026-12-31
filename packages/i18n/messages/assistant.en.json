@@ -47,7 +47,8 @@
     "boost": "How does Boost work?",
     "pro": "What is Owner Pro?",
     "fees": "Is listing on FindSpace free?",
-    "advertise": "How do business ads work?"
+    "advertise": "How do business ads work?",
+    "compare": "Compare these homes"
   },
   "found": {
     "none": "Nothing vacant matches this right now: {search}. I can tell you the moment something does.",
@@ -85,7 +86,10 @@
     "total": "It comes to {amount} a month with every bill the owner told us about.",
     "totalPartial": "It comes to at least {amount} a month. The owner has not told us every bill yet, so ask about the rest.",
     "advancePartial": "Plan for at least {amount} on move-in day. Ask which bills are missing before you visit.",
-    "advanceZero": "No advance is listed. The first month comes to {amount}."
+    "advanceZero": "No advance is listed. The first month comes to {amount}.",
+    "compare": "Here are the current monthly and move-in costs. Move-in includes the first month and the advance. “From” means some bills are unknown.",
+    "upfront": "Move-in · {amount}",
+    "missingCost": "Move-in amount unknown"
   },
   "pages": {
     "search": "Search homes",
