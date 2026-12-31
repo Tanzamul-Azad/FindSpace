@@ -116,6 +116,7 @@ def _suiting(alert: Alert, areas: set[str], now: datetime) -> QuerySet[Discovera
     query = read_query(alert.query, areas)
     return (
         _matching(query, now, query.include_unknown)
+        .using("default")
         .exclude(lister=alert.account)
         .order_by("-confirmed_at", "public_id")
     )
@@ -174,21 +175,25 @@ def set_alert(
     return alert_json(alert, set())
 
 
-def _due(alert: Alert, now: datetime) -> bool:
-    if alert.frequency == "instant" or alert.last_sent_at is None:
-        return True
-    return alert.last_sent_at <= now - timedelta(hours=23)
+def _due(now: datetime) -> QuerySet[Alert]:
+    # Filter before doing any search work and again under the batch lock.
+    return _active(now).filter(
+        Q(frequency="instant")
+        | Q(last_sent_at__isnull=True)
+        | Q(last_sent_at__lte=now - timedelta(hours=23))
+    )
 
 
 def send_due(now: datetime) -> int:
     """Send each due alert that has new matches. Returns how many messages were sent."""
     areas = geo.area_slugs()
     sent = 0
-    queries = _active(now).order_by("query").values_list("query", flat=True).distinct()
+    queries = _due(now).order_by("query").values_list("query", flat=True).distinct()
     for raw in queries.iterator(chunk_size=100):
         query = read_query(raw, areas)
         candidates = list(
             _matching(query, now, query.include_unknown)
+            .using("default")
             .order_by("-confirmed_at", "public_id")
             .values_list("pk", "lister")
         )
@@ -197,7 +202,7 @@ def send_due(now: datetime) -> int:
         while True:
             with transaction.atomic():
                 batch = list(
-                    _active(now)
+                    _due(now)
                     .select_for_update(skip_locked=True)
                     .filter(query=raw, pk__gt=cursor)
                     .order_by("pk")
@@ -208,8 +213,6 @@ def send_due(now: datetime) -> int:
                 cursor = batch[-1].pk
                 idle = []
                 for alert in batch:
-                    if not _due(alert, now):
-                        continue
                     suiting = [place for place, owner in candidates if owner != alert.account]
                     before = {match.listing for match in alert.matches.all()}
                     add = [place for place in suiting if place not in before]
@@ -259,6 +262,7 @@ def tell_waiting(place: str, now: datetime) -> int:
         query = read_query(raw, areas)
         owner = (
             _matching(query, now, query.include_unknown)
+            .using("default")
             .filter(pk=place)
             .values_list("lister", flat=True)
             .first()
@@ -324,7 +328,10 @@ def _notify(alert: Alert, new: list[str]) -> int:
     lang: Lang = contact.lang
     site = f"{settings.SITE_URL}/{lang}"
     today = timezone.localdate()
-    units = {unit.pk: unit for unit in DiscoverableUnit.objects.filter(pk__in=new[:NAMED])}
+    units = {
+        unit.pk: unit
+        for unit in DiscoverableUnit.objects.using("default").filter(pk__in=new[:NAMED])
+    }
     named = [_place_text(units[pk], lang, today) for pk in new[:NAMED] if pk in units]
     if not named:
         return 0

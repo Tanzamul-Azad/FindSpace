@@ -1,10 +1,11 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
 
 from conftest import Api, MakeListing
-from modules.discovery import renter
+from modules.discovery import renter, services
 from modules.discovery.models import Alert
 from modules.inventory import services as inventory
 from modules.inventory.models import Availability, Listing
@@ -77,3 +78,17 @@ def test_reject_invalid_pause_durations_and_versions(api: Api) -> None:
         response = api.call("PUT", path, {"days": days, "expectedVersion": version})
         assert response.status_code == 400
     assert Alert.objects.get().version == 1
+
+
+def test_recent_digest_does_not_search_until_due(api: Api, make_listing: MakeListing) -> None:
+    create(api, "daily")
+    make_listing(public_id="new-match", category="seat")
+    now = timezone.now()
+    Alert.objects.update(last_sent_at=now - timedelta(hours=23))
+    with patch.object(renter, "_matching", wraps=services._matching) as lookup:
+        assert renter.send_due(now - timedelta(microseconds=1)) == 0
+        lookup.assert_not_called()
+        assert renter.send_due(now) == 1
+        lookup.assert_called_once()
+        assert renter.send_due(now) == 0
+        lookup.assert_called_once()
