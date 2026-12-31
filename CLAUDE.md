@@ -123,4 +123,4 @@ docs/           plan, requirements, architecture, design, ADRs
 | `pnpm api` | Run the Django API on http://localhost:8000 without Docker, on Windows (first `pnpm api:setup`, see `infra/local/README.md`) |
 | `docker compose -f infra/docker/compose.yaml up -d` | Run PostGIS and the Django API on http://localhost:8000 (see `apps/api/README.md`) |
 
-Node 22 (`.nvmrc`), pnpm 9 (`corepack enable`).
+Node 24 (`.nvmrc`), pnpm 9 (`corepack enable`).

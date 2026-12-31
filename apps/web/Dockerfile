@@ -1,6 +1,6 @@
 # The web image for production (infra/deploy). Built from the repository root, because the app
 # uses the workspace packages: docker build -f apps/web/Dockerfile .
-FROM node:22-slim AS build
+FROM node:24-slim AS build
 ENV PNPM_HOME=/pnpm PATH="/pnpm:$PATH" NEXT_TELEMETRY_DISABLED=1
 RUN corepack enable
 WORKDIR /repo
@@ -16,7 +16,7 @@ ARG MEDIA_ORIGIN
 ENV API_URL=$API_URL SITE_URL=$SITE_URL MEDIA_ORIGIN=$MEDIA_ORIGIN
 RUN pnpm --filter @findspace/web build
 
-FROM node:22-slim
+FROM node:24-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PNPM_HOME=/pnpm PATH="/pnpm:$PATH"
 RUN corepack enable
 WORKDIR /repo

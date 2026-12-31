@@ -5,7 +5,7 @@ then `docs/STATUS.md` (where things stand). This page is the short path in.
 
 ## 1. Run it on your machine
 
-Needs Node 22 (`.nvmrc`), pnpm 9 (`corepack enable`) and Docker Desktop. Python is not needed on
+Needs Node 24 (`.nvmrc`), pnpm 9 (`corepack enable`) and Docker Desktop. Python is not needed on
 your machine: the API runs in Docker.
 
 ```sh

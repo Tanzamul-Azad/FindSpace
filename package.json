@@ -4,7 +4,7 @@
   "description": "FindSpace: verified, currently vacant seats, rooms and mess in Dhaka.",
   "packageManager": "pnpm@9.15.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "turbo run dev",

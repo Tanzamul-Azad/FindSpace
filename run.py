@@ -54,7 +54,7 @@ def missing() -> str | None:
     if sys.platform != "win32":
         return "This script is for Windows. Elsewhere, see 'Run it locally' in README.md."
     if not shutil.which("node"):
-        return "Install Node.js 22 or newer first: https://nodejs.org"
+        return "Install Node.js 24 or newer first: https://nodejs.org"
     if not NEXT.exists():
         return "Install the packages first: pnpm install"
     return None

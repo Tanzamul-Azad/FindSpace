@@ -17,7 +17,7 @@ pnpm api           # http://localhost:8000; Ctrl+C stops the API and the databas
 | `pnpm api:check`            | What CI runs: format, lint, types, migrations, schema, tests                                          |
 | `pnpm api:manage <command>` | Any `manage.py` command, for example `pnpm api:manage make_admin <email>`                             |
 
-- **Needs:** Windows 10 or later, Node 22, [uv](https://docs.astral.sh/uv/) and about 1.5 GB free while it unpacks (550 MB after).
+- **Needs:** Windows 10 or later, Node 24, [uv](https://docs.astral.sh/uv/) and about 1.5 GB free while it unpacks (550 MB after).
 - **Where:** a `bharaghor-local` folder on the drive that holds the repository, or wherever `BHARAGHOR_LOCAL` points.
   It holds the database, uploaded photos and `postgres.log`. Delete the folder to undo everything or to start over.
 - **Database:** `127.0.0.1:5433`, user, password and name `renthome`. The port differs from Docker's, so both can exist.
