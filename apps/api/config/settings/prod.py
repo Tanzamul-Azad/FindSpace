@@ -4,7 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
 from .base import (
-    DATABASES,
+    CELERY_TASK_ALWAYS_EAGER,
     EMAIL_BACKEND,
     GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET,
@@ -22,10 +22,8 @@ if SITE_STAGE == "live" and not (
 # Several API servers share rate limits, sessions and jobs only through Redis.
 if not REDIS_URL:
     raise ImproperlyConfigured("Set REDIS_URL in production.")
-DATABASES["default"].setdefault("OPTIONS", {})
-DATABASES["default"]["OPTIONS"].setdefault(
-    "options", f"-c statement_timeout={env.int('DATABASE_STATEMENT_TIMEOUT_MS', default=5000)}"
-)
+if CELERY_TASK_ALWAYS_EAGER:
+    raise ImproperlyConfigured("Production requires a separate job worker.")
 
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
