@@ -18,12 +18,12 @@ def reconcile() -> int:
         )[:20]
         for fee in batch:
             try:
-                checkout.process(fee.listing, fee.payer, "sync")
+                checkout.sync(fee)
             except ApiProblem:
                 from django.utils import timezone
 
                 Fee.objects.filter(pk=fee.pk).update(checked_at=timezone.now())
                 failures += 1
     if failures:
-        raise RuntimeError(f"{failures} listing fees could not be reconciled")
+        raise RuntimeError(f"{failures} payments could not be reconciled")
     return 0

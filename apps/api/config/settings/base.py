@@ -163,6 +163,8 @@ SMS_URL = env("SMS_URL", default="")
 SMS_TOKEN = env("SMS_TOKEN", default="")
 # Both an explicit start date and a configured provider are required in live mode.
 BACKUP_MARKER = env("BACKUP_MARKER", default="")
+# A gateway used for historic receipts does not authorize selling a new product.
+BOOST_OFFER = env("BOOST_OFFER", default="")
 CHECKOUT_START = env("CHECKOUT_START", default="")
 CHECKOUT_URL = env("CHECKOUT_URL", default="")
 CHECKOUT_TOKEN = env("CHECKOUT_TOKEN", default="")

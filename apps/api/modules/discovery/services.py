@@ -24,7 +24,8 @@ from .params import CATEGORIES as CATEGORIES
 from .params import FEATURES as FEATURES
 from .params import known_params as known_params
 from .params import read_query as read_query
-from .query import NEAR_MINUTES, Query
+from .query import NEAR_MINUTES
+from .query import Query as Query
 from .rent_guide import rent_guide as rent_guide
 
 _RECENT = timedelta(hours=72)
@@ -406,3 +407,17 @@ def is_shown(public_id: str, now: datetime) -> bool:
 
 def countable_view(public_id: str, viewer: str | None, now: datetime) -> bool:
     return fresh(now).filter(pk=public_id).exclude(lister=viewer or "").exists()
+
+
+def promoted(query: Query, now: datetime) -> list[dict[str, Any]]:
+    from modules.commerce import services as commerce
+
+    # Only intersect the same filtered, fresh public cards. Organic order and cursors are untouched.
+    cards = (
+        _matching(query, now, query.include_unknown)
+        .annotate(paid_until=commerce.sponsored_until(now))
+        .filter(paid_until__isnull=False)
+        .order_by("?")
+        .values_list("card", "paid_until")[:4]
+    )
+    return [{"listing": card, "endsAt": end.isoformat()} for card, end in cards]

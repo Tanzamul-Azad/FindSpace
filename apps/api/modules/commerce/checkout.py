@@ -1,7 +1,7 @@
 """Hosted payment adapter. Only authenticated provider responses can settle a fee."""
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -63,7 +63,9 @@ def fees(account: str) -> dict[str, dict[str, Any]]:
             "receipt": fee.receipt.reference if fee.receipt else None,
             "enabled": bool(start_date()),
         }
-        for fee in Fee.objects.filter(payer=account).exclude(state="due").select_related("receipt")
+        for fee in Fee.objects.filter(payer=account, days=0)
+        .exclude(state="due")
+        .select_related("receipt")
     }
 
 
@@ -96,7 +98,7 @@ def _request(fee: Fee, action: str) -> dict[str, Any]:
 
 
 def process(listing: str, account: str, action: str) -> str | None:
-    fee = Fee.objects.filter(listing=listing, payer=account).first()
+    fee = Fee.objects.filter(listing=listing, payer=account, days=0).first()
     if not fee:
         raise ApiProblem(404, "NOT_FOUND")
     if not start_date():
@@ -105,8 +107,23 @@ def process(listing: str, account: str, action: str) -> str | None:
         # Only reconcile historical receipts. Publication never opens a payment session.
         raise ApiProblem(409, "NOT_PAYABLE")
     if fee.state in ("pending", "paid"):
-        _settle(fee, _request(fee, "status"))
+        sync(fee)
     return None
+
+
+def sync(fee: Fee) -> None:
+    _settle(fee, _request(fee, "status"))
+
+
+def hosted(fee: Fee) -> str:
+    url = _request(fee, "start").get("url")
+    if (
+        not isinstance(url, str)
+        or not _https(url)
+        or urlsplit(url).netloc != urlsplit(settings.CHECKOUT_ORIGIN).netloc
+    ):
+        raise ApiProblem(502, "CHECKOUT_UNAVAILABLE")
+    return url
 
 
 @transaction.atomic
@@ -114,13 +131,19 @@ def _settle(fee: Fee, data: dict[str, Any]) -> None:
     from . import services
 
     fee = Fee.objects.select_for_update().get(pk=fee.pk)
-    if fee.state == "refunded":
+    if fee.state in ("failed", "refunded"):
         return
     state = data.get("status")
     now = timezone.now()
     if state == "pending" and fee.state == "pending":
         fee.checked_at = now
         fee.save(update_fields=["checked_at"])
+        return
+    if state == "failed" and fee.days and fee.state == "pending" and not fee.receipt:
+        # Only the authenticated provider can declare a terminal, uncharged attempt.
+        fee.state = "failed"
+        fee.checked_at = now
+        fee.save(update_fields=["state", "checked_at"])
         return
     txn = data.get("settlement")
     method = data.get("method")
@@ -141,9 +164,12 @@ def _settle(fee: Fee, data: dict[str, Any]) -> None:
         raise ApiProblem(502, "CHECKOUT_UNAVAILABLE")
     if not fee.receipt:
         fee.settlement = txn
+        if fee.days:
+            # Set once under the receipt lock. Polls must never restart the campaign clock.
+            fee.ends_at = now + timedelta(days=fee.days)
         fee.receipt = Entry.objects.create(
             kind="income",
-            category="other",
+            category="boost" if fee.days else "other",
             method=method,
             amount=fee.amount,
             note=f"Listing {fee.listing} / {fee.pk}",

@@ -8,7 +8,7 @@ from io import StringIO
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import OuterRef, Q, Subquery, Sum
 from django.db.models.functions import TruncMonth
 
 from common.problems import ApiProblem
@@ -172,3 +172,17 @@ def as_csv(month: date) -> str:
             ]
         )
     return out.getvalue()
+
+
+def sponsored_until(now: datetime) -> Subquery:
+    """An active window bound to both the public place and its current lister."""
+    rows = Fee.objects.filter(
+        listing=OuterRef("public_id"),
+        payer=OuterRef("lister"),
+        days__gt=0,
+        state="paid",
+        current=True,
+        receipt__isnull=False,
+        ends_at__gt=now,
+    )
+    return Subquery(rows.values("ends_at")[:1])

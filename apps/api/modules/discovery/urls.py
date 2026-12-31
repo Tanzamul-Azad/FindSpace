@@ -11,9 +11,11 @@ from .views import (
     ListingSearchView,
     ListingSummaryView,
     RentGuideView,
+    SponsoredMatchesView,
 )
 
 urlpatterns = [
+    path("sponsored-matches", SponsoredMatchesView.as_view()),
     path("search-impressions", ImpressionView.as_view(), name="search-impressions"),
     path("describe-search", DescribeView.as_view(), name="describe-search"),
     path("rent-guide", RentGuideView.as_view(), name="rent-guide"),
