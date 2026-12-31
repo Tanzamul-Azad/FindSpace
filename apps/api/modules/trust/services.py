@@ -198,7 +198,13 @@ def answer(question: Question, by: str, now: datetime) -> bool:
 
 
 def answer_waiting(
-    reference: str, text: str, by: str, now: datetime, screening: str = ""
+    reference: str,
+    text: str,
+    by: str,
+    now: datetime,
+    screening: str = "",
+    *,
+    reviewed: bool = False,
 ) -> dict[str, Any]:
     """Answer an open question from the console. `emailed` says whether the answer went out."""
     with transaction.atomic():
@@ -211,8 +217,19 @@ def answer_waiting(
             not question.placement and screening
         ):
             raise ApiProblem(400, "VALIDATION", errors=[{"field": "screening", "code": "invalid"}])
-        if question.placement and question.account == by:
-            raise ApiProblem(403, "FORBIDDEN")
+        if question.placement:
+            reviewer = identity.contact(by)
+            own_email = (
+                reviewer
+                and reviewer.email
+                and reviewer.email.casefold() == question.reply_to.casefold()
+            )
+            if question.account == by or own_email:
+                raise ApiProblem(403, "FORBIDDEN")
+            if question.creative and screening == Screening.QUOTE and not reviewed:
+                raise ApiProblem(
+                    400, "VALIDATION", errors=[{"field": "reviewed", "code": "required"}]
+                )
         question.screening = screening
         question.answer = text
         emailed = answer(question, by, now)

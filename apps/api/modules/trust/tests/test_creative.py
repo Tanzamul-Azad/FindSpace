@@ -76,3 +76,20 @@ def test_local_offer_accepts_text_or_image_only(api: Api) -> None:
     for allowed in ({"kind": "text"}, photo):
         assert api.call("POST", URL, {**local, "creative": allowed}).status_code == 201
     assert Question.objects.count() == 2
+
+
+def test_a_quote_requires_review_and_an_independent_reviewer(api: Api) -> None:
+    brief = {**BODY, "creative": VIDEO}
+    own = api.call("POST", URL, {**brief, "email": "SUPPORT@example.com"}).json()["reference"]
+    reference = api.call("POST", URL, brief).json()["reference"]
+    staff(api, "Support")
+    quote = {"answer": "Our team will prepare a quote.", "screening": "quote"}
+    checked = {**quote, "reviewed": True}
+    path = f"/v1/staff/questions/{reference}/answer"
+    assert api.call("POST", f"/v1/staff/questions/{own}/answer", checked).status_code == 403
+    assert api.call("POST", path, quote).status_code == 400
+    assert not Question.objects.filter(answered_at__isnull=False).exists()
+    result = api.call("POST", path, checked).json()
+    assert result["question"]["campaign"]["decision"] == "quote"
+    assert result["question"]["campaign"]["creative"] == VIDEO
+    assert api.call("POST", path, checked).status_code == 409
