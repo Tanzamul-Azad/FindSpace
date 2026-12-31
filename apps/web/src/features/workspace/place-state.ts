@@ -13,7 +13,13 @@ export function placeState(place: ListerPlace, now: number): PlaceState {
   if (place.review === 'in_review') return 'review';
   if (place.availability === 'rented') return 'rented';
   if (place.availability === 'paused' || !place.confirmedAt) return 'hidden';
-  return now >= leavesSearch(place.confirmedAt) ? 'hidden' : 'live';
+  if (now >= leavesSearch(place.confirmedAt)) return 'hidden';
+  if (
+    place.evidenceUntil === null ||
+    (place.evidenceUntil && Date.parse(place.evidenceUntil) <= now)
+  )
+    return 'review';
+  return 'live';
 }
 
 /** The owner has to do something before renters can see the place (again). */

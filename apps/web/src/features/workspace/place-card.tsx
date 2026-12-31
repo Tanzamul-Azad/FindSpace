@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { OwnerQuestion, ListerPlace } from '@findspace/contracts';
 import { ArrowUpRight, Check, Printer } from 'lucide-react';
-import { fill, listFormat } from '@findspace/i18n/format';
+import { fill, listFormat, formatShortDate } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
 import type { PlaceState } from './place-state';
 import { Cover, type Unit } from './shared';
@@ -98,7 +98,14 @@ export function PlaceCard({
         {state === 'live' && place.confirmedAt && (
           <VacancyDays confirmedAt={place.confirmedAt} now={now} locale={locale} t={t} />
         )}
-        {place.review === 'approved' && <BoostOptions id={place.id} locale={locale} t={t} />}
+        {state === 'live' && place.evidenceUntil && (
+          <p className="text-sm text-muted">
+            {fill(t.nextReview, { date: formatShortDate(new Date(place.evidenceUntil), locale) })}
+          </p>
+        )}
+        {place.review === 'approved' && place.authority !== 'agent' && (
+          <BoostOptions id={place.id} locale={locale} t={t} />
+        )}
         {place.fee && <ListingFee place={place} t={t} locale={locale} />}
         {state === 'hidden' && (
           <div>

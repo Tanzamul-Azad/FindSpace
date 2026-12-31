@@ -1221,7 +1221,8 @@
       "retry": "Refresh status",
       "until": "Ends {date}",
       "receipt": "Receipt"
-    }
+    },
+    "nextReview": "Staff checks are due again by {date}. Confirming vacancy will not renew these checks."
   },
   "terms": {
     "metaTitle": "Terms of use · FindSpace",
@@ -1308,7 +1309,8 @@
         "title": "What our checks mean",
         "paras": [
           "Every check on a place shows its name and its date, for example \"Owner permission · 7 Dec\". It means we checked that thing on that day.",
-          "A check is not a guarantee. Things change after our visit, and we can make mistakes. Always look for yourself before you pay or move in. If something doesn't match, report it and we will look again."
+          "A check is not a guarantee. Things change after our visit, and we can make mistakes. Always look for yourself before you pay or move in. If something doesn't match, report it and we will look again.",
+          "A home leaves search after 14 days without a vacancy update. We check owner permission, a site visit and on-site photos again after 90 days. A representative also needs current permission."
         ]
       },
       {
@@ -1463,7 +1465,7 @@
     "saysAgent": "Says they represent the owner",
     "hours": "Likes calls from {from} to {to}",
     "checks": "Checks",
-    "checksNote": "Before approval, record owner permission, a visit and photos taken on site. Renters see each date.",
+    "checksNote": "Check the owner’s permission, visit and photos taken on site. Record each only after checking it. Renew after 90 days. A phone alone is insufficient.",
     "record": "Record for today",
     "undo": "Take back",
     "addPhoto": "Add a photo from the visit",
