@@ -11,6 +11,8 @@ it('keeps both wordmarks, the roof icon and the colour tokens aligned', () => {
   ] as const) {
     const svg = readFileSync('public/icons/' + file + '.svg', 'utf8');
     expect(svg).toContain('viewBox="' + box + '"');
+    // The window and inverse lettering are fixed artwork colours, independent of theme.
+    expect(svg.toLowerCase()).toContain(file === 'findspace-inverse' ? '#f7faff' : '#2178dc');
     for (const colour of colours) {
       const token = css.match(new RegExp('--color-wordmark-' + colour + ': (#[a-f0-9]{6});'))?.[1];
       expect(token).toBeDefined();
@@ -23,9 +25,10 @@ it('keeps both wordmarks, the roof icon and the colour tokens aligned', () => {
 });
 
 it.each(locales)('keeps the hero and footer promise consistent (%s)', async (locale) => {
-  const { landing } = (
-    await import(`../../../../../packages/i18n/messages/landing.${locale}.json`)
-  ).default;
+  const { landing } = (await import(`../../../../../packages/i18n/messages/landing.${locale}.json`))
+    .default;
+  const site = (await import(`../../../../../packages/i18n/messages/site.${locale}.json`)).default;
+  expect(site.footer.tagline).toBe(landing.footer.brand);
   const { line1, line2 } = landing.hero.scenes.words.city;
   expect(landing.footer.brand.startsWith(line1 + ' ' + line2)).toBe(true);
 });

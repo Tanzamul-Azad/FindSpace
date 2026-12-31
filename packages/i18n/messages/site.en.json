@@ -92,7 +92,7 @@
     "signup": "Sign up"
   },
   "footer": {
-    "tagline": "Vacant seats, rooms and mess across Dhaka. Checked, current, with the full monthly cost.",
+    "tagline": "Dhaka rentals. One place. See the checks and when they happened.",
     "renters": "For renters",
     "listers": "For owners",
     "company": "FindSpace",
@@ -1136,7 +1136,7 @@
       }
     },
     "proLabel": "Owner Pro",
-    "soon": "Coming soon",
+    "soon": "Proposed",
     "proTitle": "Tools for several homes",
     "proNotify": "Register interest",
     "proNotified": "Withdraw interest",
