@@ -5,7 +5,7 @@ data does not back. Free, instant and always there.
 """
 
 import re
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from urllib.parse import parse_qsl, urlencode
 
@@ -135,11 +135,49 @@ def rent_guide(category: str, area: str | None, now: datetime) -> Reply:
     return Reply(topic="rent_guide", pages=["search"], guide={"type": category, **asdict(guide)})
 
 
+def _follow_up(ask: Ask, text: str) -> bool:
+    """An amount or availability question just after showing homes."""
+    return bool(
+        ask.shown
+        and not ask.listing
+        and topic_of(text) in {"advance", "total", "fresh"}
+        and re.search(
+            word(
+                "how much",
+                "what is the",
+                "monthly cost",
+                "still vacant",
+                "koto",
+                "কত",
+                "এখনো খালি",
+                "এখনও খালি",
+            ),
+            text,
+        )
+    )
+
+
+def _clarified_topic(ask: Ask) -> Topic | None:
+    """Carry only the preceding ambiguous question into a home selection."""
+    if len(ask.turns) < 3 or ask.turns[-2].who != "assistant" or ask.turns[-3].who != "person":
+        return None
+    prior = replace(ask, turns=ask.turns[:-2])
+    topic = topic_of(prior.text)
+    if topic in _OF_A_PLACE and clarification(prior):
+        return topic
+    return None
+
+
+def refers_to_home(ask: Ask) -> bool:
+    text = clean(ask.text)
+    return bool(_pointed_at(ask, text) or _follow_up(ask, text) or clarification(ask))
+
+
 def clarification(ask: Ask) -> Reply | None:
     """Avoid choosing an arbitrary listing for a question about the last results."""
     text = clean(ask.text)
     positions = [i for i, name in enumerate(_ORDER) if name.search(text)]
-    if not positions and not _THIS.search(text):
+    if not positions and not _THIS.search(text) and not _follow_up(ask, text):
         return None
     if _FLOOR.search(text) or re.search(word("cheapest first", "কম ভাড়া আগে"), text):
         return None
@@ -151,13 +189,31 @@ def clarification(ask: Ask) -> Reply | None:
     return None
 
 
+# These answers have approved wording and fixed destinations. A quoted amount
+# in a question must never be applied as a new rental budget.
+POLICY: frozenset[Topic] = frozenset({"boost", "owner_pro", "advertise", "scam", "report"})
+
+
 def answer(ask: Ask, now: datetime, parsed: discovery.Described | None = None) -> Reply:
     text = clean(ask.text)
+    topic = topic_of(text)
     page = page_asked(text)
+    if topic == "compare" and ask.shown and not page:
+        # Preserve numbered references. A missing place must never be silently replaced.
+        indices = [n for n, match in enumerate(_ORDER) if match.search(text)]
+        if indices and max(indices) >= len(ask.shown):
+            return Reply(topic="choose_home")
+        chosen = [ask.shown[n] for n in indices] if len(indices) > 1 else list(ask.shown)
+        if len(set(chosen)) > 1:
+            current = discovery.cards(chosen, now)
+            if len(current) != len(set(chosen)):
+                return Reply(topic="gone", pages=PAGES_FOR["gone"])
+            return Reply(topic="compare", places=current, pages=["saved"])
+    if topic in POLICY and page not in PAGES_FOR[topic]:
+        return Reply(topic=topic, pages=PAGES_FOR[topic])
     if page:
         return Reply(topic="opening", go=page)
 
-    topic = topic_of(text)
     said = parsed or discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
     new = dict(said.params)
 
@@ -179,7 +235,9 @@ def answer(ask: Ask, now: datetime, parsed: discovery.Described | None = None) -
     # "Cheapest first" and "a seat on the first floor" ask for a search, not for a home.
     pointed = None if (_ANCHORS | {"sort"}) & new.keys() else _pointed_at(ask, text)
     if pointed and (topic is None or topic in _OF_A_PLACE):
-        return place(pointed, now, topic)
+        return place(pointed, now, topic or _clarified_topic(ask))
+    if len(ask.shown) == 1 and not new and _follow_up(ask, text):
+        return place(ask.shown[0], now, topic)
     if topic in _OF_A_PLACE and ask.listing and not _ANCHORS & new.keys():
         return place(ask.listing, now, topic)
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { AvailabilityAction, OwnerQuestions, ListerPlace } from '@findspace/contracts';
 import { ChartColumn, Building2, MessageCircle, ShieldCheck } from 'lucide-react';
 import { fill, formatNumber, formatShortDate } from '@findspace/i18n/format';
@@ -18,7 +18,7 @@ import { SetupGuide, type Step } from './setup-guide';
 import { Segmented, Shell, primary, secondary } from './shared';
 import { toUnit, type Unit } from './unit';
 import { usePreview } from './use-preview';
-import type { WorkspaceProps } from './workspace-page';
+import type { OwnerProps, WorkspaceProps } from './workspace-page';
 
 const filters = ['all', 'live', 'needs', 'review', 'rented'] as const;
 type Filter = (typeof filters)[number];
@@ -53,14 +53,26 @@ const order: Record<PlaceState, number> = {
 export type ChangeResult = 'saved' | 'conflict' | 'failed';
 
 export function Owner(
-  props: WorkspaceProps & {
-    resume: string;
+  props: OwnerProps & {
     places: ListerPlace[];
     unread: OwnerQuestions | undefined;
     onChange: (place: ListerPlace, action: AvailabilityAction) => Promise<ChangeResult>;
   },
 ) {
-  const { t, locale, now } = props;
+  const { t, locale } = props;
+  const [now, setNow] = useState(props.now);
+  useEffect(() => {
+    // An open workspace must not keep showing an expired vacancy or evidence as current.
+    const tick = () => {
+      if (!document.hidden) setNow(Date.now());
+    };
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
   const [tab, setTab] = useState<Tab>('listings');
   const [filter, setFilter] = useState<Filter>('all');
   const [busy, setBusy] = useState<string>();
@@ -146,6 +158,18 @@ export function Owner(
 
   const questions = new Map(props.unread?.questions.map((q) => [q.listing, q]));
   const status = statusLine(items, props);
+  function manage(id: string) {
+    setFilter('all');
+    setTab('listings');
+    requestAnimationFrame(() => {
+      const target = document.getElementById('listing-' + id);
+      if (!target) return;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start' });
+      window.scrollBy(0, -112);
+    });
+  }
   const wide = items.length <= 2;
   const shown = inFilter(filter);
 
@@ -242,17 +266,41 @@ export function Owner(
                 index={i}
                 wide={wide}
                 question={questions.get(item.place.id)}
-                data={props}
+                data={{ ...props, now }}
                 actions={actions(item)}
               />
             ))}
           </div>
-          <ProCard t={t} />
+          <ProCard
+            t={t}
+            inspect={
+              items.length
+                ? () => {
+                    setTab('performance');
+                    requestAnimationFrame(() => {
+                      const top = document.querySelector('main h1');
+                      if (top instanceof HTMLElement) {
+                        top.tabIndex = -1;
+                        top.focus({ preventScroll: true });
+                      }
+                      window.scrollTo({ top: 0, behavior: 'instant' });
+                    });
+                  }
+                : undefined
+            }
+          />
         </>
       )}
       {tab === 'performance' &&
         (items.length ? (
-          <Performance rows={items.map((item) => item.row)} locale={locale} t={t.performance} />
+          <Performance
+            items={items}
+            now={now}
+            locale={locale}
+            workspace={t}
+            labels={props.labels}
+            manage={manage}
+          />
         ) : (
           <p className="text-muted">{t.noPlaces}</p>
         ))}

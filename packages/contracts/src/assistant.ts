@@ -13,6 +13,9 @@ export const assistantTopics = [
   'thanks',
   'abilities',
   'fees',
+  'boost',
+  'owner_pro',
+  'advertise',
   'total',
   'advance',
   'visit',
@@ -66,6 +69,8 @@ export const sitePages = [
   'privacy',
   'signin',
   'signup',
+  'advertise',
+  'pro',
 ] as const;
 export const SitePage = z.enum(sitePages);
 export type SitePage = z.infer<typeof SitePage>;

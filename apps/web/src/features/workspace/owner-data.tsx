@@ -6,12 +6,12 @@ import { lazy, Suspense } from 'react';
 import { buttonStyles } from '@findspace/ui/button';
 import { useSession } from '@/features/auth/session';
 import { Gate } from './gate';
-import type { WorkspaceProps } from './workspace-page';
+import type { OwnerProps } from './workspace-page';
 
 const OwnerContent = lazy(() => import('./owner-content'));
 
 /** Keep listing, conversation and editing tools off the public sign-in screen. */
-export function OwnerData(props: WorkspaceProps & { resume: string }) {
+export function OwnerData(props: OwnerProps) {
   const user = useSession();
   const here = usePathname();
   const { t, locale, header } = props;

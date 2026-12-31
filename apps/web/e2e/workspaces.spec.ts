@@ -71,6 +71,8 @@ test('a reviewer records a check and sends a place back with a reason', async ({
   await expect(page.getByRole('button', { name: 'Approve' })).toBeDisabled();
   await page.getByRole('button', { name: 'Record for today: Owner permission' }).click();
   await expect(page.getByText('Check saved.')).toBeVisible();
+  await expect(page.getByText('Required checks · 1 of 3')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve' })).toBeDisabled();
   await expectNoAxeViolations(page);
 
   await page.getByRole('button', { name: 'Send back' }).click();

@@ -1,5 +1,4 @@
 import { useEffect, type RefObject } from 'react';
-import type { AssistantReply } from '@findspace/contracts';
 import type { Locale } from '@findspace/i18n/locales';
 import { cn } from '@findspace/ui/cn';
 import { useSession } from '@/features/auth/session';
@@ -8,7 +7,7 @@ import { useUserResource } from '@/features/saved/user-resource';
 import { Answer } from './answer';
 import { AssistantMark } from './mark';
 import { News } from './news';
-import { queryOf } from './say';
+import { nextSteps } from './next-steps';
 import { useAssistant } from './store';
 import type { AssistantText } from './text';
 
@@ -34,7 +33,7 @@ export function Conversation({
   onLeave,
 }: ConversationProps) {
   const { a } = text;
-  const { messages, waiting, problem } = useAssistant();
+  const { messages, waiting, problem, shown } = useAssistant();
 
   const user = useSession();
   const alerts = useUserResource(savedAlerts, user === undefined ? undefined : (user?.id ?? null));
@@ -54,7 +53,7 @@ export function Conversation({
   const suggestions = empty
     ? Object.values(listing ? a.hereExamples : a.examples)
     : last?.who === 'assistant' && !waiting
-      ? nextSteps(last.reply, a)
+      ? nextSteps(last.reply, a, shown.length, listing)
       : [];
   const now = new Date();
 
@@ -153,24 +152,4 @@ export function Conversation({
       )}
     </div>
   );
-}
-
-/** What people usually say next to a search: at most two, and only what would change it. */
-function nextSteps({ search, topic }: AssistantReply, a: AssistantText['a']): string[] {
-  if (topic === 'unclear') return [a.next.example, a.next.help];
-  if (!search) return [];
-  if (search.total === 0) {
-    const filters = queryOf(search.params);
-    return [
-      ...(filters.has.length ? [a.next.without[filters.has[0]!]] : []),
-      ...(filters.max ? [a.next.budget] : []),
-      ...(filters.area.length || filters.near ? [a.next.anywhere] : []),
-    ].slice(0, 2);
-  }
-  const query = queryOf(search.params);
-  return [
-    ...(search.total > 1 && query.sort !== 'price' ? [a.next.price] : []),
-    ...(search.total > 3 && !query.has.includes('wifi') ? [a.next.wifi] : []),
-    ...(search.total < 2 && query.area.length > 0 ? [a.next.anywhere] : []),
-  ];
 }

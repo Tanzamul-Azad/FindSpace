@@ -7,6 +7,7 @@ import {
 } from '@findspace/contracts';
 import { fill, formatAgo, formatNumber, formatTaka } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
+import { formatTotal } from '../listing/format-total';
 import { searchSentence } from '@/features/search/search-sentence';
 import type { AssistantText } from './text';
 
@@ -24,6 +25,7 @@ export function say(reply: AssistantReply, locale: Locale, text: AssistantText, 
   if (reply.text) return reply.text;
   const { a } = text;
   const place = reply.places[0];
+  if (reply.topic === 'compare' && reply.places.length > 1) return a.here.compare;
   if (reply.guide) return guideText(reply.guide, locale, a);
   if (reply.topic === 'alerts' && reply.search) {
     return fill(a.watch.offer, { search: sentenceOf(reply.search.params, locale, text) });
@@ -95,4 +97,17 @@ function aboutPlace(
     });
   }
   return undefined;
+}
+
+export function moveInLine(
+  place: ListingCard,
+  locale: Locale,
+  a: AssistantText['a'],
+  from: string,
+) {
+  const cost = costOf(place);
+  if (cost.moveIn === null) return a.here.missingCost;
+  return fill(a.here.upfront, {
+    amount: formatTotal(cost.moveIn, cost.monthlyIsPartial, locale, from),
+  });
 }

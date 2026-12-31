@@ -2,6 +2,13 @@
 
 Last updated: 31 Dec 2026. Update this file at the end of every working session.
 
+## Level 4 follow-up · 31 December 2026
+
+- Boost warns about renewals and rechecks the selected window at checkout. Owner activity filters, response summaries and a local CSV export are free. Pro remains an interest list.
+- Campaign briefs support text, described images and captioned short videos with placement restrictions. Files stay on-device. Apply `trust.0005_creative_brief` before rollout. Staff screen proposals independently and see required listing checks. Listing review rejects stale actions.
+- The assistant compares currently visible homes and keeps the original question through a choice. Bilingual footer copy now matches the landing page. Existing brand artwork is preserved.
+- [Handoff and verification](../SESSION_HANDOFF.md) covers 488 API, 151 web, 15 language and 224 applicable browser tests across runs. [Policies and outstanding gates](level-4.md) cover checkout, Pro and publication. No live activation.
+
 ## Level 4 pricing, policy and product decisions (41–48) · 31 December 2026
 
 - Standard publication is permanently free under [ADR 0023](adr/0023-free-listings.md). Optional Boost choices are reversible. Only a verified payment may start a clearly labelled placement in matching results. Checkout remains off.

@@ -18,6 +18,7 @@ from modules.geo import services as geo
 from . import model, rules
 from .private import keep_local
 from .reply import Ask, Reply
+from .topics import topic_of
 from .wire import NoAnswerError, deadline, remaining, resting
 
 logger = logging.getLogger(__name__)
@@ -48,8 +49,9 @@ def _answer(ask: Ask, now: datetime) -> Reply:
     areas = geo.areas()
     parsed = discovery.understand(ask.text, areas, timezone.localdate(now))
     if companies and (
-        parsed.multiple_landmarks
-        or rules.clarification(ask)
+        topic_of(ask.text) in rules.POLICY | {"compare"}
+        or parsed.multiple_landmarks
+        or rules.refers_to_home(ask)
         or (ask.params and rules.is_correction(clean(ask.text), parsed.removed))
     ):
         return rules.answer(ask, now, parsed)

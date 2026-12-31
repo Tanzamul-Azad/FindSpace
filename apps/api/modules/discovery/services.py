@@ -389,6 +389,12 @@ def card(public_id: str, now: datetime) -> dict[str, Any] | None:
     return fresh(now).filter(public_id=public_id).values_list("card", flat=True).first()
 
 
+def cards(public_ids: list[str], now: datetime) -> list[dict[str, Any]]:
+    """Fetch only currently visible cards, deduplicated in the order the renter saw."""
+    found = dict(fresh(now).filter(public_id__in=public_ids).values_list("public_id", "card"))
+    return [found[pid] for pid in dict.fromkeys(public_ids) if pid in found]
+
+
 def details(public_ids: list[str], now: datetime) -> list[dict[str, Any]]:
     """The public details of those places still shown, in the order asked."""
     rows = fresh(now).filter(public_id__in=public_ids).values_list("pk", "card", "detail")

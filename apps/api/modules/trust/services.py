@@ -153,7 +153,7 @@ def ask(
 
 @transaction.atomic
 def advertising_proposal(
-    data: dict[str, str], account: str | None, lang: identity.Lang, now: datetime
+    data: dict[str, Any], account: str | None, lang: identity.Lang, now: datetime
 ) -> str:
     text = (
         f"[Sponsorship]\nOrganization: {data['organization']}\nContact: {data['name']}\n"
@@ -163,7 +163,11 @@ def advertising_proposal(
     placement = data["placement"]
     duration = int(data["duration"])
     reference = ask("other", text, email, account, lang, now)
-    Question.objects.filter(reference=reference).update(placement=placement, duration=duration)
+    creative = data.get("creative")
+    Question.objects.filter(reference=reference).update(
+        placement=placement, duration=duration, creative=creative
+    )
+    kind = creative["kind"] if creative else "unspecified"
     # Do not print contact details or campaign budgets to the development console.
     if settings.ADVERTISING_INBOX and str(settings.EMAIL_BACKEND).endswith(
         ("smtp.EmailBackend", "locmem.EmailBackend")
@@ -172,7 +176,7 @@ def advertising_proposal(
             settings.ADVERTISING_INBOX,
             f"FindSpace | Sponsorship proposal {reference}",
             f"Reference: {reference}\nPlacement: {placement} ({duration} days)\n"
-            f"Email: {email}\n\n{text}",
+            f"Format: {kind}\nEmail: {email}\n\n{text}",
             "advertising_proposal",
             reply_to=email,
         )
@@ -194,7 +198,13 @@ def answer(question: Question, by: str, now: datetime) -> bool:
 
 
 def answer_waiting(
-    reference: str, text: str, by: str, now: datetime, screening: str = ""
+    reference: str,
+    text: str,
+    by: str,
+    now: datetime,
+    screening: str = "",
+    *,
+    reviewed: bool = False,
 ) -> dict[str, Any]:
     """Answer an open question from the console. `emailed` says whether the answer went out."""
     with transaction.atomic():
@@ -207,8 +217,19 @@ def answer_waiting(
             not question.placement and screening
         ):
             raise ApiProblem(400, "VALIDATION", errors=[{"field": "screening", "code": "invalid"}])
-        if question.placement and question.account == by:
-            raise ApiProblem(403, "FORBIDDEN")
+        if question.placement:
+            reviewer = identity.contact(by)
+            own_email = (
+                reviewer
+                and reviewer.email
+                and reviewer.email.casefold() == question.reply_to.casefold()
+            )
+            if question.account == by or own_email:
+                raise ApiProblem(403, "FORBIDDEN")
+            if question.creative and screening == Screening.QUOTE and not reviewed:
+                raise ApiProblem(
+                    400, "VALIDATION", errors=[{"field": "reviewed", "code": "required"}]
+                )
         question.screening = screening
         question.answer = text
         emailed = answer(question, by, now)
@@ -223,6 +244,7 @@ def question_json(question: Question) -> dict[str, Any]:
             "placement": question.placement,
             "days": question.duration,
             "decision": question.screening or None,
+            **({"creative": question.creative} if question.creative else {}),
         }
         if question.placement
         else None,

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Boost, CheckoutResult } from '@findspace/contracts';
 import { fill, formatNumber, formatTaka } from '@findspace/i18n/format';
 import { api } from '@/lib/api';
@@ -12,13 +12,17 @@ export function BoostOptions({
   locale,
 }: { id: string } & Pick<WorkspaceProps, 't' | 'locale'>) {
   const [info, setInfo] = useState<Boost>();
+  const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const text = t.boost;
   const order = info?.order;
+  const payable = order?.state === 'due' || order?.state === 'pending';
+  const renew = payable ? info?.renewals.find((r) => r.days === order.days)?.checks : undefined;
   const path = '/v1/me/places/' + encodeURIComponent(id) + '/boost';
   async function update(action: 'refresh' | 'pay' | number) {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setFailed(false);
     try {
@@ -47,6 +51,7 @@ export function BoostOptions({
     } catch {
       setFailed(true);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -61,9 +66,15 @@ export function BoostOptions({
     >
       <summary className="cursor-pointer py-3 font-medium text-navy">{text.title}</summary>
       <div aria-busy={busy} className="grid gap-3 pb-4">
-        <p className="text-muted">{text.body}</p>
+        <details className="text-muted">
+          <summary className="cursor-pointer py-3 font-medium text-navy">{text.terms}</summary>
+          <p>{text.body}</p>
+          <p className="mt-1">{text.frequency}</p>
+        </details>
         {info && !info.selling && <p>{text.closed}</p>}
-        {info && !info.eligible && <p>{text.unavailable}</p>}
+        {info && !info.eligible && (
+          <p>{order?.state === 'paid' ? text.paidHidden : text.unavailable}</p>
+        )}
         {order && (
           <div role="status" className="rounded-sm bg-tint-sky p-3 break-words">
             <p className="font-medium">
@@ -80,9 +91,20 @@ export function BoostOptions({
                 })}
               </p>
             )}
-            <p className="mt-1 text-xs break-all">
-              {order.receipt ? text.receipt + ' ' + order.receipt : order.reference}
-            </p>
+            {order.state === 'due' ? (
+              <p className="mt-1 text-muted">{text.savedOnly}</p>
+            ) : (
+              <p className="mt-1 text-xs break-all">
+                {order.receipt
+                  ? text.receipt + ' ' + order.receipt
+                  : text.reference + ' ' + order.reference}
+              </p>
+            )}
+            {renew?.map((check) => (
+              <p key={check} className="mt-2 font-medium text-accent">
+                {text[check]}
+              </p>
+            ))}
           </div>
         )}
         {failed && <p role="alert">{t.actionFailed}</p>}
@@ -113,21 +135,21 @@ export function BoostOptions({
               {text.clear}
             </button>
           )}
-          {!failed &&
-            info?.eligible &&
-            info.selling &&
-            order &&
-            (order.state === 'due' || order.state === 'pending') && (
-              <button
-                type="button"
-                className={primary}
-                disabled={busy}
-                onClick={() => void update('pay')}
-              >
-                {text.pay} · {formatTaka(order.amount, locale)}
-              </button>
-            )}
-          {(failed || order?.state === 'pending' || busy) && (
+          {!failed && info?.eligible && info.selling && order && payable && renew?.length === 0 && (
+            <button
+              type="button"
+              className={primary}
+              disabled={busy}
+              onClick={() => void update('pay')}
+            >
+              {text.pay} · {formatTaka(order.amount, locale)}
+            </button>
+          )}
+          {(failed ||
+            order?.state === 'pending' ||
+            order?.state === 'paid' ||
+            !!renew?.length ||
+            busy) && (
             <button
               type="button"
               disabled={busy}

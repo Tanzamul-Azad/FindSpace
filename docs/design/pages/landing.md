@@ -114,3 +114,7 @@ Pricing references:
 - **Footer:** links, company and legal lines, and the developer's credit. One quiet line says this is a preview until `SITE_STAGE=live`.
 - **No light pink:** yellow (`sun`, `sun-soft`) carries the warm notes.
 - **No labels about how pictures were made,** and no photo credits on the page; licences are in `THIRD_PARTY_NOTICES.md`.
+
+## Price comparison and owner tools · December 2026
+
+Renters first need to know if contacting a lister is free. Owners then need to know what an optional placement costs, whether it renews and where they can see their own choices. Businesses need a separate path to submit creative work for review. Preserve the existing two free cards. Group each Boost duration, total and approximate daily comparison together in the midnight band. Give the owner a direct route to their workspace and keep sponsorship on its own surface. The comparison is server-rendered and adds no checkout or automatic selection. At narrow widths let the explanatory copy wrap independently of the two prices. Use the [pricing references and evidence](../../level-4.md) for the distinction between free publication, proposed prices, and a quote. Keep both wordmarks and their original proportions.

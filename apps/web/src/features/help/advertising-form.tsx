@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import type { AdvertisingProposal } from '@findspace/contracts';
+import type { AdCreative, AdvertisingProposal } from '@findspace/contracts';
 import { fill } from '@findspace/i18n/format';
 import { Button } from '@findspace/ui/button';
 import { Field, TextInput } from '@findspace/ui/field';
@@ -11,6 +11,8 @@ import { useSession } from '@/features/auth/session';
 import type { Dictionary } from '@/i18n/dictionary';
 import { api, ApiError } from '@/lib/api';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
+import { CreativeFields, type Placement } from './ad-creative';
+import { cleanCreative } from './creative-rules';
 import { receipt } from './receipt';
 import { Sent } from './sent';
 
@@ -21,6 +23,10 @@ export function AdvertisingForm({
   t: Dictionary['advertise'];
   messages: Pick<Dictionary['help']['write'], 'errorPrefix' | 'sending' | 'offline' | 'failed'>;
 }) {
+  const [placement, setPlacement] = useState<Placement>('guide');
+  const [kind, setKind] = useState<AdCreative['kind']>('text');
+  const [fileBlocked, block] = useState(false);
+  const blocked = fileBlocked || (kind === 'video' && placement === 'local');
   const hydrated = useHydrated();
   const user = useSession();
   const key = useIdempotencyKey();
@@ -35,10 +41,32 @@ export function AdvertisingForm({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending.current || sent) return;
+    if (pending.current || sent || blocked) return;
     const fields = new FormData(event.currentTarget);
     const read = (name: keyof AdvertisingProposal) => String(fields.get(name) ?? '').trim();
+    const raw = fields.get('format');
+    if (raw !== 'image' && raw !== 'video' && raw !== 'text') {
+      setFailed(t.localBlock);
+      return;
+    }
+    const headline = String(fields.get('headline') ?? '').trim();
+    const description = String(fields.get('description') ?? '').trim();
+    if (
+      !cleanCreative(headline) ||
+      !cleanCreative(description) ||
+      (raw !== 'text' && (!headline || description.length < 10))
+    ) {
+      setFailed(t.copyError);
+      return;
+    }
     const body: AdvertisingProposal = {
+      creative: {
+        kind: raw,
+        headline,
+        description,
+        rights: fields.has('rights'),
+        ...(raw === 'video' ? { seconds: Number(fields.get('seconds')) } : {}),
+      },
       organization: read('organization'),
       name: read('name'),
       email: read('email'),
@@ -85,6 +113,8 @@ export function AdvertisingForm({
         onAgain={() => {
           reset();
           setSent(undefined);
+          setPlacement('guide');
+          block(false);
         }}
       >
         <p className="mt-2 wrap-anywhere text-muted">{fill(t.next, { to: sent.email })}</p>
@@ -132,7 +162,8 @@ export function AdvertisingForm({
             <select
               {...ids}
               name="placement"
-              defaultValue="guide"
+              value={placement}
+              onChange={(event) => setPlacement(event.currentTarget.value as Placement)}
               className="min-h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-base text-ink"
             >
               {(['local', 'guide', 'project'] as const).map((value) => (
@@ -157,7 +188,14 @@ export function AdvertisingForm({
             </select>
           )}
         </Field>
-        <p className="text-sm text-muted sm:col-span-2">{t.policy}</p>
+        <CreativeFields
+          kind={kind}
+          setKind={setKind}
+          t={t}
+          placement={placement}
+          prefix={messages.errorPrefix}
+          block={block}
+        />
         <Field label={t.area} errorPrefix={messages.errorPrefix}>
           {(ids) => <TextInput {...ids} name="area" required maxLength={80} />}
         </Field>
@@ -182,6 +220,7 @@ export function AdvertisingForm({
             />
           )}
         </Field>
+        <p className="text-sm text-muted sm:col-span-2">{t.policy}</p>
       </fieldset>
       {failed && (
         <p role="alert" className="mt-3 text-accent">
@@ -192,7 +231,7 @@ export function AdvertisingForm({
         block
         type="submit"
         className="mt-5"
-        disabled={!hydrated}
+        disabled={!hydrated || blocked}
         loading={busy}
         loadingText={messages.sending}
       >

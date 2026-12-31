@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -188,15 +189,33 @@ def mine(account: str) -> list[dict[str, Any]]:
     ]
 
 
-def payable(public_id: str, account: str) -> bool:
+@dataclass(frozen=True)
+class PromotionWindow:
+    vacancy: datetime
+    evidence: datetime | None
+
+
+def promotion_window(
+    public_id: str, account: str, now: datetime, *, lock: bool = False
+) -> PromotionWindow | None:
+    """An owner must be eligible now. Only synthetic preview homes lack a review clock."""
     from .facts import evidence_complete
 
-    listing = _own(account, public_id)
-    return (
-        listing.lister_kind == ListerKind.OWNER
-        and listing.review == Review.APPROVED
-        and listing.availability == Availability.AVAILABLE
-        and evidence_complete(listing)
+    listing = _own(account, public_id, lock=lock)
+    if (
+        listing.lister_kind != ListerKind.OWNER
+        or listing.review != Review.APPROVED
+        or listing.availability != Availability.AVAILABLE
+        or not listing.confirmed_at
+        or not now - settings.LISTING_CONFIRM_WINDOW < listing.confirmed_at <= now
+    ):
+        return None
+    checks = verification.in_window(verification.checks_for(public_id), now)
+    if not evidence_complete(listing, checks):
+        return None
+    return PromotionWindow(
+        listing.confirmed_at + settings.LISTING_CONFIRM_WINDOW,
+        None if public_id.startswith("s-") else verification.deadline(checks),
     )
 
 

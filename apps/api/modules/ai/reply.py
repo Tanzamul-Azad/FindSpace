@@ -12,13 +12,13 @@ Topic = Literal[
     "fresh", "taken", "address", "number", "women", "areas", "post", "vacant", "photos", "alerts",
     "save", "compare", "message", "signin", "account", "erase", "language", "phone_app", "broken",
     "person", "privacy", "rent_guide", "place", "gone", "opening", "papers", "unclear",
-    "choose_landmark", "choose_home",
+    "choose_landmark", "choose_home", "boost", "owner_pro", "advertise",
 ]  # fmt: skip
 TOPICS: tuple[Topic, ...] = get_args(Topic)
 
 PAGES = (
     "search", "saved", "messages", "account", "host", "post", "help", "write", "report", "safety",
-    "about", "terms", "privacy", "signin", "signup",
+    "about", "terms", "privacy", "signin", "signup", "advertise", "pro",
 )  # fmt: skip
 
 MAX_PLACES = 3

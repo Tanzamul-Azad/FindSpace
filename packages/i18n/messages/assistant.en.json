@@ -39,7 +39,16 @@
       "gas_line": "Remove gas line",
       "meals": "Remove meals",
       "ips": "Remove IPS"
-    }
+    },
+    "first": "The first one",
+    "second": "The second one",
+    "third": "The third one",
+    "monthly": "Monthly total for this one?",
+    "boost": "How does Boost work?",
+    "pro": "What is Owner Pro?",
+    "fees": "Is listing on FindSpace free?",
+    "advertise": "How do business ads work?",
+    "compare": "Compare these homes"
   },
   "found": {
     "none": "Nothing vacant matches this right now: {search}. I can tell you the moment something does.",
@@ -77,7 +86,10 @@
     "total": "It comes to {amount} a month with every bill the owner told us about.",
     "totalPartial": "It comes to at least {amount} a month. The owner has not told us every bill yet, so ask about the rest.",
     "advancePartial": "Plan for at least {amount} on move-in day. Ask which bills are missing before you visit.",
-    "advanceZero": "No advance is listed. The first month comes to {amount}."
+    "advanceZero": "No advance is listed. The first month comes to {amount}.",
+    "compare": "Here are the current monthly and move-in costs. Move-in includes the first month and the advance. “From” means some bills are unknown.",
+    "upfront": "Move-in · {amount}",
+    "missingCost": "Move-in amount unknown"
   },
   "pages": {
     "search": "Search homes",
@@ -94,7 +106,9 @@
     "terms": "Terms",
     "privacy": "Privacy",
     "signin": "Sign in",
-    "signup": "Create an account"
+    "signup": "Create an account",
+    "pro": "Owner Pro",
+    "advertise": "Propose a campaign"
   },
   "failed": {
     "offline": "You’re offline. Reconnect and try again.",
@@ -108,11 +122,11 @@
     "abilities": "I can find vacant homes from your own words, tell you what rent usually costs in an area, watch for a home and tell you when it is vacant, open any page here, and answer questions about renting safely.",
     "fees": "Renters and owners can always use standard listings for free. Only extra promotion will cost money. Pay rent directly to the owner after viewing the home.",
     "total": "The monthly total is rent plus service charge, gas, electricity and water. If the owner has not told us a part, it says unknown and the total says “from”.",
-    "advance": "Often one month for a seat or mess and two for a room, but owners differ. Each home shows its exact advance. Pay it only after you have seen the home, and take a written receipt.",
+    "advance": "Advances vary by home. If the amount is missing, ask the owner before visiting. Pay only after seeing the home and get a written receipt.",
     "visit": "Always see a home before you pay. Message the owner to agree on a time, go in daylight, take someone along, and check the water, the gas and the lock. Ask for a receipt for any money.",
     "scam": "Don’t send it. Never pay an advance or booking money before you have seen the home and met the owner, however urgent they say it is. Report it and someone from our team will look into it.",
     "report": "Tell us what happened and pick a reason. You get a reference number, and a person on our team reads every report.",
-    "checks": "Someone from our team visits the home, checks the owner’s permission and takes the photos. Each check shows its name and date. It is what we saw that day, not a guarantee.",
+    "checks": "Our team records the visit, permission and on-site photos separately. The oldest of those checks is due for review after 90 days. The owner confirms vacancy separately. Always check the dates.",
     "fresh": "“Confirmed 2 hours ago” is when the owner last said the home is vacant. We ask every week, and a home not confirmed for 14 days leaves the search.",
     "taken": "Sorry about the wasted trip. Report that home so nobody else goes for nothing, and we will check it.",
     "address": "We show the block, not the full address, to protect the people living there. The owner gives you the house number once you agree on a visit.",
@@ -134,14 +148,17 @@
     "broken": "Sorry about that. Reload the page first. If it still does not work, write to us with what you were doing and someone will answer.",
     "person": "Write to us and someone from our team will answer you.",
     "papers": "We never ask renters for an NID. An owner may ask for a copy for the police tenant form. Give it only after you have seen the home and agreed to rent it.",
-    "privacy": "I’m an automatic helper, not a person. We don’t keep this conversation: it stays in this browser tab.",
+    "privacy": "I’m an automatic helper. Your conversation stays in this tab. If you opt into an external service in preview, it may receive your current question and search context. Leave out private details.",
     "rent_guide": "There are too few of those listed right now to say what is usual.",
     "place": "This is the one.",
     "gone": "That home is not vacant any more.",
     "opening": "Opening it for you.",
     "unclear": "I did not get that. Try the kind of home, an area and a budget, or write to us and a person will answer.",
-    "choose_home": "Which home do you mean? Say “the first one” or “the second one”, or open a listing and ask there.",
-    "choose_landmark": "I can check travel time to one destination at a time. Which one should I use first?"
+    "choose_home": "Which home do you mean? Choose one from the last results, or open the home and ask there.",
+    "choose_landmark": "I can check travel time to one destination at a time. Which one should I use first?",
+    "boost": "Standard posts stay free. Boost is optional extra visibility in matching searches, marked Sponsored. Owners can save a plan on an eligible home. Saving starts no promotion or payment. Boost cannot buy approval or guarantee a rental.",
+    "owner_pro": "Owner Pro is for people managing several homes. The proposed price is ৳999 a month. You can register or withdraw interest in My places. Joining the list starts no subscription or payment.",
+    "advertise": "For a business campaign, choose a placement and duration and send a proposal. Our team reviews the details before quoting a price. Submission starts no ad or payment. For a single home, use a free listing."
   },
   "external": "Use external AI while this panel is open"
 }

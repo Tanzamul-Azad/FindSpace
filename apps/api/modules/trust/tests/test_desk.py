@@ -82,15 +82,20 @@ def test_a_reviewer_records_a_visit_and_approves(desk: Api, make_listing: Any) -
         "POST", f"{path}/checks", {"version": 1, "kind": "site_visit", "passed": True}
     ).json()
     assert [c["kind"] for c in checked["checks"]] == ["site_visit"]
-    undone = desk.call(
-        "POST", f"{path}/checks", {"version": 1, "kind": "site_visit", "passed": False}
-    ).json()
+    assert checked["version"] == 2
+    stale = {"version": 1, "kind": "site_visit", "passed": False}
+    assert desk.call("POST", f"{path}/checks", stale).status_code == 409
+    undone = desk.call("POST", f"{path}/checks", {**stale, "version": checked["version"]}).json()
     assert undone["checks"] == []
-    desk.call("POST", f"{path}/checks", {"version": 1, "kind": "owner_permission", "passed": True})
-
-    for kind in ("site_visit", "photos_on_site"):
-        desk.call("POST", f"{path}/checks", {"version": 1, "kind": kind, "passed": True})
-    decision = {"version": undone["version"], "decision": "approved"}
+    current = undone
+    for kind in ("owner_permission", "site_visit", "photos_on_site"):
+        current = desk.call(
+            "POST", f"{path}/checks", {"version": current["version"], "kind": kind, "passed": True}
+        ).json()
+    decision = {"version": current["version"], "decision": "approved"}
+    conflict = desk.call("POST", f"{path}/decision", {**decision, "version": undone["version"]})
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "VERSION_CONFLICT"
     assert desk.call("POST", f"{path}/decision", decision).status_code == 204
     assert desk.get(f"/v1/listings/{waiting.public_id}").status_code == 200
     listed = desk.get("/v1/staff/places").json()
@@ -133,3 +138,17 @@ def test_the_desk_is_closed_to_everyone_else(api: Api, make_listing: Any) -> Non
         ("checks", {"kind": "phone", "passed": True}),
     ):
         assert api.call("POST", f"{path}/{action}", body).status_code == 403
+
+
+def test_review_evidence_replay_and_noop_do_not_renew_evidence(
+    desk: Api, make_listing: Any
+) -> None:
+    waiting = make_listing(review="in_review", submitted_at=timezone.now())
+    path = f"/v1/staff/places/{waiting.public_id}/checks"
+    action = {"version": waiting.version, "kind": "site_visit", "passed": True}
+    change = desk.call("POST", path, action, key="review-visit-111").json()
+    retry = desk.call("POST", path, action, key="review-visit-111").json()
+    assert retry["checks"] == change["checks"]
+    noop = desk.call("POST", path, {**action, "version": change["version"]}).json()
+    assert change["version"] == retry["version"] == noop["version"] == waiting.version + 1
+    assert noop["checks"] == change["checks"]

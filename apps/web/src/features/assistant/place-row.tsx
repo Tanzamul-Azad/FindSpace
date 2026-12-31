@@ -12,12 +12,13 @@ interface PlaceRowProps {
   place: ListingCard;
   locale: Locale;
   text: AssistantText['core'];
+  comparison: string | null;
   now: Date;
   onOpen: () => void;
 }
 
 /** A home in an answer: its photo, full monthly cost, and when it was last confirmed vacant. */
-export function PlaceRow({ place, locale, text, now, onOpen }: PlaceRowProps) {
+export function PlaceRow({ place, locale, text, now, onOpen, comparison }: PlaceRowProps) {
   const t = text.listing;
   const cost = costOf(place);
   const title = fill(t.categoryIn, {
@@ -34,6 +35,9 @@ export function PlaceRow({ place, locale, text, now, onOpen }: PlaceRowProps) {
           {formatTotal(cost.monthly, cost.monthlyIsPartial, locale, t.from)}
           <span className="text-sm tracking-normal text-muted lg:ml-1">{t.perMonth}</span>
         </span>
+        {comparison && (
+          <span className="block text-sm font-medium text-navy tabular-nums">{comparison}</span>
+        )}
         <Link
           href={`/${locale}/listing/${place.id}`}
           onClick={onOpen}

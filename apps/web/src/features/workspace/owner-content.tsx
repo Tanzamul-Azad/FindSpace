@@ -9,16 +9,13 @@ import { api, ApiError, newIdempotencyKey } from '@/lib/api';
 import { Gate } from './gate';
 import { Owner, type ChangeResult } from './owner';
 import { changeAvailability, fetchPlaces } from './places-api';
-import type { WorkspaceProps } from './workspace-page';
+import type { OwnerProps } from './workspace-page';
 
 const places = userResource<ListerPlace[]>(fetchPlaces, []);
 onAccountExit(() => places.follow(null));
 
 /** The owner workspace for the signed-in lister, over their own places from the API. */
-export default function OwnerContent({
-  owner,
-  ...props
-}: WorkspaceProps & { resume: string; owner: string }) {
+export default function OwnerContent({ owner, ...props }: OwnerProps & { owner: string }) {
   const resource = useUserResource(places, owner);
   const [questions, setQuestions] = useState<OwnerQuestions>();
   useEffect(() => {
@@ -27,9 +24,14 @@ export default function OwnerContent({
       schema: OwnerQuestions,
       signal: controller.signal,
       fresh: true,
-    }).then(setQuestions, () => {
-      // A missing badge must never block editing a listing. The inbox link stays available.
-    });
+    }).then(
+      (next) => {
+        if (!controller.signal.aborted) setQuestions(next);
+      },
+      () => {
+        // A missing badge must never block editing a listing. The inbox link stays available.
+      },
+    );
     return () => controller.abort();
   }, [owner]);
   const { t } = props;

@@ -29,10 +29,19 @@ export function QuestionsSection(props: SectionProps) {
   };
   const asCase = (question: StaffQuestion): Case => ({
     id: question.reference,
-    title: data.topics[question.topic] ?? question.topic,
-    detail: question.text,
+    title: question.campaign
+      ? words.ads[question.campaign.placement]
+      : (data.topics[question.topic] ?? question.topic),
+    detail: question.campaign?.creative?.headline || question.text,
     when: formatAgo(new Date(question.answeredAt ?? question.createdAt), new Date(now), locale),
-    words: `${question.reference} ${question.text} ${question.replyTo}`,
+    words: [
+      question.reference,
+      question.text,
+      question.replyTo,
+      question.campaign?.creative?.headline,
+      question.campaign && words.ads[question.campaign.placement],
+      question.campaign?.creative && words.ads[question.campaign.creative.kind],
+    ].join(' '),
   });
   const heading =
     view === 'answered'
@@ -82,6 +91,7 @@ export function QuestionsSection(props: SectionProps) {
                 return (
                   question && (
                     <QuestionCase
+                      key={question.reference}
                       question={question}
                       data={data}
                       onAnswered={(emailed) => {

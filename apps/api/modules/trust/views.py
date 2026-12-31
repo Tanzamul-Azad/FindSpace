@@ -1,6 +1,5 @@
 from typing import Any
 
-from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -17,13 +16,13 @@ from common.lang import request_lang
 from common.parsers import JpegParser, photo_upload, read_photo
 from common.permissions import StaffPermission
 from common.problems import ApiProblem
-from modules.audit import services as audit
 from modules.identity import services as identity
 from modules.inventory import services as inventory
 from modules.verification import services as verification
 
 from . import desk, services
-from .models import Placement, Reason, Status, Topic
+from .models import Reason, Status, Topic
+from .sponsorship import AdvertisingProposalSerializer
 
 
 class ReportInputSerializer(serializers.Serializer[dict[str, str]]):
@@ -84,17 +83,6 @@ class QuestionView(APIView):
             timezone.now(),
         )
         return Response({"reference": reference}, status=201)
-
-
-class AdvertisingProposalSerializer(serializers.Serializer[dict[str, str]]):
-    placement = serializers.ChoiceField(Placement.values, default="guide")
-    duration = serializers.ChoiceField(["7", "14", "30"], default="7")
-    organization = serializers.CharField(max_length=100)
-    name = serializers.CharField(max_length=80)
-    email = serializers.EmailField(max_length=254)
-    area = serializers.CharField(max_length=80)
-    budget = serializers.CharField(max_length=50, allow_blank=True, default="")
-    proposal = serializers.CharField(min_length=10, max_length=600)
 
 
 class AdvertisingProposalView(APIView):
@@ -327,23 +315,14 @@ class StaffPlaceCheckView(APIView):
         # Only the receipt is replayed. Staff contact details never enter the replay table.
         data = CheckInputSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        now = timezone.now()
-        kind, passed = data.validated_data["kind"], data.validated_data["passed"]
-        with transaction.atomic():
-            place = inventory.waiting_place(public_id, lock=True)
-            if place["version"] != data.validated_data["version"]:
-                raise ApiProblem(409, "VERSION_CONFLICT", currentVersion=place["version"])
-            if place["lister"] == identity.signed_in_id(request.user):
-                raise ApiProblem(403, "OWN_LISTING")
-            if any(item["kind"] == kind for item in place["checks"]) == passed:
-                return Response(status=204)
-            verification.record_check(public_id, kind, passed, now)
-            audit.record(
-                identity.signed_in_id(request.user),
-                audit.Action.PLACE_CHECKED,
-                public_id,
-                kind if passed else f"{kind} taken back",
-            )
+        inventory.change_check(
+            public_id,
+            data.validated_data["version"],
+            identity.signed_in_id(request.user),
+            data.validated_data["kind"],
+            data.validated_data["passed"],
+            timezone.now(),
+        )
         return Response(status=204)
 
 

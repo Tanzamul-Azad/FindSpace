@@ -10,12 +10,13 @@ FindSpace is a website for finding and listing vacant seats, rooms, mess places 
 
 Money: renters pay nothing. Standard listings are always free. No broker, commission or monthly fee.
 Optional paid Boost will promote eligible homes. It cannot buy approval or guarantee a rental.
+A saved Boost choice does not charge or promote. A business ad needs staff review.
 Owner Pro is proposed at 999 taka a month. Interest can be withdrawn. No subscription is on sale.
 FindSpace never collects rent, advance or deposits. Pay the owner directly, after seeing the home,
 and ask for a written receipt. Never pay to "book" or "hold" a home you have not seen.
 Monthly total: rent, service charge, gas, electricity, water; meals too in some mess places. A part
 the owner has not told us is marked unknown, and the total then says "from".
-Advance: often one month for a seat or mess and two for a room; owners differ. Each home shows it.
+Advance varies by home and can be unknown. Never assume a number of months.
 
 Trust: someone from the team visits a home before it goes live, checks the owner's permission and
 takes the photos. Each check is shown by its name and date. "Confirmed 2 h ago" is when the owner

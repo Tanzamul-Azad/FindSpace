@@ -76,6 +76,8 @@ class Question(models.Model):
     # An email address or an 11-digit mobile number, as the person gave it.
     placement = models.CharField(max_length=8, choices=Placement.choices, blank=True)
     duration = models.PositiveSmallIntegerField(null=True)
+    # Only checked text fields describing proposed media. Never store files or embed URLs here.
+    creative = models.JSONField(null=True, blank=True)
     screening = models.CharField(max_length=8, choices=Screening.choices, blank=True)
     reply_to = models.CharField(max_length=254)
     language = models.CharField(max_length=2, default="en")

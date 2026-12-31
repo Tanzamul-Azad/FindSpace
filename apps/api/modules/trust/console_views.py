@@ -19,10 +19,12 @@ from modules.inventory import services as inventory
 
 from . import services
 from .models import Placement, Screening, Topic
+from .sponsorship import CreativeSerializer
 
 
 class CampaignSerializer(serializers.Serializer[dict[str, Any]]):
     placement = serializers.ChoiceField(Placement.values)
+    creative = CreativeSerializer(required=False)
     days = serializers.IntegerField()
     decision = serializers.ChoiceField(Screening.values, allow_null=True)
 
@@ -46,7 +48,8 @@ class StaffQuestionsSerializer(serializers.Serializer[dict[str, Any]]):
     waiting = serializers.IntegerField()
 
 
-class AnswerInputSerializer(serializers.Serializer[dict[str, str]]):
+class AnswerInputSerializer(serializers.Serializer[dict[str, Any]]):
+    reviewed = serializers.BooleanField(default=False)
     screening = serializers.ChoiceField(Screening.values, default="")
     answer = serializers.CharField(min_length=3, max_length=2000)
 
@@ -92,7 +95,12 @@ class StaffAnswerView(APIView):
         text = data.validated_data["answer"].strip()
         return Response(
             services.answer_waiting(
-                reference, text, by, timezone.now(), data.validated_data["screening"]
+                reference,
+                text,
+                by,
+                timezone.now(),
+                data.validated_data["screening"],
+                reviewed=data.validated_data["reviewed"],
             )
         )
 

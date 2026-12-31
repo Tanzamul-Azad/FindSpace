@@ -187,11 +187,17 @@ class BoostReceiptSerializer(PlanSerializer):
     receipt = serializers.CharField(allow_null=True)
 
 
+class BoostRenewalSerializer(serializers.Serializer[dict[str, Any]]):
+    days = serializers.IntegerField()
+    checks = serializers.ListField(child=serializers.ChoiceField(["vacancy", "evidence"]))
+
+
 class BoostSerializer(serializers.Serializer[dict[str, Any]]):
     eligible = serializers.BooleanField()
     selling = serializers.BooleanField()
     version = serializers.CharField()
     plans = PlanSerializer(many=True)
+    renewals = BoostRenewalSerializer(many=True)
     order = BoostReceiptSerializer(allow_null=True)
 
 

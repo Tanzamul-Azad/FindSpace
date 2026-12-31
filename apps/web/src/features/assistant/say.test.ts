@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AssistantReply, ListingCard } from '@findspace/contracts';
-import { say } from './say';
+import { nextSteps } from './next-steps';
+import { moveInLine, say } from './say';
 import { loadText, type AssistantText } from './text';
 
 const now = new Date('2026-12-25T12:00:00Z');
@@ -72,4 +73,50 @@ describe('an answer in words', () => {
     expect(say({ ...nothing, text: 'Two rooms fit.' }, 'en', en, now)).toBe('Two rooms fit.');
     expect(say(nothing, 'bn', bn, now)).toBe(bn.a.topics.unclear);
   });
+});
+
+describe('guided follow-up questions', () => {
+  it('shows exactly the references available in the previous answer', () => {
+    const pick = { ...nothing, topic: 'choose_home' as const };
+    expect(nextSteps(pick, en.a, 2, null)).toEqual(['The first one', 'The second one']);
+    expect(nextSteps(pick, bn.a, 3, null)).toContain('তৃতীয়টা');
+    expect(nextSteps(pick, en.a, 0, null)).not.toContain(en.a.next.first);
+  });
+  it('never offers a repeat question or points at a different open home', () => {
+    const selection = {
+      ...nothing,
+      topic: 'advance' as const,
+      places: [{ ...place, id: 'selected' }],
+    };
+    expect(nextSteps(selection, en.a, 1, null)).toEqual([
+      en.a.next.monthly,
+      en.a.hereExamples.fresh,
+    ]);
+    expect(nextSteps(selection, en.a, 1, 'other')).toEqual([]);
+  });
+});
+
+it('compares only the supplied homes and keeps partial and missing costs explicit', () => {
+  for (const [lang, dict] of [
+    ['en', en],
+    ['bn', bn],
+  ] as const) {
+    const results = {
+      ...found('area=rampura', 2),
+      places: [place, { ...place, advanceMonths: null }],
+    };
+    expect(nextSteps(results, dict.a, 2, null)[0]).toBe(dict.a.next.compare);
+    const answer = { ...nothing, places: results.places, topic: 'compare' as const };
+    expect(say(answer, lang, dict, now)).toBe(dict.a.here.compare);
+    expect(nextSteps(answer, dict.a, 2, null)).toEqual([dict.a.next.first, dict.a.next.second]);
+    expect(
+      moveInLine({ ...place, advanceMonths: null }, lang, dict.a, dict.core.listing.from),
+    ).toBe(dict.a.here.missingCost);
+    expect(moveInLine(place, lang, dict.a, dict.core.listing.from)).toContain(
+      lang === 'bn' ? '১৭,৬০০' : '17,600',
+    );
+    expect(
+      moveInLine({ ...place, serviceCharge: null }, lang, dict.a, dict.core.listing.from),
+    ).not.toEqual(moveInLine({ ...place, serviceCharge: 0 }, lang, dict.a, dict.core.listing.from));
+  }
 });

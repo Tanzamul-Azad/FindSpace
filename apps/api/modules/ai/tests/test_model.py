@@ -291,3 +291,26 @@ def test_unavailable_shared_cache_cannot_send_a_prompt(
         guard.setattr(cache, "incr", offline)
         post(api, "room in rampura")
     assert not google.sent
+
+
+@pytest.mark.parametrize(
+    ("question", "topic", "page"),
+    [
+        ("How much would it cost to boost a room in Rampura?", "boost", "host"),
+        ("বুস্ট করতে কি ২০০ টাকা লাগে?", "boost", "host"),
+        ("Owner Pro costs 999?", "owner_pro", "pro"),
+        ("ওনার প্রো বন্ধ করতে চাই", "owner_pro", "pro"),
+        ("How can my business post a video ad?", "advertise", "advertise"),
+        ("ব্র্যান্ডের বিজ্ঞাপন দিতে কী লাগে?", "advertise", "advertise"),
+        ("An owner asks me to send an advance before a boost", "scam", "report"),
+    ],
+)
+def test_product_and_safety_answers_always_use_local_facts(
+    api: Api, google: Model, question: str, topic: str, page: str
+) -> None:
+    answer = post(api, question)
+    assert answer["topic"] == topic
+    assert answer["pages"][0] == page
+    assert answer["search"] is None
+    assert answer["go"] is None
+    assert not google.sent

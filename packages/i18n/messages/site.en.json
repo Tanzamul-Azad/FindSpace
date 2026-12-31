@@ -1,7 +1,7 @@
 {
   "advertise": {
     "title": "Advertise with FindSpace",
-    "body": "Reach people choosing a neighbourhood, moving home or looking for local services.",
+    "body": "Propose a local offer, neighbourhood guide or housing project. We’ll check the brief before discussing a price.",
     "local": "Local offers for new residents",
     "guide": "Neighbourhood guide sponsorships",
     "project": "Housing projects and new developments",
@@ -12,19 +12,49 @@
     "area": "Target area",
     "budget": "Estimated budget (৳)",
     "optional": "optional",
-    "proposal": "Your proposal",
-    "hint": "Describe your offer, who you want to reach and when. Use at least 10 characters.",
+    "proposal": "Private note for the review team",
+    "hint": "Explain the offer, area and timing in 10–600 characters. Leave out personal information and links.",
     "invalid": "Check your contact details and write at least 10 characters about your campaign.",
     "send": "Send proposal",
     "done": "Proposal received · {id}",
     "next": "We’ll review your proposal and reply to {to}.",
     "again": "Send another proposal",
-    "placement": "Placement",
+    "placement": "Where would it appear?",
     "duration": "Requested duration",
     "week": "7 days",
     "fortnight": "14 days",
     "month": "30 days",
-    "policy": "Prices are quoted after review. We check the business, claims and destination. Approved ads must be labelled Sponsored. This request makes no booking or payment."
+    "policy": "We review the business and claims before quoting. Sending this brief does not publish an ad, reserve space or charge you.",
+    "brief": "Ad format",
+    "text": "Text post",
+    "image": "Image",
+    "video": "Short video",
+    "spots": {
+      "local": "A short offer beside neighbourhood services. Text or image only.",
+      "guide": "A sponsored post within an area guide, separate from editorial advice.",
+      "project": "A housing project profile, separate from verified rental results."
+    },
+    "headline": "Proposed headline",
+    "headlineHint": "Up to 80 characters. Keep links, phone numbers and email out of ad copy.",
+    "sample": "Preview",
+    "sponsored": "Sponsored",
+    "empty": "Your headline will appear here.",
+    "alt": "Image description",
+    "altHint": "Describe what the image communicates in 10–160 characters.",
+    "caption": "Draft captions",
+    "captionHint": "Include speech and meaningful sounds in 10–400 characters.",
+    "seconds": "Video length in seconds",
+    "rights": "I have permission to use this material and show the people in it.",
+    "imageSpec": "Landscape 16∶9 JPEG or PNG, up to 3 MB. Include an image description.",
+    "videoSpec": "Landscape 16∶9 MP4, 6–30 seconds, up to 15 MB. Captions required. Playback by choice.",
+    "localCheck": "Check a file on this device",
+    "localHint": "Optional. The file stays on your device. Only the written brief is sent.",
+    "badFile": "This file cannot be previewed. Check its type, size, proportions and video length.",
+    "goodFile": "File fits the suggested format. Staff still need to review the material.",
+    "clear": "Remove file",
+    "copyError": "Review the headline and description. Use plain text without links, phone numbers or email addresses.",
+    "localBlock": "Choose a guide or a project for short video. You can also switch to text or image for a local offer.",
+    "checkPrivacy": "The preview is private. Keep personal details and contact information out of ad copy."
   },
   "nav": {
     "label": "Main",
@@ -62,7 +92,7 @@
     "signup": "Sign up"
   },
   "footer": {
-    "tagline": "Vacant seats, rooms and mess across Dhaka. Checked, current, with the full monthly cost.",
+    "tagline": "Dhaka rentals. One place. See the checks and when they happened.",
     "renters": "For renters",
     "listers": "For owners",
     "company": "FindSpace",
@@ -1106,7 +1136,7 @@
       }
     },
     "proLabel": "Owner Pro",
-    "soon": "Coming soon",
+    "soon": "Proposed",
     "proTitle": "Tools for several homes",
     "proNotify": "Register interest",
     "proNotified": "Withdraw interest",
@@ -1132,7 +1162,7 @@
     "leavesOn": "Leaves search {date}",
     "stillNeeds": "Still to fill in: {list}.",
     "readyToSend": "Everything is filled in. Send it for review when you are ready.",
-    "withTeam": "Our team is checking the details and will call you to book one visit.",
+    "withTeam": "Your listing is under review. Our team will contact you if more information or a visit is needed.",
     "rentedNote": "Renters no longer see it. Make it available when it is free again.",
     "notChecked": "Not checked yet: {list}",
     "missing": {
@@ -1177,7 +1207,7 @@
         "The floor, who can stay, and the day it is free"
       ]
     },
-    "proBody": "We’re considering portfolio reports, a printed QR board and a Boost allowance for ৳999 a month. The rent guide and DIY board stay free. Registering is free and does not start a subscription.",
+    "proBody": "Proposed price · ৳999 a month. Registering interest is free and does not start a subscription.",
     "asked": "{name} asked",
     "reply": "Reply",
     "messages": "Messages",
@@ -1206,8 +1236,8 @@
     },
     "boost": {
       "title": "Boost this listing",
-      "body": "One Sponsored spot in relevant searches. Repeat views are limited. No guarantee of a rental or automatic renewal.",
-      "closed": "Proposed rates. Save a preference without paying. This will not start a campaign.",
+      "body": "When a home matches a search, one extra spot is labelled Sponsored. The regular results keep their order.",
+      "closed": "Proposed prices. Save a choice without paying. Saving does not start a campaign.",
       "days": "{days} days · {price}",
       "unavailable": "Only current, approved owner listings can start a Boost.",
       "due": "Your selection",
@@ -1220,9 +1250,30 @@
       "pay": "Continue to payment",
       "retry": "Refresh status",
       "until": "Ends {date}",
-      "receipt": "Receipt"
+      "receipt": "Receipt",
+      "frequency": "At most three appearances per browser in 24 hours, at least two hours apart. No guaranteed enquiries or automatic renewal.",
+      "vacancy": "Before payment, confirm the home is still vacant so it can be shown for the full period.",
+      "evidence": "The staff checks expire before this plan ends. They must be renewed before payment.",
+      "terms": "Where will it appear?",
+      "paidHidden": "This campaign is paid, but the home is outside search. Its end time has not changed.",
+      "savedOnly": "Selection saved. No payment taken.",
+      "reference": "Order"
     },
-    "nextReview": "Staff checks are due again by {date}. Confirming vacancy will not renew these checks."
+    "nextReview": "Staff checks are due again by {date}. Confirming vacancy will not renew these checks.",
+    "availableTools": "Free today",
+    "plannedTools": "Pro benefits under consideration",
+    "openInsights": "Open Insights",
+    "freeTools": [
+      "Compare views, enquiries and visits across your homes",
+      "Find replies and checks that need attention",
+      "Download a filtered 30-day report or print your own QR board"
+    ],
+    "proTools": [
+      "Scheduled portfolio reports",
+      "A printed QR board for your property",
+      "An allowance for optional Boost placements"
+    ],
+    "interestSaved": "Interest registered. You can withdraw it at any time."
   },
   "terms": {
     "metaTitle": "Terms of use · FindSpace",
@@ -1465,7 +1516,7 @@
     "saysAgent": "Says they represent the owner",
     "hours": "Likes calls from {from} to {to}",
     "checks": "Checks",
-    "checksNote": "Check the owner’s permission, visit and photos taken on site. Record each only after checking it. Renew after 90 days. A phone alone is insufficient.",
+    "checksNote": "Record each check after completing it. Each is valid for 90 days. A phone check is optional and cannot replace a visit.",
     "record": "Record for today",
     "undo": "Take back",
     "addPhoto": "Add a photo from the visit",
@@ -1479,7 +1530,7 @@
     "decision": "Your decision",
     "approve": "Approve",
     "sendBack": "Send back",
-    "noChecks": "No check is recorded yet, so renters would see none.",
+    "noChecks": "No current checks. Complete the three required checks before approval.",
     "reason": "What needs correcting?",
     "reasons": {
       "photos": "Photos",
@@ -1493,7 +1544,7 @@
     "noteHint": "The owner reads this. Say exactly what to change.",
     "sendNote": "Send back to the owner",
     "cancel": "Cancel",
-    "approved": "{place} is approved. Renters can see it now.",
+    "approved": "{place} is approved. It appears in search while vacancy and checks are current.",
     "sentBack": "{place} went back to its owner.",
     "closed": "Complaint {reference} is closed. The renter hears by email if their account has one.",
     "checked": "Check saved.",
@@ -1686,12 +1737,23 @@
         "guide": "Area guide",
         "project": "Housing project",
         "days": "{days} days",
-        "review": "Check identity, claims, targeting, rights and destination. Explain your decision in the reply. This review cannot publish an ad.",
+        "review": "Check the business, claims, targeting, rights and destination. Explain your decision. This step cannot publish an ad.",
         "decision": "Proposal review",
         "choose": "Select a decision",
         "quote": "Eligible for a quote",
         "revise": "Request changes",
-        "decline": "Decline"
+        "decline": "Decline",
+        "text": "Text post",
+        "image": "Image",
+        "video": "Short video",
+        "seconds": "{n} seconds",
+        "alt": "Image description",
+        "caption": "Draft captions",
+        "rights": "The sender reports permission. No file has been submitted.",
+        "checked": "I checked the business, claims and targeting. The proposed content is suitable for a quote.",
+        "checkImage": "Check that the description explains the image. Request original media and rights before publication.",
+        "checkVideo": "Check the planned length, speech and sound captions. Require a final captioned cut before publication.",
+        "noHeadline": "Headline to be agreed"
       }
     },
     "storiesView": {
@@ -1909,7 +1971,9 @@
       "locked": "Too many wrong codes. Try again in 15 minutes.",
       "failed": "That did not work. Check your connection and try again.",
       "lost": "Lost your phone? The person who runs the server can reset it."
-    }
+    },
+    "progress": "Required checks · {done} of {total}",
+    "missingEvidence": "Still needed · {list}"
   },
   "confirm": {
     "metaTitle": "Is it still vacant? · FindSpace",

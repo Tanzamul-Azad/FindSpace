@@ -24,11 +24,19 @@ from .facts import (
     rented_hint,
     vacancy,
 )
-from .lister import Change, change_availability, lock_represented, payable, withdraw_permission
+from .lister import (
+    Change,
+    PromotionWindow,
+    change_availability,
+    lock_represented,
+    promotion_window,
+    withdraw_permission,
+)
 from .models import Decision, PhotoKind, SentBackReason
 from .review import (
     Verdict,
     add_visit_photo,
+    change_check,
     decide_review,
     review_decisions,
     review_hours,
@@ -50,6 +58,7 @@ __all__ = [
     "PhotoFacts",
     "PhotoKind",
     "PlaceSerializer",
+    "PromotionWindow",
     "PublicFacts",
     "SentBackReason",
     "Vacancy",
@@ -57,6 +66,7 @@ __all__ = [
     "add_visit_photo",
     "added_per_day",
     "change_availability",
+    "change_check",
     "confirmed_between",
     "contact_choice",
     "decide_review",
@@ -67,8 +77,8 @@ __all__ = [
     "load_sample",
     "lock_represented",
     "oldest_waiting",
-    "payable",
     "places",
+    "promotion_window",
     "public_facts",
     "public_ids",
     "rented_hint",

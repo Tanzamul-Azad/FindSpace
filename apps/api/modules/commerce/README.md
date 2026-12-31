@@ -2,7 +2,7 @@
 
 **Owns** the immutable BDT ledger, historical listing receipts, optional Boost orders and revocable Owner Pro interest. Sponsorship inquiries go to trust. Standard publication is always free under [ADR 0023](../../../../docs/adr/0023-free-listings.md).
 
-The owner saves a plan separately from checkout. Only a verified provider settlement can start a paid window. Keep `BOOST_OFFER` and `CHECKOUT_START` empty during preview. Reconcile existing orders even when new starts are off. A confirmed full refund creates one offset. Never edit or delete a receipt or reverse a provider debit by hand.
+The owner saves a plan separately from checkout. For each duration the owner overview lists the vacancy and staff renewals that would fall inside the window. Before starting an order, recheck public visibility and both deadlines under the inventory lock. A saved plan may need renewal before it can be paid. Only a verified provider settlement can start a paid window. Keep `BOOST_OFFER` and `CHECKOUT_START` empty during preview. Reconcile existing orders even when new starts are off. A confirmed full refund creates one offset. Never edit or delete a receipt or reverse a provider debit by hand.
 
 Staff use `/v1/staff/money` for the book and monthly export. Run `python manage.py promotion_report --month 2026-12` on the trusted API host for non-identifying JSON. If omitted, the month defaults to the current Dhaka month. The two sections have different clocks.
 

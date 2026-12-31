@@ -26,7 +26,9 @@ test('a live home shows Boost terms without offering checkout in preview', async
     .filter({ has: page.getByRole('button', { name: 'Still vacant' }) })
     .first();
   const boost = card.locator('details').filter({ hasText: 'Boost this listing' });
-  await boost.locator('summary').click();
+  await boost.locator(':scope > summary').click();
+  await boost.getByText('Where will it appear?').click();
+  await expect(boost.getByText(/At most three appearances/)).toBeVisible();
   await expect(boost).toContainText('without paying');
   await expect(boost.getByRole('button', { name: /3 days/ })).toBeVisible();
   await expect(boost.getByRole('button', { name: /7 days/ })).toBeVisible();
