@@ -1,7 +1,7 @@
 """Hosted payment adapter. Only authenticated provider responses can settle a fee."""
 
 import json
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -11,7 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.utils import timezone
 
-from common import events
+from common import locks
 from common.problems import ApiProblem
 from modules.audit import services as audit
 
@@ -51,17 +51,7 @@ def start_date() -> date | None:
         and origin == "https://" + urlsplit(origin).netloc
     ):
         raise ImproperlyConfigured("Incomplete checkout configuration")
-    return start
-
-
-def require_fee(listing: str, payer: str, created: datetime) -> None:
-    start = start_date()
-    if start and timezone.localdate(created) >= start:
-        Fee.objects.get_or_create(listing=listing, defaults={"payer": payer})
-
-
-def cleared(listing: str) -> bool:
-    return not Fee.objects.filter(listing=listing).exclude(state="paid").exists()
+    return start if start <= timezone.localdate() else None
 
 
 def fees(account: str) -> dict[str, dict[str, Any]]:
@@ -73,7 +63,7 @@ def fees(account: str) -> dict[str, dict[str, Any]]:
             "receipt": fee.receipt.reference if fee.receipt else None,
             "enabled": bool(start_date()),
         }
-        for fee in Fee.objects.filter(payer=account).select_related("receipt")
+        for fee in Fee.objects.filter(payer=account).exclude(state="due").select_related("receipt")
     }
 
 
@@ -96,7 +86,9 @@ def _request(fee: Fee, action: str) -> dict[str, Any]:
             result = json.loads(raw)
             if not isinstance(result, dict) or not 200 <= response.status < 300:
                 raise ValueError
-            if any(result.get(key) != data[key] for key in ("reference", "currency", "amount")):
+            if type(result.get("amount")) is not int or any(
+                result.get(key) != data[key] for key in ("reference", "currency", "amount")
+            ):
                 raise ValueError
             return result
     except (OSError, ValueError):
@@ -110,22 +102,8 @@ def process(listing: str, account: str, action: str) -> str | None:
     if not start_date():
         raise ApiProblem(503, "CHECKOUT_DISABLED")
     if action == "start":
-        from modules.inventory import services as inventory
-
-        if fee.state not in ("due", "pending") or not inventory.payable(listing, account):
-            raise ApiProblem(409, "NOT_PAYABLE")
-        # Persist the reference before network I/O so a timeout can always be reconciled.
-        if not Fee.objects.filter(pk=fee.pk, state__in=["pending", "due"]).update(state="pending"):
-            raise ApiProblem(409, "NOT_PAYABLE")
-        data = _request(fee, "start")
-        url = data.get("url")
-        if (
-            not isinstance(url, str)
-            or not _https(url)
-            or urlsplit(url).netloc != urlsplit(settings.CHECKOUT_ORIGIN).netloc
-        ):
-            raise ApiProblem(502, "CHECKOUT_UNAVAILABLE")
-        return url
+        # Only reconcile historical receipts. Publication never opens a payment session.
+        raise ApiProblem(409, "NOT_PAYABLE")
     if fee.state in ("pending", "paid"):
         _settle(fee, _request(fee, "status"))
     return None
@@ -146,12 +124,16 @@ def _settle(fee: Fee, data: dict[str, Any]) -> None:
         return
     txn = data.get("settlement")
     method = data.get("method")
+    if isinstance(txn, str) and len(txn) <= 96 and txn.isprintable():
+        locks.until_commit(f"gateway:{txn}")
     if (
         state not in ("paid", "refunded")
         or method not in (Method.BKASH, Method.NAGAD, Method.CARD, Method.BANK)
         or not isinstance(txn, str)
         or not 1 <= len(txn) <= 96
-        or not txn.strip()
+        or not txn.isprintable()
+        or txn.strip() != txn
+        or not txn
         or (fee.receipt and fee.receipt.method != method)
         or (fee.settlement and fee.settlement != txn)
         or Fee.objects.filter(settlement=txn).exclude(pk=fee.pk).exists()
@@ -172,9 +154,6 @@ def _settle(fee: Fee, data: dict[str, Any]) -> None:
         audit.record("gateway", audit.Action.MONEY_RECORDED, fee.receipt.reference, fee.listing)
     if state == "refunded":
         services.reverse(fee.receipt.reference, "Provider refund", "gateway", now)
-    changed = state != fee.state
     fee.state = state
     fee.checked_at = now
     fee.save()
-    if changed:
-        events.publish(events.LISTING_CHANGED, fee.listing)

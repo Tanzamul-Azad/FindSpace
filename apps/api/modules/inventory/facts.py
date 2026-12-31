@@ -10,7 +10,6 @@ from django.db.models import QuerySet
 
 from common import events
 from modules.authority import services as authority
-from modules.commerce import services as commerce
 from modules.geo import services as geo
 from modules.verification import services as verification
 
@@ -156,7 +155,6 @@ def public_facts(public_id: str) -> PublicFacts | None:
             and bool(commutes)
             and bool(listing.lister)
             and evidence_complete(listing)
-            and commerce.cleared(public_id)
         ),
     )
 

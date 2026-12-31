@@ -84,7 +84,7 @@ class Entry(models.Model):
 
 
 class Fee(models.Model):
-    """One collection per newly approved owner listing. Outstanding fees fail closed."""
+    """Historical collections. They never gate listing visibility."""
 
     reference = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     listing = models.SlugField(max_length=24, unique=True)

@@ -98,20 +98,19 @@ export function PlaceCard({
           <VacancyDays confirmedAt={place.confirmedAt} now={now} locale={locale} t={t} />
         )}
         {place.fee && <ListingFee place={place} t={t} locale={locale} />}
-        {state === 'hidden' &&
-          (!place.fee || place.fee.state === 'paid' || place.availability === 'paused') && (
-            <div>
-              <p
-                className={cn(
-                  'text-xl font-medium tracking-[-0.02em] text-ink',
-                  wide && 'md:text-[1.75rem] md:leading-tight [&:lang(bn)]:md:leading-snug',
-                )}
-              >
-                {t.reminder}
-              </p>
-              <p className="mt-1.5 max-w-[46ch] text-[15px] text-muted">{t.explain}</p>
-            </div>
-          )}
+        {state === 'hidden' && (
+          <div>
+            <p
+              className={cn(
+                'text-xl font-medium tracking-[-0.02em] text-ink',
+                wide && 'md:text-[1.75rem] md:leading-tight [&:lang(bn)]:md:leading-snug',
+              )}
+            >
+              {t.reminder}
+            </p>
+            <p className="mt-1.5 max-w-[46ch] text-[15px] text-muted">{t.explain}</p>
+          </div>
+        )}
         {state === 'sentBack' && place.sentBack && (
           <div>
             <p className="text-lg font-medium text-ink">

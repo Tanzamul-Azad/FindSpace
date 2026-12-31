@@ -15,9 +15,7 @@ from common.problems import ApiProblem
 from modules.audit import services as audit
 from modules.identity import services as identity
 
-from .checkout import cleared as cleared
 from .checkout import fees as fees
-from .checkout import require_fee as require_fee
 from .models import Entry, Fee, Kind
 
 TREND = 6
