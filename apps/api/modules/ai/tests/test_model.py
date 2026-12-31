@@ -2,7 +2,9 @@ import json
 from typing import Any
 
 import pytest
+from django.conf import settings as config
 from django.core.cache import cache
+from django.utils import timezone
 
 from conftest import Api, MakeListing
 from modules.ai import gemini, openai, wire
@@ -51,9 +53,21 @@ class Model:
         return result
 
 
+@pytest.fixture(autouse=True)
+def quota(settings: Any) -> None:
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "ai-tests",
+        }
+    }
+    cache.clear()
+
+
 @pytest.fixture
 def google(monkeypatch: pytest.MonkeyPatch, settings: Any) -> Model:
     settings.GEMINI_API_KEY = "test"
+    settings.ASSISTANT_PROVIDER = "gemini"
     found = Model(google_says)
     monkeypatch.setattr(gemini, "send", found.send)
     return found
@@ -62,6 +76,7 @@ def google(monkeypatch: pytest.MonkeyPatch, settings: Any) -> Model:
 @pytest.fixture
 def other(monkeypatch: pytest.MonkeyPatch, settings: Any) -> Model:
     settings.OPENAI_API_KEY = "test"
+    settings.ASSISTANT_PROVIDER = "gemini+openai" if settings.GEMINI_API_KEY else "openai"
     found = Model(openai_says)
     monkeypatch.setattr(openai, "send", found.send)
     return found
@@ -74,7 +89,11 @@ def model(request: pytest.FixtureRequest) -> Model:
 
 
 def post(api: Api, text: str) -> dict[str, Any]:
-    response = api.call("POST", "/v1/assistant", {"turns": [{"who": "person", "text": text}]})
+    response = api.call(
+        "POST",
+        "/v1/assistant",
+        {"turns": [{"who": "person", "text": text}], "external": config.ASSISTANT_PROVIDER},
+    )
     assert response.status_code == 200
     body: dict[str, Any] = response.json()
     return body
@@ -212,3 +231,49 @@ def test_preserve_budget_when_model_changes_it(
     body = post(api, "room in rampura under 4000")
     assert body["search"]["total"] == 0
     assert "max=4000" in body["search"]["params"]
+
+
+def test_keys_alone_do_not_enable_external_answers(api: Api, google: Model, settings: Any) -> None:
+    body = {"turns": [{"who": "person", "text": "a room"}]}
+    assert api.get("/v1/assistant").json() == {"model": True, "provider": "gemini"}
+    for approval in ("", "openai"):
+        assert api.call("POST", "/v1/assistant", {**body, "external": approval}).status_code == 200
+    for text in ("my password is 1234", "ওটিপি ১২৩৪৫৬", "my house number is 51"):
+        post(api, text)
+    for mode in ("rules", "unknown", "openai"):
+        settings.ASSISTANT_PROVIDER = mode
+        assert api.get("/v1/assistant").json() == {"model": False}
+        post(api, "room in rampura")
+    settings.ASSISTANT_PROVIDER = "gemini"
+    settings.SITE_STAGE = "live"
+    assert api.get("/v1/assistant").json() == {"model": False}
+    post(api, "room in rampura")
+    assert not google.sent
+
+
+def test_history_stays_local(api: Api, google: Model) -> None:
+    google.answers.append(google_says(text="No results"))
+    api.call(
+        "POST",
+        "/v1/assistant",
+        {
+            "external": "gemini",
+            "turns": [
+                {"who": "person", "text": "secret-history"},
+                {"who": "person", "text": "room in rampura"},
+            ],
+        },
+    )
+    assert google.sent
+    assert "secret-history" not in str(google.sent)
+
+
+def test_spend_limit_shared_and_fails_closed(settings: Any) -> None:
+    settings.ASSISTANT_CALLS_PER_DAY = 1
+    now = timezone.now()
+    wire.spend("google", now)
+    with pytest.raises(wire.NoAnswerError):
+        wire.spend("openai", now)
+    settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
+    with pytest.raises(wire.NoAnswerError):
+        wire.spend("openai", now)

@@ -20,7 +20,8 @@ Advance: often one month for a seat or mess and two for a room; owners differ. E
 Trust: someone from the team visits a home before it goes live, checks the owner's permission and
 takes the photos. Each check is shown by its name and date. "Confirmed 2 h ago" is when the owner
 last said the home is vacant. Owners are asked every week; a home not confirmed for 14 days leaves
-search by itself. Required on-site and permission checks expire after 90 days. A check is what we saw that day, not a guarantee.
+search by itself. Required on-site and permission checks expire after 90 days.
+A check is what we saw that day, not a guarantee.
 Privacy: the full address, house number and exact pin are never shown; the owner gives the house
 number once a visit is agreed. A renter's phone number is seen by nobody unless they share it. An
 owner's number shows only if the owner allows it, to signed-in people who ask for it.

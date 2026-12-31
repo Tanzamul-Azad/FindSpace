@@ -8,6 +8,7 @@ import logging
 from datetime import datetime
 from time import monotonic
 
+from django.conf import settings
 from django.utils import timezone
 
 from common.words import clean
@@ -15,14 +16,15 @@ from modules.discovery import services as discovery
 from modules.geo import services as geo
 
 from . import model, rules
+from .private import keep_local
 from .reply import Ask, Reply
 from .wire import NoAnswerError, deadline, remaining, resting
 
 logger = logging.getLogger(__name__)
 
 
-def uses_model() -> bool:
-    return bool(model.companies())
+def provider() -> str:
+    return str(settings.ASSISTANT_PROVIDER) if model.companies() else ""
 
 
 def answer(ask: Ask, now: datetime) -> Reply:
@@ -36,7 +38,11 @@ def answer(ask: Ask, now: datetime) -> Reply:
 
 
 def _answer(ask: Ask, now: datetime) -> Reply:
-    companies = model.companies()
+    companies = (
+        model.companies()
+        if ask.external and ask.external == settings.ASSISTANT_PROVIDER and not keep_local(ask.text)
+        else []
+    )
     # Resolve a correction or an ambiguous reference before any outside service
     # can expand the budget, silently pick a home or lose the previous filters.
     areas = geo.areas()
