@@ -22,6 +22,7 @@ import { askedSearch } from './asked-search';
 import { bestFilterToDrop, closestPlaces, openCount, searchListings, searchSummary } from './data';
 import { FilterBar } from './filter-bar';
 import { searchHref } from './href';
+import { Sponsored } from './sponsored';
 import { ListingCard } from './listing-card';
 import { MapPanel, MobileMap } from './map-panel';
 import { OwnSearch } from './own-search';
@@ -142,6 +143,18 @@ export async function SearchResults({ searchParams, locale, t }: SearchResultsPr
               <AlertButton {...alert} locale={locale} t={t.search.alert} answersRequests compact />
             </div>
           </header>
+          {open <= PAGE_SIZE && (
+            <Sponsored
+              key={listingQuery}
+              filters={searchQueryToParams(query).toString()}
+              locale={locale}
+              label={t.search.sponsored}
+              match={t.search.promotedMatch}
+              category={t.listing.category}
+              categoryIn={t.listing.categoryIn}
+              from={t.listing.from}
+            />
+          )}
           <UnknownCosts locale={locale} query={query} hidden={hidden} t={t.search.unknown} />
           <ol
             aria-labelledby="results-heading"

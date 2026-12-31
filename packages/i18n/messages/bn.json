@@ -195,7 +195,9 @@
       "change": "বদলান",
       "away": "কী খুঁজছেন, আপনি তো বলেই রেখেছেন।",
       "open": "আমার মতো বাসা দেখান"
-    }
+    },
+    "sponsored": "স্পন্সরড",
+    "promotedMatch": "আপনার সার্চের সঙ্গে মেলে"
   },
   "listing": {
     "category": {
@@ -217,7 +219,11 @@
     "starts": "ওঠা যাবে {date} থেকে",
     "estimate": "আনুমানিক",
     "measured": "মাপা সময়",
-    "modes": { "walk": "হেঁটে ·", "rickshaw": "রিকশায় ·", "bus": "বাসে ·" },
+    "modes": {
+      "walk": "হেঁটে ·",
+      "rickshaw": "রিকশায় ·",
+      "bus": "বাসে ·"
+    },
     "commute": "{place} পর্যন্ত {min} মিনিট",
     "photoAlt": "{category} · {block}, রুমের ছবি",
     "checks": {
