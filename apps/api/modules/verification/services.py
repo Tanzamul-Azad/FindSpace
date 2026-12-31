@@ -2,9 +2,10 @@
 
 from collections import defaultdict
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.db import transaction
+from django.db.models import Count, Subquery
 
 from common import events
 
@@ -42,3 +43,27 @@ def replace_checks(listing: str, checks: Iterable[tuple[str, datetime]]) -> None
         Check(listing=listing, kind=kind, checked_at=at) for kind, at in checks
     )
     events.publish(events.CHECKS_CHANGED, listing)
+
+
+REQUIRED = frozenset({"site_visit", "owner_permission", "photos_on_site"})
+RECHECK = timedelta(days=90)
+
+
+def in_window(checks: list[tuple[str, datetime]], now: datetime) -> list[tuple[str, datetime]]:
+    return [(kind, at) for kind, at in checks if now - RECHECK < at <= now]
+
+
+def deadline(checks: list[tuple[str, datetime]]) -> datetime | None:
+    dates = {kind: at for kind, at in checks if kind in REQUIRED}
+    return min(dates.values()) + RECHECK if dates.keys() == REQUIRED else None
+
+
+def covered(now: datetime) -> Subquery:
+    rows = (
+        Check.objects.filter(kind__in=REQUIRED, checked_at__gt=now - RECHECK, checked_at__lte=now)
+        .order_by()
+        .values("listing")
+        .annotate(n=Count("kind"))
+        .filter(n=len(REQUIRED))
+    )
+    return Subquery(rows.values("listing"))

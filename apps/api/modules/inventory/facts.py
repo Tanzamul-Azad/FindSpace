@@ -7,6 +7,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from common import events
 from modules.authority import services as authority
@@ -77,9 +78,10 @@ class PublicFacts:
     # Freshness is checked when searching, since it changes with time alone.
     listed: bool
     consent_until: datetime | None = None
+    checks: tuple[tuple[str, datetime], ...] = ()
 
 
-def evidence_complete(listing: Listing) -> bool:
+def evidence_complete(listing: Listing, checks: list[tuple[str, datetime]] | None = None) -> bool:
     """Only explicit declarations or a current mandate can pass review."""
     if listing.public_id.startswith("s-"):
         return settings.SITE_STAGE == "preview" and listing.review == Review.APPROVED
@@ -90,8 +92,9 @@ def evidence_complete(listing: Listing) -> bool:
             return False
     elif listing.lister_kind != ListerKind.OWNER:
         return False
-    checks = {kind for kind, _ in verification.checks_for(listing.public_id)}
-    return {"owner_permission", "site_visit", "photos_on_site"} <= checks
+    if checks is None:
+        checks = verification.in_window(verification.checks_for(listing.public_id), timezone.now())
+    return verification.deadline(checks) is not None
 
 
 def public_facts(public_id: str) -> PublicFacts | None:
@@ -112,7 +115,11 @@ def public_facts(public_id: str) -> PublicFacts | None:
     commutes = _commutes(listing)
     chosen = set(listing.options)
     rules = {*listing.rules, *(rule for option, rule in OPTION_RULES.items() if option in chosen)}
+    checks = verification.checks_for(public_id)
+    if not public_id.startswith("s-"):
+        checks = verification.in_window(checks, timezone.now())
     return PublicFacts(
+        checks=tuple(checks),
         public_id=listing.public_id,
         category=listing.category,
         block=listing.block,
@@ -154,7 +161,7 @@ def public_facts(public_id: str) -> PublicFacts | None:
             and bool(photos)
             and bool(commutes)
             and bool(listing.lister)
-            and evidence_complete(listing)
+            and evidence_complete(listing, checks)
         ),
     )
 

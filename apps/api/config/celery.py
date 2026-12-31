@@ -12,6 +12,7 @@ app = Celery("findspace")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 app.conf.beat_schedule = {
+    "recheck-homes": {"task": "modules.inventory.tasks.recheck_homes", "schedule": 300},
     "settle-fees": {"task": "modules.commerce.tasks.reconcile", "schedule": 300},
     "expire-grants": {"task": "modules.authority.tasks.expire_grants", "schedule": 300},
     "drain-outbox": {"task": "common.drain", "schedule": 5},

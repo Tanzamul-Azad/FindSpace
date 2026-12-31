@@ -90,9 +90,7 @@ def refresh(public_id: str) -> None:
         "photoUrl": facts.photos[0].url,
         "photoCount": len(facts.photos),
         "confirmedAt": iso(facts.confirmed_at),
-        "checks": [
-            {"kind": kind, "at": iso(at)} for kind, at in verification.checks_for(public_id)
-        ],
+        "checks": [{"kind": kind, "at": iso(at)} for kind, at in facts.checks],
     }
     detail: dict[str, Any] = {
         "photos": [{"url": photo.url, "kind": photo.kind} for photo in facts.photos],
@@ -142,6 +140,7 @@ def refresh(public_id: str) -> None:
             "features": list(facts.features),
             "confirmed_at": facts.confirmed_at,
             "consent_until": facts.consent_until,
+            "evidence_until": verification.deadline(list(facts.checks)),
             "travel": {commute.to: commute.minutes for commute in facts.commutes},
             "card": card,
             "detail": detail,
