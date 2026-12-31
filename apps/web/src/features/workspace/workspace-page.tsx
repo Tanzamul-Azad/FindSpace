@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import { SiteHeader } from '@/components/site-header';
 import { Assistant } from '@/features/assistant/assistant';
 import { SignInPromptHost } from '@/features/saved/sign-in-prompt-host';
-import { getDictionary } from '@/i18n/dictionary';
+import { getDictionary, type Dictionary } from '@/i18n/dictionary';
 import { readPanel } from '@/lib/panels-server';
 import { OwnerData } from './owner-data';
 import type { UnitText } from './unit';
@@ -20,7 +20,7 @@ async function Prepared() {
   const [data, { t }] = await Promise.all([workspaceData(), getDictionary()]);
   return (
     <>
-      <OwnerData {...data} resume={t.list.intro.resume} />
+      <OwnerData {...data} resume={t.list.intro.resume} labels={t.portfolio} />
       <Assistant locale={data.locale} t={t.common.ask} />
       <SignInPromptHost locale={data.locale} t={t.search.prompt} />
     </>
@@ -58,4 +58,5 @@ export async function workspaceData() {
   };
 }
 
+export type OwnerProps = WorkspaceProps & { resume: string; labels: Dictionary['portfolio'] };
 export type WorkspaceProps = Awaited<ReturnType<typeof workspaceData>>;

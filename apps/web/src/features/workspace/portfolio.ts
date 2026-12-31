@@ -2,7 +2,7 @@ import type { OwnerPerformance } from '@findspace/contracts';
 import { leavesSearch, needsOwner, type PlaceState } from './place-state';
 import type { Unit } from './unit';
 
-type Source = {
+export type Source = {
   row: Pick<Unit, 'id' | 'name' | 'amount' | 'confirmedAt'>;
   state: PlaceState;
   place: { evidenceUntil?: string | null | undefined };
