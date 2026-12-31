@@ -212,7 +212,7 @@ test('the host can inspect activity without confusing zero views with a missing 
 }) => {
   await signedIn(page, { places: [{ category: 'seat', rent: 4500 }] });
   await page.goto('/en/host');
-  await page.getByRole('button', { name: 'Insights' }).click();
+  await page.getByRole('button', { name: 'Insights', exact: true }).click();
   await expect(page.getByText('No activity in this period.')).toBeVisible();
   await expectNoAxeViolations(page);
 });
