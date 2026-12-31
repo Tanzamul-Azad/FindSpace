@@ -1,7 +1,7 @@
 {
   "landing": {
     "metaTitle": "FindSpace · To-Lets in one place: seats, rooms, mess and flats in Dhaka",
-    "metaDescription": "Seats, rooms, mess and flats across Dhaka in one search. See the full monthly cost, who checked the place, and when the owner last said it's vacant. No broker.",
+    "metaDescription": "Seats, rooms, mess and flats across Dhaka in one search. Compare known costs, dated checks and the last vacancy update.",
     "nav": {
       "label": "Landing page",
       "rooms": "Places",
@@ -33,19 +33,19 @@
         "play": "Play the pictures",
         "words": {
           "city": {
-            "line1": "Every To-Let.",
+            "line1": "Dhaka rentals.",
             "line2": "One place.",
             "body": "Seats, rooms, mess and flats across Dhaka in one search. No group posts to dig through."
           },
           "monsoon": {
             "line1": "Still vacant?",
             "line2": "Already asked.",
-            "body": "Owners confirm it themselves, and every place shows when. No calls to hear it went last week."
+            "body": "See when a home was last marked vacant. Check again before you travel."
           },
           "dusk": {
-            "line1": "No broker.",
-            "line2": "No surprises.",
-            "body": "Rent, bills and advance added up before you visit, and the owner answers you directly."
+            "line1": "Rent and bills.",
+            "line2": "Up front.",
+            "body": "See which costs are known and ask about the rest before you visit."
           }
         }
       },
@@ -86,7 +86,7 @@
         },
         {
           "title": "What will it cost?",
-          "body": "Rent, service charge, bills and advance. All of it, before you go."
+          "body": "Check rent, service charges, bills and advance. Missing amounts are marked."
         }
       ],
       "example": "{place} · {confirmed}"
@@ -126,7 +126,7 @@
       "all": "All {n} areas"
     },
     "budget": {
-      "title": "Move the slider. See what you'll really pay.",
+      "title": "Move the slider to estimate your costs.",
       "range": "Monthly rent in taka",
       "moveIn": "To move in",
       "rent": "Rent",
@@ -146,7 +146,7 @@
       "inbox": "New for you",
       "match": "Vacant now, like you asked",
       "cta": "Message the owner",
-      "screen": "The FindSpace app on a phone: places for rent, each with its photo, its full monthly cost and when the owner last confirmed it."
+      "screen": "The FindSpace app on a phone: places for rent, each with its photo, its known monthly costs and when the owner last confirmed it."
     },
     "owners": {
       "title": "Got a vacant room? Let the right person find it.",
@@ -171,7 +171,7 @@
       "helpCta": "Ask us on the help page"
     },
     "footer": {
-      "brand": "Every To-Let. One place. Each one checked by a person, with the date.",
+      "brand": "Dhaka rentals. One place. See the checks and when they happened.",
       "language": "Language",
       "renters": "Renters",
       "rentersLinks": ["Search rooms", "Move-in cost", "How we check"],
