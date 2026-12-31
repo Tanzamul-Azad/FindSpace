@@ -1,0 +1,26 @@
+# FindSpace product decisions 41–48
+
+Research reviewed 31 December 2026. Source links sit next to the observation. Public pages show product choices and provider interfaces. No access to competitors’ private dashboards, contracts, profitability or conversion data is assumed. Recommendations below are FindSpace decisions. Prices in taka are proposals unless explicitly confirmed. Each section gives its release checks, constraints and follow-up.
+
+## 41 · Free publication
+
+**Confirmed** by the owner of this task in [ADR 0023](adr/0023-free-listings.md). Previously the landing page said free while approval could create a ৳299 obligation. The public [Bikroy FAQ](https://bikroy.com/faq/106) illustrates category limits. [BariViews for owners](https://bariviews.com/en/for-owners) is a local free entry example. [Zillow’s rental terms](https://www.zillow.com/renter-hub/terms/Rental-User-Terms) separate basic posting from premium exposure. Adopt that separation. A fee per vacancy or a free quota would penalise returning owners and reduce inventory before we have evidence of demand. Spam belongs in moderation.
+
+| Area | Rule and acceptance check |
+| --- | --- |
+| Visitors, renters | Browse, filter, save and message under existing sign-in rules. No charge, rent collection or referral payment. |
+| Individual, multi-home, representative | Same zero cost per home, including edits, rejection, resubmission, re-letting and withdrawal. Keep representative consent separate. |
+| Trial, grandfathering, lifecycle | No trial, quota, card, automatic renewal, arrears or backbilling. Changing stage or gateway date cannot create an obligation. |
+| Quality | Review, evidence, moderation, current vacancy and authority still gate distribution. A historical refund cannot hide a home. |
+| Receipts | Only the payer sees prior receipts. Suppress uncollected dues. Preserve pending reconciliation and provider refunds. Never fabricate a zero-value ledger sale. |
+| Support | Look up a reference with the payer. Escalate a disputed debit, preserve the statement, reconcile with the provider, and record one offset. No staff edits to gateway receipts. |
+| Consistency | Approval and discovery have no fee dependency. The public contract, both translations, assistant, Help, About and terms agree. Exercise live settings, foreign account, wrong amount, repeated payment status and refund in commerce/test_checkout and landing/pricing.test. |
+| Rollout | Before migration stop any old starts. Reconcile in-flight references. Rebuild existing search rows if needed. Never roll back to a version that demands payment. |
+
+### Financial and release controls across 41–44
+
+- [SSLCOMMERZ IPN](https://developer.sslcommerz.com/doc/v4/ipn.html) and [Stripe checkout fulfilment](https://docs.stripe.com/payments/checkout/fulfillment) inform server validation and safe retries. Only authenticated reconciliation proves settlement. Redirects, screenshots, email, a staff ledger entry and an interest form are insufficient. The current adapter is a contract for tests, not either provider’s live integration.
+- Require a stable order ID, immutable BDT amount and plan/version, one settlement per provider reference, no client total, no card data or secret logs. Quarantine mismatches for manual comparison with the settlement report. Never retry a debit under a new key on a timeout. Reconcile pending and paid separately. [Stripe refunds](https://docs.stripe.com/refunds) illustrate why a request is distinct from a completed return. Full verified refund reverses income once. Partial refunds, chargebacks, provider costs and tax invoices require an approved accounting workflow before launch.
+- No unapproved bundles, coupon stacking, trials, volume pricing, auction, wallet, commissions, referral incentives, price discrimination or silent renewal. Compare gross paid orders, settlement net, refunds and the immutable monthly export daily by reference. Reconcile differences before close. Separate staff entry, reversal permissions and independent finance review.
+- Model monthly contribution as collected promotion revenue less refunds, gateway fees, applicable tax, incremental support and serving costs. Subtract visits, moderation, SMS, hosting and other fixed costs to test sustainability. Break-even orders equal fixed cost divided by positive net contribution per order, rounded up. Measure active eligible inventory, opt-in share, settled conversion, cancellations and contact quality by cohort. No invented traffic or willingness-to-pay estimate.
+- **Open before sale**. Review [Bangladesh Bank payment systems](https://www.bb.org.bd/en/index.php/financialsystems/paysystems), [digital commerce gazette](https://www.dpp.gov.bd/upload_file/gazettes/40432_35501.pdf), [consumer advertising rules](https://bdlaws.minlaw.gov.bd/act-1014/section-39152.html) and [NBR VAT sources](https://nbr.gov.bd/regulations/acts/vat-acts/eng/contents/eng) with local counsel and finance. Confirm licensed provider, total including taxes, cancellation deadline, non-delivery remedy, dispute SLA, retention, receipts and refund route in both languages. No legal or tax conclusion is implied. Run sandbox outage, replay, refund and end-of-day settlement drills before enabling payments.

@@ -42,9 +42,9 @@ Condensed from `MASTER_PLAN.md` (§2, §3.3, §5.4, §13, §14) and the design s
 - To-Let QR board
 - renter checks: dated "Phone checked" and "ID checked" chips that owners see when a renter messages (ADR 0008)
 
-**What it costs (ADR 0019):** renters pay nothing; owners pay ৳299 once for each place, nothing until launch.
+**What it costs (ADR 0023)** Renters and standard listings are always free. Only optional promotion can be sold separately.
 
-**Later (Phase 5, ADR 0019):** Owner Pro, ৳999 a month, shown now as "Coming soon". It includes:
+**Proposed** Owner Pro at ৳999 a month remains an expression of interest. Possible benefits include
 - Boost, always labelled Sponsored;
 - a premium QR board;
 - a fair-rent guide;
