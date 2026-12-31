@@ -25,3 +25,9 @@ The first 20 cards load with a count and a link for the next page when needed. O
 - [Wuraola Olaibi’s rental details](https://dribbble.com/shots/26104844-Property-Rental-App) informed the jump links and grouping everyday facilities separately from cost.
 
 The selection check, count and comparison bar use the same short feedback animations as the filter sheet. Reduced motion shows each change immediately.
+
+## Comparing the cash needed for a stay
+
+Renters deciding between two homes can switch between three, six and twelve months. Start at six. Use the two names and the same number alignment as the cost rows. Count the advance once. Suppress the estimate when a stay is too short or the advance is unknown. A missing bill makes the total a lower bound. Compare travel only for a shared destination and mode.
+
+[Zillow](https://www.zillow.com/learn/home-comparison-tool-zillow-app/) and [NN/g](https://www.nngroup.com/articles/comparison-tables/?lm=teslers-law&pt=youtubevideo) informed equal rows and a short selection. [Apartments.com](https://www.apartments.com/grow/learning-center/rent-cost-calculator) informed bringing upfront cash into the decision. No third-party art or pricing formula is imported.
