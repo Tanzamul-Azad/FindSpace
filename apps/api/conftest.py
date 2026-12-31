@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from django.utils import timezone
+from pytest_django.plugin import DjangoDbBlocker
 
 from modules.identity import services as identity
 from modules.inventory import services as inventory
@@ -28,10 +29,8 @@ def person(public_id: str, first_name: str, **fields: Any) -> str:
     return identity.ensure_sample_account(identity.SamplePerson(**values), timezone.now())
 
 
-@pytest.fixture
-def make_listing(db: None) -> MakeListing:
-    """A listed (approved, available, confirmed, photographed) place; override any field."""
-    # Transaction tests flush migration data between cases.
+def _ensure_geography() -> None:
+    # Transactional tests flush data installed by migrations, including the 21 Dhaka areas.
     from importlib import import_module
 
     from django.apps import apps
@@ -41,6 +40,19 @@ def make_listing(db: None) -> MakeListing:
     if not Area.objects.exists():
         for migration in ("0002_pilot_areas", "0003_all_dhaka"):
             import_module("modules.geo.migrations." + migration).add(apps, None)
+
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup: None, django_db_blocker: DjangoDbBlocker) -> None:
+    """A reused test DB can begin empty even though all migrations are marked as applied."""
+    with django_db_blocker.unblock():
+        _ensure_geography()
+
+
+@pytest.fixture
+def make_listing(db: None) -> MakeListing:
+    """A listed (approved, available, confirmed, photographed) place. Override any field."""
+    _ensure_geography()
     counter = iter(range(1000, 9999))
 
     lister = person("u-test-lister", "Rina", intent="list")
