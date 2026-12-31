@@ -1236,8 +1236,8 @@
     },
     "boost": {
       "title": "Boost this listing",
-      "body": "One Sponsored spot in relevant searches. Repeat views are limited. No guarantee of a rental or automatic renewal.",
-      "closed": "Proposed rates. Save a preference without paying. This will not start a campaign.",
+      "body": "When a home matches a search, one extra spot is labelled Sponsored. The regular results keep their order.",
+      "closed": "Proposed prices. Save a choice without paying. Saving does not start a campaign.",
       "days": "{days} days · {price}",
       "unavailable": "Only current, approved owner listings can start a Boost.",
       "due": "Your selection",
@@ -1250,7 +1250,14 @@
       "pay": "Continue to payment",
       "retry": "Refresh status",
       "until": "Ends {date}",
-      "receipt": "Receipt"
+      "receipt": "Receipt",
+      "frequency": "At most three appearances per browser in 24 hours, at least two hours apart. No guaranteed enquiries or automatic renewal.",
+      "vacancy": "Before payment, confirm the home is still vacant so it can be shown for the full period.",
+      "evidence": "The staff checks expire before this plan ends. They must be renewed before payment.",
+      "terms": "Where will it appear?",
+      "paidHidden": "This campaign is paid, but the home is outside search. Its end time has not changed.",
+      "savedOnly": "Selection saved. No payment taken.",
+      "reference": "Order"
     },
     "nextReview": "Staff checks are due again by {date}. Confirming vacancy will not renew these checks."
   },
