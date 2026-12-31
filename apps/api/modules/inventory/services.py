@@ -36,6 +36,7 @@ from .models import Decision, PhotoKind, SentBackReason
 from .review import (
     Verdict,
     add_visit_photo,
+    change_check,
     decide_review,
     review_decisions,
     review_hours,
@@ -65,6 +66,7 @@ __all__ = [
     "add_visit_photo",
     "added_per_day",
     "change_availability",
+    "change_check",
     "confirmed_between",
     "contact_choice",
     "decide_review",

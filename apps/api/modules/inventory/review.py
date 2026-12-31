@@ -44,12 +44,39 @@ def review_queue(limit: int, only: list[str] | None = None) -> list[dict[str, An
     ]
 
 
-def waiting_place(public_id: str, *, lock: bool = False) -> dict[str, Any]:
+def waiting_place(public_id: str) -> dict[str, Any]:
     rows = Listing.objects.filter(public_id=public_id, review=Review.IN_REVIEW)
-    listing = (rows.select_for_update() if lock else rows).first()
+    listing = rows.first()
     if listing is None:
         raise ApiProblem(404, "NOT_FOUND")
     return staff_view(listing)
+
+
+@transaction.atomic
+def change_check(
+    public_id: str, expected: int, reviewer: str, kind: str, passed: bool, at: datetime
+) -> None:
+    """A verdict must see the same evidence that the reviewer inspected."""
+    listing = (
+        Listing.objects.select_for_update()
+        .filter(public_id=public_id, review=Review.IN_REVIEW)
+        .first()
+    )
+    if listing is None:
+        raise ApiProblem(404, "NOT_FOUND")
+    if listing.version != expected:
+        raise ApiProblem(409, "VERSION_CONFLICT", currentVersion=listing.version)
+    if listing.lister == reviewer:
+        raise ApiProblem(403, "OWN_LISTING")
+    current = verification.in_window(verification.checks_for(public_id), at)
+    if any(name == kind for name, _ in current) == passed:
+        return
+    verification.record_check(public_id, kind, passed, at)
+    listing.version += 1
+    listing.save(update_fields=["version", "updated_at"])
+    audit.record(
+        reviewer, audit.Action.PLACE_CHECKED, public_id, kind if passed else f"{kind} taken back"
+    )
 
 
 def staff_view(
