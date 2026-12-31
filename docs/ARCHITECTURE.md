@@ -7,20 +7,21 @@ Based on `MASTER_PLAN.md` §6, §7, §15 and §16, with the backend changed to D
 | Path | What lives there | Status |
 |---|---|---|
 | `apps/web` | Next.js 16 PWA: public pages (SSR/ISR), renter and lister workspaces, the landing page | in progress |
-| `apps/api` | Django project: REST API `/v1`, Django Admin (repairs), Celery jobs | after the frontend pages |
-| `apps/api/modules/*` | One Django app per backend module (15, each with a README) | planned |
+| `apps/api` | Django project: REST API `/v1`, Django Admin (repairs), Celery jobs | implemented |
+| `apps/api/modules/*` | One Django app per backend module (15, each with a README) | implemented |
 | `packages/ui` | Design tokens, Tailwind theme, React components | in progress |
-| `packages/contracts` | TypeScript types and API client generated from the API's OpenAPI; sample data until the API exists | in progress |
+| `packages/contracts` | TypeScript shapes, validation and request helpers kept in sync with the Django API | active |
 | `packages/i18n` | bn/en messages and formatters | in progress |
 | `packages/config` | Shared TypeScript config | started |
 | `packages/testing` | Test factories and fixtures (synthetic data) | later |
 | `services/ml` | Python ML service | Phase 3 |
 | `evals` | AI golden sets | with the first AI feature |
-| `infra/docker`, `infra/terraform` | Local stack and environments | later |
+| `infra/docker`, `infra/local`, `infra/deploy` | Development, Windows preview and deployment definitions | active |
+| `infra/terraform` | Environment planning | future |
 | `prototype` | Static HTML landing: the design reference | reference |
 | `docs` | Plan, requirements, design, ADRs, runbooks | active |
 | `.claude/skills` | Project skills for AI agents | active |
-| `.github` | PR and issue templates, CODEOWNERS, CI (later) | started |
+| `.github` | PR and issue templates, CODEOWNERS, CI, readiness and deployment workflows | active |
 
 ## Dependency rules
 
@@ -33,6 +34,8 @@ module A     ──▶  module B                        (only through B's servic
 ```
 
 ## Runtime shape
+
+The diagram is the intended deployment topology. The local preview uses a Next.js rewrite, Django, PostgreSQL/PostGIS, process-local cache and eager jobs. Cloud services in the diagram or target stack do not establish a production integration. See the [release runbook](runbooks/release.md) and [current status](STATUS.md).
 
 ```
 Browser (PWA, bn/en) ─▶ Cloudflare (CDN, WAF) ─▶ Next.js (apps/web) ─▶ Django API (apps/api) ─▶ PostgreSQL + PostGIS
@@ -52,10 +55,10 @@ Browser (PWA, bn/en) ─▶ Cloudflare (CDN, WAF) ─▶ Next.js (apps/web) ─�
 
 | Layer | Choice |
 |---|---|
-| Web | Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Zod; i18n with built-in dictionaries (`packages/i18n` + `next/root-params`); shadcn/ui (Radix), TanStack Query and React Hook Form when a page needs them |
+| Web | Next.js 16 on Node 24 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Zod; i18n with built-in dictionaries (`packages/i18n` + `next/root-params`); shadcn/ui (Radix), TanStack Query and React Hook Form when a page needs them |
 | Landing motion | GSAP (ScrollTrigger, SplitText), Lenis, Three.js, MapLibre GL: the same as the prototype |
 | App motion | Motion (Framer Motion) for calm micro-interactions |
-| Backend | Django 5 + Django REST Framework, drf-spectacular (OpenAPI 3.1), GeoDjango |
+| Backend | Python 3.13, Django 5.2 LTS + Django REST Framework, drf-spectacular (OpenAPI 3.1), GeoDjango |
 | Data | PostgreSQL 16 + PostGIS, pg_trgm (pgvector later) |
 | Jobs | Celery + Redis (Celery beat for schedules) |
 | Realtime | Django Channels (later) |

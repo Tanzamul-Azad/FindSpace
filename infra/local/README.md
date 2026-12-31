@@ -1,11 +1,11 @@
 # infra/local
 
 The API on Windows without Docker, for a machine that is short of memory or busy with something else. It is the same
-Django code on PostgreSQL 16 with PostGIS. The two programs are unpacked into one folder: nothing is installed in
+Django code on PostgreSQL 16 with PostGIS. Fresh Windows setups verify PostgreSQL 16.16 and PostGIS 3.7.0 against the pinned archive hashes. Existing installations keep their binaries and data. Plan a backed-up maintenance window to update them. The launcher honors UV_PROJECT_ENVIRONMENT when set. The two programs are unpacked into one folder: nothing is installed in
 Windows, nothing starts with the computer, and no administrator rights are needed.
 
 ```powershell
-pnpm api:setup     # once: downloads about 410 MB, then makes the database with the sample people and places
+pnpm api:setup     # once: downloads about 462 MB, then makes the database with the sample people and places
 pnpm api           # http://localhost:8000; Ctrl+C stops the API and the database
 ```
 
