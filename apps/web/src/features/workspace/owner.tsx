@@ -271,7 +271,24 @@ export function Owner(
               />
             ))}
           </div>
-          <ProCard t={t} />
+          <ProCard
+            t={t}
+            inspect={
+              items.length
+                ? () => {
+                    setTab('performance');
+                    requestAnimationFrame(() => {
+                      const top = document.querySelector('main h1');
+                      if (top instanceof HTMLElement) {
+                        top.tabIndex = -1;
+                        top.focus({ preventScroll: true });
+                      }
+                      window.scrollTo({ top: 0, behavior: 'instant' });
+                    });
+                  }
+                : undefined
+            }
+          />
         </>
       )}
       {tab === 'performance' &&

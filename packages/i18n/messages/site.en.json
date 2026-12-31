@@ -1207,7 +1207,7 @@
         "The floor, who can stay, and the day it is free"
       ]
     },
-    "proBody": "We’re considering scheduled reports, a printed QR board and a Boost allowance for ৳999 a month. Registering is free and does not start a subscription.",
+    "proBody": "Proposed price · ৳999 a month. Registering interest is free and does not start a subscription.",
     "asked": "{name} asked",
     "reply": "Reply",
     "messages": "Messages",
@@ -1259,7 +1259,21 @@
       "savedOnly": "Selection saved. No payment taken.",
       "reference": "Order"
     },
-    "nextReview": "Staff checks are due again by {date}. Confirming vacancy will not renew these checks."
+    "nextReview": "Staff checks are due again by {date}. Confirming vacancy will not renew these checks.",
+    "availableTools": "Free today",
+    "plannedTools": "Pro benefits under consideration",
+    "openInsights": "Open Insights",
+    "freeTools": [
+      "Compare views, enquiries and visits across your homes",
+      "Find replies and checks that need attention",
+      "Download a filtered 30-day report or print your own QR board"
+    ],
+    "proTools": [
+      "Scheduled portfolio reports",
+      "A printed QR board for your property",
+      "An allowance for optional Boost placements"
+    ],
+    "interestSaved": "Interest registered. You can withdraw it at any time."
   },
   "terms": {
     "metaTitle": "Terms of use · FindSpace",
