@@ -204,13 +204,13 @@
       },
       "boost": {
         "title": "Choose when to boost a listing",
-        "body": "Owners will be able to choose a listing and give it extra visibility for a set period.",
+        "body": "Give a home extra visibility in matching searches. Standard listings stay free.",
         "note": "Proposed launch rates · one payment per boosted listing",
         "rates": "Proposed Boost packages",
         "short": "3 days",
         "week": "7 days",
-        "customTitle": "Customize your Boost",
-        "customBody": "Choose a listing, the neighbourhoods you want to reach, the campaign length and your budget cap. Review the estimated reach and cost before starting."
+        "customTitle": "How it works",
+        "customBody": "Pick a home and a duration. We label extra placements Sponsored and limit repeat views. No automatic renewal or guaranteed enquiries. Payment is not open yet."
       },
       "sponsor": {
         "title": "Advertise with FindSpace",

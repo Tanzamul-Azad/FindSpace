@@ -6,6 +6,7 @@ import { fill, listFormat } from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
 import type { PlaceState } from './place-state';
 import { Cover, type Unit } from './shared';
+import { BoostOptions } from './boost';
 import { ListingFee } from './listing-fee';
 import { VacancyDays } from './vacancy-days';
 import { lastLine } from '@/features/messages/visit-words';
@@ -97,6 +98,7 @@ export function PlaceCard({
         {state === 'live' && place.confirmedAt && (
           <VacancyDays confirmedAt={place.confirmedAt} now={now} locale={locale} t={t} />
         )}
+        {place.review === 'approved' && <BoostOptions id={place.id} locale={locale} t={t} />}
         {place.fee && <ListingFee place={place} t={t} locale={locale} />}
         {state === 'hidden' && (
           <div>

@@ -212,7 +212,10 @@
       "title": "Ask {name}",
       "label": "Your message to {name}",
       "quick": "Quick questions",
-      "questions": ["Is it still vacant?", "What does the advance cover?"],
+      "questions": [
+        "Is it still vacant?",
+        "What does the advance cover?"
+      ],
       "send": "Send message",
       "sending": "Sending",
       "signIn": "Sign in to send",
@@ -439,7 +442,11 @@
     "seen": "Seen",
     "quick": {
       "label": "Quick replies",
-      "renter": ["Is it still vacant?", "What does the advance cover?", "Thank you."],
+      "renter": [
+        "Is it still vacant?",
+        "What does the advance cover?",
+        "Thank you."
+      ],
       "lister": [
         "Yes, it is still vacant.",
         "Sorry, it has been rented.",
@@ -1197,6 +1204,24 @@
       "tab": "Insights",
       "noPlaces": "Add a place to start tracking activity.",
       "about": "How are these numbers counted?"
+    },
+    "boost": {
+      "title": "Boost this listing",
+      "body": "One Sponsored spot in relevant searches. Repeat views are limited. No guarantee of a rental or automatic renewal.",
+      "closed": "Proposed rates. Save a preference without paying. This will not start a campaign.",
+      "days": "{days} days · {price}",
+      "unavailable": "Only current, approved owner listings can start a Boost.",
+      "due": "Your selection",
+      "paid": "Paid",
+      "pending": "Awaiting payment confirmation",
+      "refunded": "Refunded",
+      "failed": "Payment failed",
+      "expired": "Ended",
+      "clear": "Remove selection",
+      "pay": "Continue to payment",
+      "retry": "Refresh status",
+      "until": "Ends {date}",
+      "receipt": "Receipt"
     }
   },
   "terms": {
@@ -2082,7 +2107,8 @@
         "title": "What is kept on your device",
         "paras": [
           "We use a few cookies, all of them needed for the site to work: one keeps you signed in for 30 days, one protects forms from being sent by another website, and a few remember which side panels you folded, for a year.",
-          "A place you are still writing up stays in your browser until you send it. If you let us use your location to find what is near, it is used on your device and is not sent to us."
+          "A place you are still writing up stays in your browser until you send it. If you let us use your location to find what is near, it is used on your device and is not sent to us.",
+          "To limit repeated sponsored results, this browser keeps listing IDs and times. Entries older than 24 hours are ignored and replaced on the next placement. Clearing site data resets the limit."
         ]
       },
       {
