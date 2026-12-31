@@ -3,11 +3,11 @@
 from datetime import date, datetime
 from typing import Any
 
-from django.db.models import Q
+from django.db.models import Count, Q, Subquery
 
 from common.days import per_day
 
-from .models import Availability, Listing, Review
+from .models import Availability, ListerKind, Listing, Review
 
 # What a place's two independent states come to, as staff ask for them.
 STATES: dict[str, Q] = {
@@ -17,6 +17,19 @@ STATES: dict[str, Q] = {
     "sent_back": Q(review=Review.REJECTED),
     "draft": Q(review=Review.DRAFT),
 }
+
+
+def multi_home_owners() -> Subquery:
+    """Current operators of at least two approved listings, including rented homes."""
+    return Subquery(
+        Listing.objects.filter(review=Review.APPROVED, lister_kind=ListerKind.OWNER)
+        .exclude(lister="")
+        .exclude(public_id__startswith="s-")
+        .values("lister")
+        .annotate(homes=Count("pk"))
+        .filter(homes__gte=2)
+        .values("lister")
+    )
 
 
 def _state(listing: Listing) -> str:

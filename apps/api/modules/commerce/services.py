@@ -8,15 +8,17 @@ from io import StringIO
 from typing import Any
 
 from django.db import transaction
-from django.db.models import OuterRef, Q, QuerySet, Subquery, Sum
+from django.db.models import F, OuterRef, Q, QuerySet, Subquery, Sum
 from django.db.models.functions import TruncMonth
+from django.utils import timezone
 
+from common import locks
 from common.problems import ApiProblem
 from modules.audit import services as audit
 from modules.identity import services as identity
 
 from .checkout import fees as fees
-from .models import Entry, Fee, Kind, ProInterest
+from .models import Entry, Fee, Kind, ProInterest, ProInterestMonth
 
 TREND = 6
 
@@ -192,11 +194,23 @@ def sponsored_until(now: datetime) -> Subquery:
 
 
 def interest(account: str, enabled: bool | None = None) -> bool:
-    if enabled is True:
-        ProInterest.objects.get_or_create(account=account)
-    elif enabled is False:
-        ProInterest.objects.filter(account=account).delete()
-    return ProInterest.objects.filter(account=account).exists()
+    if enabled is None:
+        return ProInterest.objects.filter(account=account).exists()
+    with transaction.atomic():
+        # Two tabs can send different keys for the same choice. Count a real
+        # transition only, and keep no history that identifies a former member.
+        locks.until_commit(f"pro-interest:{account}")
+        if enabled:
+            _, changed = ProInterest.objects.get_or_create(account=account)
+        else:
+            deleted, _ = ProInterest.objects.filter(account=account).delete()
+            changed = deleted > 0
+        if changed:
+            month = timezone.localdate().replace(day=1)
+            ProInterestMonth.objects.get_or_create(month=month)
+            field = "joined" if enabled else "withdrawn"
+            ProInterestMonth.objects.filter(month=month).update(**{field: F(field) + 1})
+    return enabled
 
 
 def forget(account: str) -> None:

@@ -5,7 +5,7 @@
 - directory.py: every place, for staff.
 """
 
-from .directory import STATES, added_per_day, oldest_waiting, places
+from .directory import STATES, added_per_day, multi_home_owners, oldest_waiting, places
 from .facts import (
     CommuteFacts,
     ContactChoice,
@@ -76,6 +76,7 @@ __all__ = [
     "listing_changed",
     "load_sample",
     "lock_represented",
+    "multi_home_owners",
     "oldest_waiting",
     "places",
     "promotion_window",

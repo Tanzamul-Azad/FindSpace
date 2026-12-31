@@ -257,6 +257,11 @@ class PayBoostView(APIView):
 class InterestSerializer(serializers.Serializer[dict[str, bool]]):
     interested = serializers.BooleanField()
 
+    def validate_interested(self, value: bool) -> bool:
+        if type(self.initial_data.get("interested")) is not bool:
+            raise serializers.ValidationError("Use a boolean to set interest.")
+        return value
+
 
 class InterestView(APIView):
     permission_classes = [IsAuthenticated]
