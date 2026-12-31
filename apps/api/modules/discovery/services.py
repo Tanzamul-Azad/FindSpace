@@ -124,7 +124,14 @@ def refresh(public_id: str) -> None:
             for commute in facts.commutes
         ],
     }
-    before = DiscoverableUnit.objects.filter(public_id=public_id).first()
+    # A replica can still show the previous vacancy. Alert decisions must
+    # compare against the same database as the write.
+    before = (
+        DiscoverableUnit.objects.using("default")
+        .filter(public_id=public_id)
+        .only("confirmed_at", *_SUITS)
+        .first()
+    )
     unit, _ = DiscoverableUnit.objects.update_or_create(
         public_id=public_id,
         defaults={
@@ -164,7 +171,7 @@ def rebuild() -> int:
     for public_id in public_ids:
         refresh(public_id)
     DiscoverableUnit.objects.exclude(public_id__in=public_ids).delete()
-    return DiscoverableUnit.objects.count()
+    return DiscoverableUnit.objects.using("default").count()
 
 
 @dataclass(frozen=True)
@@ -338,29 +345,25 @@ def summary(query: Query, now: datetime) -> Summary:
         )
         for row in ranked
     ]
-    totals = units.aggregate(
-        oldest=Min("confirmed_at"),
-        today=Count("pk", filter=Q(available_from__lte=today)),
+    # The relaxed counts already scan the fresh set. Compute availability in
+    # that same statement so all totals use one snapshot and one round trip.
+    matches = _conditions(query, query.include_unknown)
+    week_end = today + timedelta(days=7)
+    loose_filters = _without_each(query)
+    totals = fresh(now).aggregate(
+        oldest=Min("confirmed_at", filter=matches or None),
+        today=Count("pk", filter=matches & Q(available_from__lte=today)),
         week=Count(
-            "pk", filter=Q(available_from__gt=today, available_from__lte=today + timedelta(days=7))
+            "pk", filter=matches & Q(available_from__gt=today, available_from__lte=week_end)
         ),
-        later=Count("pk", filter=Q(available_from__gt=today + timedelta(days=7))),
+        later=Count("pk", filter=matches & Q(available_from__gt=week_end)),
+        **{
+            f"without_{key}": Count("pk", filter=_conditions(loose, loose.include_unknown) or None)
+            for key, loose in loose_filters.items()
+        },
     )
     oldest = totals.pop("oldest")
-    loose_filters = _without_each(query)
-    # Django resolves references against earlier aggregate aliases. Keep them
-    # distinct from real columns such as "area" regardless of filter order.
-    aggregates = (
-        fresh(now).aggregate(
-            **{
-                f"without_{key}": Count("pk", filter=_conditions(loose, loose.include_unknown))
-                for key, loose in loose_filters.items()
-            }
-        )
-        if loose_filters
-        else {}
-    )
-    counts = {key: aggregates[f"without_{key}"] for key in loose_filters}
+    counts = {key: totals.pop(f"without_{key}") for key in loose_filters}
     return Summary(blocks, oldest, totals, counts)
 
 
