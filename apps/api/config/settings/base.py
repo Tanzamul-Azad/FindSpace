@@ -252,6 +252,8 @@ SPECTACULAR_SETTINGS = {
         "ListingGenderEnum": ["female", "male", "any"],
         "PersonGenderEnum": ["woman", "man", "unsaid"],
         "LandmarkEnum": "modules.geo.travel.LANDMARK_SLUGS",
+        "ReviewDecisionEnum": "modules.inventory.models.Decision.values",
+        "SponsorshipDecisionEnum": "modules.trust.models.Screening.values",
         "CheckKindEnum": "modules.verification.models.CheckKind.values",
         "PhotoKindEnum": "modules.inventory.models.PhotoKind.values",
         "SentBackReasonEnum": "modules.inventory.models.SentBackReason.values",
