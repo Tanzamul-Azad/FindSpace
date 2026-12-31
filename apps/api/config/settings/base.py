@@ -90,14 +90,19 @@ if env("DATABASE_REPLICA_URL", default=""):
     DATABASES["replica"] = env.db("DATABASE_REPLICA_URL")
     DATABASES["replica"]["CONN_MAX_AGE"] = DATABASES["default"]["CONN_MAX_AGE"]
     DATABASES["replica"]["CONN_HEALTH_CHECKS"] = True
-# Connection URL options, including TLS and application_name, survive these
-# defaults. Apply the same limits to the optional public read replica.
-apply_timeouts(
-    DATABASES,
-    connect_seconds=env.int("DATABASE_CONNECT_TIMEOUT_S", default=3),
-    statement_ms=env.int("DATABASE_STATEMENT_TIMEOUT_MS", default=5000),
-    lock_ms=env.int("DATABASE_LOCK_TIMEOUT_MS", default=1500),
-)
+
+
+def configure_databases(*, production: bool) -> None:
+    # Connection-per-request development servers and test schema resets need
+    # different budgets from the persistent connections in production.
+    apply_timeouts(
+        DATABASES,
+        connect_seconds=env.int("DATABASE_CONNECT_TIMEOUT_S", default=3 if production else 10),
+        statement_ms=env.int("DATABASE_STATEMENT_TIMEOUT_MS", default=5000 if production else 0),
+        lock_ms=env.int("DATABASE_LOCK_TIMEOUT_MS", default=1500 if production else 0),
+    )
+
+
 DATABASE_ROUTERS = ["common.db_router.ReplicaRouter"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -10,9 +10,11 @@ from .base import (
     GOOGLE_CLIENT_SECRET,
     REDIS_URL,
     SITE_STAGE,
+    configure_databases,
     env,
 )
 
+configure_databases(production=True)
 if SITE_STAGE not in ("preview", "live"):
     raise ImproperlyConfigured("SITE_STAGE must be preview or live")
 if SITE_STAGE == "live" and not (
