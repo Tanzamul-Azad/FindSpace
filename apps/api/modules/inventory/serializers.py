@@ -137,7 +137,7 @@ class PlaceSerializer(serializers.Serializer[dict[str, Any]]):
     version = serializers.IntegerField()
     review = serializers.CharField()
     availability = serializers.ChoiceField(Availability.values)
-    evidenceUntil = serializers.DateTimeField(allow_null=True)  # noqa: N815
+    evidenceUntil = serializers.DateTimeField(allow_null=True, required=False)  # noqa: N815
     confirmedAt = serializers.DateTimeField(allow_null=True)  # noqa: N815
     category = serializers.CharField(allow_null=True)
     block = serializers.CharField(allow_null=True)

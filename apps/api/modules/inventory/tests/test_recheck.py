@@ -52,3 +52,17 @@ def test_vacancy_and_evidence_have_separate_deadlines(make_listing: MakeListing)
     listing = make_listing(confirmed_at=now - timedelta(days=14))
     assert not discovery.is_shown(listing.public_id, now)
     assert review.recheck_due(now) == 0
+
+
+def test_sample_and_real_owners_see_distinct_review_states(make_listing: MakeListing) -> None:
+    from .. import lister
+
+    sample = make_listing(public_id="s-5050")
+    real = make_listing()
+    now = timezone.now()
+    for place in (real, sample):
+        verification.record_check(place.public_id, "site_visit", False, now)
+    assert "evidenceUntil" not in lister.view(sample)
+    assert lister.view(real)["evidenceUntil"] is None
+    assert discovery.is_shown(sample.public_id, now)
+    assert not discovery.is_shown(real.public_id, now)

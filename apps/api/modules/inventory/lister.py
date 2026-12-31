@@ -118,7 +118,12 @@ def view(listing: Listing, checks: list[tuple[str, datetime]] | None = None) -> 
         checks = verification.in_window(checks, timezone.now())
     expiry = verification.deadline(checks)
     return {
-        "evidenceUntil": expiry.isoformat() if expiry else None,
+        # Samples illustrate different combinations of checks and have no renewal cycle.
+        **(
+            {}
+            if listing.public_id.startswith("s-")
+            else {"evidenceUntil": expiry.isoformat() if expiry else None}
+        ),
         "id": listing.public_id,
         "version": listing.version,
         "review": listing.review,
