@@ -1,6 +1,12 @@
 # Project status
 
-Last updated: 27 Dec 2026. Update this file at the end of every working session.
+Last updated: 31 Dec 2026. Update this file at the end of every working session.
+
+## Level 4 pricing, policy and product decisions (41–48) · 31 December 2026
+
+- Standard publication is permanently free under [ADR 0023](adr/0023-free-listings.md). Optional Boost choices are reversible. Only a verified payment may start a clearly labelled placement in matching results. Checkout remains off.
+- Owner Pro records interest only. Campaign proposals go to staff review. Pricing, financial terms, paid delivery and subscriptions remain subject to approval. Live assistant answers stay local. The proposed 90-day staff check renewal is separate from 14-day vacancy confirmation.
+- [Decisions, research and acceptance results](level-4.md) cover the migrations, operator report, brand, authorship and release dependencies. Local verification covered 447 API, 136 web, 15 language and 214 applicable browser cases across runs.
 
 ## Level 3 rental journey (31–40) · 27 December 2026
 
@@ -56,7 +62,7 @@ Last updated: 27 Dec 2026. Update this file at the end of every working session.
 - Still under the old name, on purpose: the Google Cloud project (its id cannot change), the database and `bharaghor-local` folder of the local set-ups (renaming them would strand existing data), and the shared sample password. The product previews were refreshed on 27 December.
 - Without a graphics card the 3D street held the landing page for up to 5.6 seconds, which failed the deck's browser test on main. The photo now stands in there. Browsers do not always admit that they draw in software, so the name of the renderer is read too (`graphics.ts`); the test failed 3 times in 3 with GitHub's kind of browser and then passed 4 in 4. With a graphics card nothing changes.
 - The logo is now a vector (`public/icons/findspace.svg` and `findspace-inverse.svg`, drawn from the same artwork) in place of the PNGs, so it stays sharp at every size. A broken corner in its p is mended. It is 128 px wide in the desktop header (was 155) and 114 px on a 390 px phone (was 136), with its lettering centred on the links. Below about 100 px, in message samples and footer columns, the name is plain text.
-- Open: the landing page says listing is free, while Terms, Help, the listing form, the assistant and ADR 0019 still say ৳299 once.
+- Resolved on 31 December under ADR 0023. All standard posting is free.
 
 ## FindSpace branding · 26 December 2026
 
@@ -68,7 +74,7 @@ Last updated: 27 Dec 2026. Update this file at the end of every working session.
 ## Landing deck, pricing and sponsorship · 26 December 2026
 
 - The desktop rental deck keeps the first card visible on approach. One gesture plays a reversible rise and fan. The two phases no longer write the same transforms at once. The animation follows scroll speed and catches up as the deck leaves the viewport. Compact layouts retain native scrolling.
-- The home and listing entry pages show free standard listings. Optional single-listing Boost is presented with proposed 3-day and 7-day rates pending checkout and delivery. The legacy fee references in Terms, Help and the assistant still need policy alignment before launch.
+- The home and listing entry pages show free standard listings. Optional single-listing Boost is presented with proposed 3-day and 7-day rates pending checkout and delivery. Level 4 aligned Terms, Help and the assistant with the free policy.
 - The branded advertising page collects contact details, target area, optional budget and proposal. Staff receive a question with a reference. Set ADVERTISING_INBOX, EMAIL_URL (SMTP) and DEFAULT_FROM_EMAIL on the API to forward a copy with the applicant as Reply-To. Without delivery settings the proposal stays in the staff queue.
 
 ## Adaptive landing mark and phone video · 26 December 2026
@@ -441,6 +447,10 @@ See `adr/`. Short form:
 - 0015 All of Dhaka from the start.
 - 0016 Smart features run on rules and our own data.
 - 0017 One admin console; a log and a money book that cannot be rewritten.
-- 0018 An assistant on rules, with Gemini when there is a key; alerts at the moment a home is vacant.
-- 0019 One price for owners, once per place; Owner Pro later.
+- 0018 Assistant and vacancy alerts. Level 4 now requires explicit preview routing and consent.
+- 0019 Historical publishing charge, superseded by 0023.
 - 0020 Staff give a code from their phone before the console opens.
+
+- 0021 Release guards.
+- 0022 Owner approval and historical fees. Owner consent remains required.
+- 0023 Free standard listings and optional promotion.
