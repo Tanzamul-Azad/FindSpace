@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from django.utils import timezone
 
+from common.problems import ApiProblem
 from conftest import Api, MakeListing, person
 from modules.discovery import services as discovery
 
@@ -109,3 +110,55 @@ def test_ineligible_home_cannot_reserve_boost(api: Api, make_listing: MakeListin
             == 409
         )
     assert not Fee.objects.exists()
+
+
+def test_terminal_failure_can_be_replaced_but_a_settlement_cannot_be_reused(
+    api: Api, make_listing: MakeListing
+) -> None:
+    person("u-promo", "Owner", phone="01812345678")
+    owner = api.sign_in()["user"]["id"]
+    listing = make_listing(lister=owner).public_id
+    first = Fee.objects.create(
+        listing=listing, payer=owner, days=3, amount=200, offer=promotion.VERSION, state="pending"
+    )
+    checkout._settle(first, {"status": "failed"})
+    overview = promotion.choose(listing, owner, 7, promotion.VERSION, first.pk)
+    assert overview["order"]["days"] == 7
+    first.refresh_from_db()
+    assert not first.current
+    assert first.state == "failed"
+    second = Fee.objects.get(current=True)
+    second.state = "pending"
+    second.save(update_fields=["state"])
+    paid = {"status": "paid", "settlement": "unique-ref", "method": "bkash"}
+    checkout._settle(second, paid)
+    checkout._settle(first, paid)
+    other = Fee.objects.create(
+        listing=make_listing(lister=owner).public_id,
+        payer=owner,
+        days=7,
+        amount=300,
+        offer=promotion.VERSION,
+        state="pending",
+    )
+    with pytest.raises(ApiProblem, match="CHECKOUT_UNAVAILABLE"):
+        checkout._settle(other, paid)
+    assert Entry.objects.count() == 1
+    assert Entry.objects.get().amount == 300
+    other.refresh_from_db()
+    assert other.state == "pending"
+
+
+def test_hidden_inventory_stops_promotions_immediately(api: Api, make_listing: MakeListing) -> None:
+    from modules.verification import services as verification
+
+    person("u-promo", "Owner", phone="01812345678")
+    owner = api.sign_in()["user"]["id"]
+    listing = make_listing(lister=owner).public_id
+    order = Fee.objects.create(
+        listing=listing, payer=owner, days=3, amount=200, offer=promotion.VERSION, state="pending"
+    )
+    checkout._settle(order, {"status": "paid", "settlement": "vacancy-change", "method": "nagad"})
+    assert len(api.get("/v1/sponsored-matches").json()) == 1
+    verification.record_check(listing, "site_visit", False, timezone.now())
+    assert api.get("/v1/sponsored-matches").json() == []

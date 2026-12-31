@@ -414,6 +414,7 @@ def promoted(query: Query, now: datetime) -> list[dict[str, Any]]:
     # Only intersect the same filtered, fresh public cards. Organic order and cursors are untouched.
     cards = (
         _matching(query, now, query.include_unknown)
+        .filter(public_id__in=commerce.promoted_ids(now))
         .annotate(paid_until=commerce.sponsored_until(now))
         .filter(paid_until__isnull=False)
         .order_by("?")

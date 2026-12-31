@@ -1,4 +1,4 @@
-"""The money book and owner listing fees."""
+"""Money book, promotion windows and voluntary owner preferences."""
 
 import csv
 from collections import defaultdict
@@ -8,7 +8,7 @@ from io import StringIO
 from typing import Any
 
 from django.db import transaction
-from django.db.models import OuterRef, Q, Subquery, Sum
+from django.db.models import OuterRef, Q, QuerySet, Subquery, Sum
 from django.db.models.functions import TruncMonth
 
 from common.problems import ApiProblem
@@ -174,17 +174,20 @@ def as_csv(month: date) -> str:
     return out.getvalue()
 
 
+def _active(now: datetime) -> QuerySet[Fee]:
+    return Fee.objects.filter(
+        days__gt=0, state="paid", current=True, receipt__isnull=False, ends_at__gt=now
+    )
+
+
+def promoted_ids(now: datetime) -> Subquery:
+    # Let PostgreSQL start with the indexed, usually tiny set of paid windows.
+    return Subquery(_active(now).values("listing"))
+
+
 def sponsored_until(now: datetime) -> Subquery:
     """An active window bound to both the public place and its current lister."""
-    rows = Fee.objects.filter(
-        listing=OuterRef("public_id"),
-        payer=OuterRef("lister"),
-        days__gt=0,
-        state="paid",
-        current=True,
-        receipt__isnull=False,
-        ends_at__gt=now,
-    )
+    rows = _active(now).filter(listing=OuterRef("public_id"), payer=OuterRef("lister"))
     return Subquery(rows.values("ends_at")[:1])
 
 
