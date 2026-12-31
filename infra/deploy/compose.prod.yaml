@@ -81,7 +81,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     command: >
-      sh -ec "python manage.py migrate --noinput &&
+      sh -ec "python manage.py check --deploy &&
+              DATABASE_STATEMENT_TIMEOUT_MS=0 DATABASE_LOCK_TIMEOUT_MS=30000 python manage.py migrate --noinput &&
               python manage.py rebuild_search &&
               python manage.py migrate --check &&
               cp -r /app/staticfiles/. /srv/static/"
