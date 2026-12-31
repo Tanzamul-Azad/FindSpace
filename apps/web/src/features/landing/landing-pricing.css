@@ -102,10 +102,33 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+.landing .boost-offers small {
+  color: var(--color-on-midnight-muted);
+  line-height: 1.5;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.landing .boost-manage {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--color-on-midnight);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.landing .boost-manage:focus-visible {
+  outline: 2px solid var(--color-sun);
+  outline-offset: 3px;
+}
 .landing .boost-custom {
   grid-column: 1 / -1;
   padding-top: 16px;
   border-top: 1px solid color-mix(in srgb, var(--color-on-midnight) 30%, transparent);
+}
+.landing .boost-custom p {
+  max-width: 76ch;
 }
 .landing .boost-custom h4 {
   margin: 0;

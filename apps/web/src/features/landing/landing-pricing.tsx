@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { ArrowUpRight, Check } from 'lucide-react';
-import { formatTaka } from '@findspace/i18n/format';
+import { fill, formatTaka } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
 import type { LandingDictionary } from '@/i18n/dictionary';
 import { BrandText } from '@/components/wordmark';
 import './landing-pricing.css';
 
-import { boostOffers } from '@findspace/contracts';
+import { boostOffers, ownerPrices } from '@findspace/contracts';
 
 export function LandingPricing({ locale, t }: { locale: Locale; t: LandingDictionary }) {
   const p = t.landing.pricing;
@@ -34,7 +34,9 @@ export function LandingPricing({ locale, t }: { locale: Locale; t: LandingDictio
           {plans.map(({ key, copy, href }) => (
             <article key={key} className={`plan plan--${key}`}>
               <h3>{copy.who}</h3>
-              <p className="plan-price">{formatTaka(0, locale)}</p>
+              <p className="plan-price">
+                {formatTaka(key === 'owner' ? ownerPrices.place : 0, locale)}
+              </p>
               <ul className="plan-perks">
                 {copy.perks.map((perk) => (
                   <li key={perk}>
@@ -57,16 +59,23 @@ export function LandingPricing({ locale, t }: { locale: Locale; t: LandingDictio
             <p className="pricing-boost-note">{p.boost.note}</p>
           </div>
           <ul className="boost-offers" aria-label={p.boost.rates}>
-            {boostOffers.map(({ key, price }) => (
+            {boostOffers.map(({ key, price, days }) => (
               <li key={key}>
                 <span>{p.boost[key]}</span>
                 <strong>{formatTaka(price, locale)}</strong>
+                <small>
+                  {fill(p.boost.daily, { price: formatTaka(Math.round(price / days), locale) })}
+                </small>
               </li>
             ))}
           </ul>
           <div className="boost-custom">
             <h4>{p.boost.customTitle}</h4>
             <p>{p.boost.customBody}</p>
+            <Link className="boost-manage" href={`/${locale}/host`}>
+              {p.boost.manage}
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
           </div>
         </section>
 

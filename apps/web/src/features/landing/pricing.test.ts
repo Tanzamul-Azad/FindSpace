@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { ownerPrices } from '@findspace/contracts';
-import { formatTaka } from '@findspace/i18n/format';
+import { boostOffers, ownerPrices } from '@findspace/contracts';
+import { fill, formatTaka } from '@findspace/i18n/format';
 import { locales } from '@findspace/i18n/locales';
 
 it.each(locales)('keeps standard listings free throughout the product (%s)', async (locale) => {
@@ -21,3 +21,20 @@ it.each(locales)('keeps standard listings free throughout the product (%s)', asy
   expect(list.intro.body).not.toMatch(/৳[\d০-৯]/);
   for (const [price] of text.matchAll(/৳[\d০-৯]+(?:,[\d০-৯]+)*/g)) expect([month]).toContain(price);
 });
+
+it.each(locales)(
+  'separates optional, one-off Boost prices from the daily comparison (%s)',
+  async (locale) => {
+    const { landing } = (
+      await import(`../../../../../packages/i18n/messages/landing.${locale}.json`)
+    ).default;
+    const copy = landing.pricing.boost;
+    expect(copy.note).toMatch(/Proposed|প্রস্তাবিত/);
+    expect(copy.body).toMatch(/stay free|সবসময় ফ্রি/);
+    for (const { days, price, key } of boostOffers) {
+      expect(copy[key]).toContain(new Intl.NumberFormat(locale).format(days));
+      const amount = formatTaka(Math.round(price / days), locale);
+      expect(fill(copy.daily, { price: amount })).toContain(amount);
+    }
+  },
+);

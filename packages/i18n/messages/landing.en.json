@@ -203,19 +203,21 @@
         ]
       },
       "boost": {
-        "title": "Choose when to boost a listing",
-        "body": "Give a home extra visibility in matching searches. Standard listings stay free.",
-        "note": "Proposed launch rates · one payment per boosted listing",
+        "title": "Boost a listing",
+        "body": "Show your home in a Sponsored spot when it matches a renter’s search. Standard listings stay free.",
+        "note": "Proposed price per Boost · no automatic renewal",
         "rates": "Proposed Boost packages",
         "short": "3 days",
         "week": "7 days",
-        "customTitle": "How it works",
-        "customBody": "Pick a home and a duration. We label extra placements Sponsored and limit repeat views. No automatic renewal or guaranteed enquiries. Payment is not open yet."
+        "customTitle": "Before you choose",
+        "customBody": "Save a plan on an approved, vacant home. Payments are closed. Saving does not start a campaign. Repeat views are limited per browser and enquiries aren’t guaranteed.",
+        "daily": "About {price}/day",
+        "manage": "Review my listings"
       },
       "sponsor": {
         "title": "Advertise with FindSpace",
-        "body": "Reach people moving into your area. Promote a local service, sponsor a neighbourhood guide or introduce a new housing project.",
-        "cta": "Send a proposal"
+        "body": "Propose a local offer, a neighbourhood guide or a housing project. Choose text, an image or a short video where supported. Our team reviews the proposal before quoting a price.",
+        "cta": "Explore ad formats"
       }
     },
     "voices": {
