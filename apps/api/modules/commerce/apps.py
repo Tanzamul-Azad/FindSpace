@@ -7,6 +7,11 @@ class CommerceConfig(AppConfig):
     verbose_name = "Money"
 
     def ready(self) -> None:
+        from common import events
+
+        from . import services
         from .checkout import start_date
+
+        events.subscribe(events.ACCOUNT_DELETED, services.forget)
 
         start_date()

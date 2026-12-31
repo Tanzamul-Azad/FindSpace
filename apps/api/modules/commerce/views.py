@@ -241,3 +241,33 @@ class PayBoostView(APIView):
             listing, identity.signed_in_id(request.user), data.validated_data["reference"]
         )
         return Response({"url": url}, headers={"Cache-Control": "private, no-store"})
+
+
+class InterestSerializer(serializers.Serializer[dict[str, bool]]):
+    interested = serializers.BooleanField()
+
+
+class InterestView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(responses=InterestSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(
+            {"interested": services.interest(identity.signed_in_id(request.user))},
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+    @extend_schema(request=InterestSerializer, responses=InterestSerializer)
+    @idempotent
+    def post(self, request: Request) -> Response:
+        data = InterestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(
+            {
+                "interested": services.interest(
+                    identity.signed_in_id(request.user), data.validated_data["interested"]
+                )
+            }
+        )

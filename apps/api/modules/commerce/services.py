@@ -16,7 +16,7 @@ from modules.audit import services as audit
 from modules.identity import services as identity
 
 from .checkout import fees as fees
-from .models import Entry, Fee, Kind
+from .models import Entry, Fee, Kind, ProInterest
 
 TREND = 6
 
@@ -186,3 +186,16 @@ def sponsored_until(now: datetime) -> Subquery:
         ends_at__gt=now,
     )
     return Subquery(rows.values("ends_at")[:1])
+
+
+def interest(account: str, enabled: bool | None = None) -> bool:
+    if enabled is True:
+        ProInterest.objects.get_or_create(account=account)
+    elif enabled is False:
+        ProInterest.objects.filter(account=account).delete()
+    return ProInterest.objects.filter(account=account).exists()
+
+
+def forget(account: str) -> None:
+    ProInterest.objects.filter(account=account).delete()
+    Fee.objects.filter(payer=account, days__gt=0, state="due").delete()

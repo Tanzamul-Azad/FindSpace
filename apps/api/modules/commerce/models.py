@@ -123,3 +123,13 @@ class Fee(models.Model):
 
     def __str__(self) -> str:
         return str(self.reference)
+
+
+class ProInterest(models.Model):
+    """A revocable preference. No customer, payment mandate or recurring entitlement."""
+
+    account = models.SlugField(primary_key=True, max_length=24)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.account
