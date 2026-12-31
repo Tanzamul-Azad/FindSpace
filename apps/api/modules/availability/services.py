@@ -5,6 +5,7 @@ version, so it can only answer for that place, and stops working after any chang
 """
 
 from datetime import datetime, timedelta
+from itertools import batched
 from typing import Any
 
 from django.conf import settings
@@ -79,12 +80,29 @@ def send_due(now: datetime) -> int:
     sent = 0
     oldest = now - settings.LISTING_CONFIRM_WINDOW
     places = inventory.confirmed_between(oldest, now - STAGES[0])
-    contacts = identity.contacts({place.lister for place in places})
+    # Skip rows already handed off. A pending or competing reservation still
+    # goes through the unique key and row lock below before any delivery.
+    pending = []
+    for group in batched(places, 500, strict=False):
+        delivered = set(
+            Reminder.objects.filter(
+                listing__in=[p.public_id for p in group],
+                confirmed_at__gt=oldest,
+                sent_at__isnull=False,
+            )
+            .order_by()
+            .values_list("listing", "confirmed_at", "stage")
+        )
+        for place in group:
+            assert place.confirmed_at is not None
+            stage = _stage(now - place.confirmed_at)
+            if (place.public_id, place.confirmed_at, stage) not in delivered:
+                pending.append((place, stage))
+    if not pending:
+        return 0
+    contacts = identity.contacts({place.lister for place, _ in pending})
     blocks = {block.slug: block for area in geo.areas() for block in area.blocks}
-    for place in places:
-        assert place.confirmed_at is not None  # confirmed_between only returns confirmed places
-        # A missed day never sends two at once: only the latest stage counts.
-        stage = _stage(now - place.confirmed_at)
+    for place, stage in pending:
         with transaction.atomic():
             reservation, new = Reminder.objects.select_for_update().get_or_create(
                 listing=place.public_id,
