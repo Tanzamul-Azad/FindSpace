@@ -358,3 +358,24 @@ def test_model_can_still_look_up_its_current_result(
         model.says(text="This room fits your search."),
     ]
     assert post(api, "room in rampura under 7000")["text"] == "This room fits your search."
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "বাড়ি নম্বর ১২",
+        "বাড়ি নম্বর ১২",
+        "জাতীয় পরিচয়",
+        "জাতীয় পরিচয়",
+        "পাসওয়ার্ড",
+        "বাসা নং ১২",
+        "বাড়ি নং ১২",
+        "এন আই ডি",
+        "house # 12",
+    ],
+)
+def test_private_address_and_identity_spellings_cannot_route_externally(
+    api: Api, google: Model, question: str
+) -> None:
+    post(api, question)
+    assert not google.sent

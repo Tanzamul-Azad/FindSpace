@@ -24,11 +24,16 @@ def redact(text: str) -> str:
     return text
 
 
+# Apply the same Unicode form to the patterns and the question. In Bengali,
+# letters such as ড় can be encoded as one character or a base plus a nukta.
 _PRIVATE = re.compile(
-    r"\b(?:pin|password|passcode|nid|passport|cvv|"
-    r"one[ -]?time (?:code|password)|verification code|o[ .-]*t[ .-]*p|"
-    r"house\s*(?:no|number|#)|address|api[_ -]?key)\b|"
-    r"ও[ .-]*টি[ .-]*পি|ঠিকানা|পাসওয়ার্ড|পাসওয়ার্ড|এনআইডি|জাতীয় পরিচয়|বাড়ি নম্বর|বাসা নম্বর",
+    _screen(
+        r"\b(?:pin|password|passcode|nid|passport|cvv|"
+        r"one[ -]?time (?:code|password)|verification code|o[ .-]*t[ .-]*p|"
+        r"address|api[_ -]?key)\b|\b(?:house|flat|holding)\s*(?:no\b|number\b|#)|"
+        r"ও[ .-]*টি[ .-]*পি|ঠিকানা|পাসওয়ার্ড|এন[ .-]*আই[ .-]*ডি|জাতীয়\s*পরিচয়|"
+        r"(?:বাড়ি|বাসা|ফ্ল্যাট|হোল্ডিং)\s*(?:নম্বর|নাম্বার|নং|#)"
+    ),
     re.I,
 )
 
