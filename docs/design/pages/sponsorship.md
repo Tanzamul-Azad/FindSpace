@@ -1,0 +1,5 @@
+# Advertising brief and review
+
+An advertiser needs to choose the placement, explain the offer, check its presentation and understand what sending does. Keep the existing contact form and use the same field and disclosure patterns as the help page. Group the creative choices directly under placement. Keep business contact, budget and private note out of the preview. On phones stack labels above inputs. The desk receives the written brief and retains a distinct reference.
+
+The [sponsorship research](../../level-4.md#44--business-sponsorship) supports clear labels and independent review. Start with text for all placements, a described landscape image for any placement and a short captioned video for a guide or housing project. Local offers stay compact. The media constraints are recommended preview specifications, not partner or network requirements. Include a text alternative and permission before submitting a media concept. Linking a file never starts transfer. A local preview is not proof of rights, accuracy or final encoding. Never count an inquiry or a quote as a live placement or sale.
