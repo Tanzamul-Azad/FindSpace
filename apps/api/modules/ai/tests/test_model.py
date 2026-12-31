@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from conftest import Api, MakeListing
 from modules.ai import gemini, openai, wire
-from modules.ai.private import redact
+from modules.ai.private import redact, unsafe_reply
 
 pytestmark = pytest.mark.django_db
 
@@ -212,7 +212,15 @@ def test_contact_details_are_taken_out() -> None:
     )
 
 
-@pytest.mark.parametrize("words", ["Visit https://example.invalid", "Guaranteed vacancy"])
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Visit https://example.invalid",
+        "Visit example.invalid",
+        "Guar\u200banteed vacancy",
+        "Guaranteed vacancy",
+    ],
+)
 def test_model_cannot_send_the_user_outside_or_guarantee_a_home(
     api: Api, make_listing: MakeListing, model: Model, words: str
 ) -> None:
@@ -313,4 +321,61 @@ def test_product_and_safety_answers_always_use_local_facts(
     assert answer["pages"][0] == page
     assert answer["search"] is None
     assert answer["go"] is None
+    assert not google.sent
+
+
+@pytest.mark.parametrize("question", ["my O\u200bTP is 123456", "ও টি পি ১২৩৪৫৬", "one-time code"])
+def test_private_codes_stay_local(api: Api, google: Model, question: str) -> None:
+    post(api, question)
+    assert not google.sent
+
+
+def test_hidden_separators_do_not_expose_numbers_or_domains() -> None:
+    assert not unsafe_reply("ভাড়ার তথ্য নিচে দেখুন।")
+    assert redact("call 01712\u2060/345678, 9000 rent") == "call [number], 9000 rent"
+    assert redact("shop.ex\u200bample/path") == "[link]"
+
+
+def test_model_cannot_fetch_unrelated_homes_or_unbounded_tool_batches(
+    api: Api, make_listing: MakeListing, model: Model
+) -> None:
+    make_listing(public_id="unrelated", category="room", rent=9500)
+    model.answers.append(model.says(("look_at_home", {"id": "unrelated"})))
+    assert post(api, "room in rampura under 4000")["places"] == []
+    assert len(model.sent) == 1
+    model.answers.append(model.says(*([SEARCH] * 5)))
+    assert post(api, "room in rampura under 4000")["places"] == []
+    assert len(model.sent) == 2
+
+
+def test_model_can_still_look_up_its_current_result(
+    api: Api, make_listing: MakeListing, model: Model
+) -> None:
+    make_listing(public_id="found", category="room", rent=5000)
+    model.answers += [
+        model.says(SEARCH),
+        model.says(("look_at_home", {"id": "found"})),
+        model.says(text="This room fits your search."),
+    ]
+    assert post(api, "room in rampura under 7000")["text"] == "This room fits your search."
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "বাড়ি নম্বর ১২",
+        "বাড়ি নম্বর ১২",
+        "জাতীয় পরিচয়",
+        "জাতীয় পরিচয়",
+        "পাসওয়ার্ড",
+        "বাসা নং ১২",
+        "বাড়ি নং ১২",
+        "এন আই ডি",
+        "house # 12",
+    ],
+)
+def test_private_address_and_identity_spellings_cannot_route_externally(
+    api: Api, google: Model, question: str
+) -> None:
+    post(api, question)
     assert not google.sent

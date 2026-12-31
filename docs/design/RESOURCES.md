@@ -3,6 +3,8 @@
 > Checked 10 Dec 2026 by reading each project's site/README. Star counts, prices and licences change, so re-check before buying or shipping.
 > Verdicts: **Adopt** (use now) · **Trial** (try on one surface) · **Reference** (read, don't install) · **Avoid**.
 
+The January 2027 review retained the existing design libraries and added no UI dependency. The Node 24 runtime and updated local database distribution are recorded in [third-party notices](../../THIRD_PARTY_NOTICES.md). Product references are linked from [saved places](pages/saved.md) and [account alerts](pages/account-alerts.md).
+
 ---
 
 ## 1. Agent skills (to stop "AI-slop" UI)

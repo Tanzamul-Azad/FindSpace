@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.fields import ExplicitBoolean
 from common.idempotency import idempotent
 from common.paging import PAGE
 from common.permissions import StaffPermission
@@ -49,7 +50,7 @@ class StaffQuestionsSerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class AnswerInputSerializer(serializers.Serializer[dict[str, Any]]):
-    reviewed = serializers.BooleanField(default=False)
+    reviewed = ExplicitBoolean(default=False)
     screening = serializers.ChoiceField(Screening.values, default="")
     answer = serializers.CharField(min_length=3, max_length=2000)
 

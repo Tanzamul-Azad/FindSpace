@@ -113,6 +113,16 @@ test('an alert is stopped, and the account deleted for good', async ({ page }) =
 
   await page.goto('/en/me');
   const alerts = section(page, 'Alerts');
+  await alerts.getByRole('button', { name: 'Pause 7 days' }).click();
+  await expect(alerts).toContainText('Paused until');
+  await page.reload();
+  await expect(alerts).toContainText('Paused until');
+  await page.goto('/bn/me');
+  await main(page).getByRole('button', { name: 'আবার চালু করুন', exact: true }).click();
+  await expect(main(page).getByRole('button', { name: '৩০ দিন বিরতি' })).toBeVisible();
+  await page.goto('/en/me');
+  await alerts.getByRole('button', { name: 'Pause 30 days' }).click();
+  await expect(alerts.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
   await alerts.getByRole('button', { name: 'Stop the alert for Mess seats in Banasree' }).click();
   await expect(alerts).toContainText('None yet');
   await page.reload();

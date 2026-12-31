@@ -30,7 +30,7 @@ def discard_messages(addresses: list[str]) -> None:
 def run_later(task: Any, *args: Any, transient: bool = False, coalesce: bool = False) -> None:
     if settings.CELERY_TASK_ALWAYS_EAGER:
         transaction.on_commit(lambda: task.delay(*args))
-    elif transient or args[-1] in ("sign_in_code", "owner_code"):
+    elif transient or (args and args[-1] in ("sign_in_code", "owner_code")):
         transaction.on_commit(
             lambda: task.apply_async(
                 args=args, expires=settings.AUTH_CODE_TTL, argsrepr="(redacted)"
@@ -53,7 +53,6 @@ def run_later(task: Any, *args: Any, transient: bool = False, coalesce: bool = F
 def drain() -> int:
     from django.core.cache import cache
 
-    cache.set("jobs:last-drain", timezone.now().timestamp(), 90)
     count = 0
     for _ in range(50):
         with transaction.atomic():
@@ -84,4 +83,6 @@ def drain() -> int:
             else:
                 job.delete()
                 count += 1
+    # A started worker with a failing database must not report success.
+    cache.set("jobs:last-drain", timezone.now().timestamp(), 90)
     return count

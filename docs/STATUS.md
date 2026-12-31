@@ -1,6 +1,37 @@
 # Project status
 
-Last updated: 31 Dec 2026. Update this file at the end of every working session.
+Last updated: 1 Jan 2027. Update this file at the end of every working session.
+
+## Pre-launch review · 1 January 2027
+
+- [Current handoff](../SESSION_HANDOFF.md) covers the local branch after `00ce067`. The project remains in preview. No push or deployment. The release controls in [ADR 0023](adr/0023-free-listings.md) remain unchanged.
+- Node 24, Next.js 16.5.3, Psycopg 3.3.11 and PostgreSQL 16.16 for new Windows installs. The existing development cluster was left alone. [Operator checks](runbooks/release.md#database-and-application-preflight) describe the migrations, origin and sender validation, service-specific wait budgets, job health, release order and rollback. Readiness reports a recent successful poll and checks the oldest pending job. Public search has a shared expiry budget, environment separation and a bounded fallback for cache faults.
+- [Account alerts](design/pages/account-alerts.md) keep saved searches through a timed pause. Daily alerts skip early match work. Already delivered vacancy reminders skip per-place locks. [Saved comparison](design/pages/saved.md) shows cash by duration, minimums, unknowns and comparable journeys. Safety warnings distinguish map pins from verification requests. Pilot supply excludes samples. The inventory audit on the untouched sample projection reported 105 visible, 40 vacant today, 21 areas, 25 partial estimates, eight unknown advances and zero non-sample homes.
+- On generated examples, budget and multi-filter summaries took two SQL statements instead of three. Original 105-row PostgreSQL 16.11 p95 for no filter, budget and seat/Wi-Fi was 4.03/4.88/5.96 ms. After the change on 16.11 it was 4.29/4.42/6.30 ms. A fresh 16.16 cluster gave 3.67/3.87/5.26 ms. These were 50 warm calls per case. No general latency improvement is assumed.
+- At 100k repeated sample rows, local p95 was 793/433/227 ms over 20 calls per filter. An [opt-in test](../apps/api/modules/discovery/tests/benchmark_search.py) with four different fixtures in one block reached 1754/748/560 ms while Chrome was active. The tests validate counts, order stability and query limits. Different fixtures and host load preclude direct latency comparisons. Measure sustained traffic before scaling.
+- Full API suite passed 561 tests, with three additional opt-in benchmark cases. Web passed 156 tests plus 15 language checks. Two Chrome runs each passed 228 cases with 22 layout exclusions. The second used a restored synthetic database. Checked 24 bilingual viewport combinations. Next production build, ESLint, TypeScript, Ruff, Python typing, Django checks, schema and migrations passed. Existing HSTS preload suppression remains. The local restore took about 39 seconds and all twelve inventory counters matched before browser testing.
+- Initial overlapping suites exposed connection timeouts and test teardown failures. Limits are now environment-specific. The long disk-synced teardown run was interrupted and the complete API suite rerun against a disposable test cluster. The preview retains normal disk sync. Docker, remote CI, real devices, off-host backup, external delivery and live checkout were outside this local run. Three ESLint plugin peer ranges still end at version 9.
+
+## Smoother map resizing · 31 December 2026
+
+- The divider follows the latest pointer position each frame. MapLibre redraws against the current panel size before paint. Prices need a little extra room to reappear after a collision. The full-screen close control keeps a clear tap target on rotation.
+- The feed keeps a visible listing in view as columns change. Only visible cards ease into a new width. Reduced motion skips both easing steps. [Regression coverage](../apps/web/e2e/map-divider.spec.ts) includes changing columns in both directions and cancelling a drag.
+- Four local Chrome drags at 1142 and 1280 px kept the canvas within 0.5 CSS px of the inner panel in sampled frames. The largest discrepancy before this change was 16 px. These measurements describe the local preview. Physical phone testing remains outstanding.
+
+## Level 4 acceptance review · 31 December 2026
+
+- [Review, sources and individual revisions](level-4.md#release-review--31-december-2026) cover tasks 41–48. General posting remains free. Boost checks the saved order again after the hosted call. A failed legacy attempt no longer waits indefinitely. Unsettled receipts, proposals and Pro preferences never count as income.
+- Apply `commerce.0005_pro_interest_month` before new Pro writes. [Operator reporting](../apps/api/modules/commerce/README.md) distinguishes anonymous monthly changes from active multi-home interest. No historical backfill. Media rights, reviewer confirmation and Pro preferences require actual booleans.
+- Verification now handles future timestamps and explicit withdrawals. Branding tests compare the actual outlines and installed image sizes. The assistant limits lookups, screens split identity and address terms, and keeps live routing local.
+- The local run passed 520 API, 153 web, 15 language and 227 Chromium browser tests on synthetic data. The final browser run excluded 21 cases by layout. The last change to preview-only private spelling detection is covered by the full API rerun. Checked production build, lint, formatting, types, migrations and OpenAPI. Checked the sample preview with 105 listings, map-to-card focus and assistant comparison.
+- External payment and model tests used controlled responses. No provider sandbox, real charges, physical-device checks, independent legal review, external publishing or deployment. See [release gates](level-4.md#financial-and-release-controls-across-4144).
+
+## Resizable search map · 31 December 2026
+
+- A sticky 44 px divider lets renters change the map with a pointer, touch or keyboard from 1024 px. The smaller map keeps its proportions within the available height. The feed grows existing cards until another 17 rem column fits.
+- Pull 24 px past the minimum map width of 256 px to close it. Reopening or double-clicking restores the normal 64/36 split. Escape cancels an active drag. The full-screen map stays available at smaller widths.
+- Auto-fit the results until the renter pans or zooms. Prices at the edge can collapse to dots and move inward on focus. Keep locations approximate.
+- Local verification covers [divider behaviour](../apps/web/e2e/map-divider.spec.ts), English and Bangla layouts from 390 to 1440 px, real tile rendering in Chrome, simulated touch, panel recovery, keyboard interaction and the listing jump. Physical devices remain unverified.
 
 ## Listing lifecycle check · 31 December 2026
 

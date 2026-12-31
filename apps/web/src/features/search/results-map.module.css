@@ -1,4 +1,9 @@
-/* Price marker at a block's centre. Colour states switch instantly; only transform animates. */
+/* Let the browser rasterize text in place. A permanent transform layer
+   leaves fractional label positions blurry on standard-density screens. */
+.map .price {
+  will-change: auto;
+}
+
 /* MapLibre positions markers absolutely; that also anchors the hit area below. */
 .price {
   z-index: 1;
@@ -41,6 +46,7 @@
 .price:focus-visible,
 .price[data-active='true'] {
   z-index: 2;
+  translate: var(--nudge, 0 0);
 }
 .price[data-active='true'],
 .price:hover {

@@ -33,7 +33,7 @@ class PendingJob(models.Model):
     arguments = models.JSONField()
     # Only identical alerts awaiting delivery share a key. Deletion frees it for a later event.
     dedupe_key = models.CharField(max_length=64, null=True, blank=True, unique=True, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     due = models.DateTimeField(db_index=True)
     attempts = models.PositiveIntegerField(default=0)
 

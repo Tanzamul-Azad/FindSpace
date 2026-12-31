@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from common.fields import ExplicitBoolean
 from common.idempotency import idempotent, require_key
 from common.permissions import StaffPermission
 from common.problems import ApiProblem
@@ -210,6 +211,11 @@ class ChooseBoostSerializer(serializers.Serializer[dict[str, Any]]):
 class PayBoostSerializer(serializers.Serializer[dict[str, Any]]):
     reference = serializers.UUIDField()
 
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if set(self.initial_data) != {"reference"}:
+            raise serializers.ValidationError("Checkout only accepts the saved order reference.")
+        return attrs
+
 
 class BoostView(APIView):
     permission_classes = [IsAuthenticated]
@@ -250,7 +256,7 @@ class PayBoostView(APIView):
 
 
 class InterestSerializer(serializers.Serializer[dict[str, bool]]):
-    interested = serializers.BooleanField()
+    interested = ExplicitBoolean()
 
 
 class InterestView(APIView):

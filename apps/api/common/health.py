@@ -18,13 +18,19 @@ class HealthView(APIView):
     authentication_classes: list[type] = []
 
     @extend_schema(
-        responses=inline_serializer("Health", {"status": serializers.CharField()}),
+        responses={
+            200: inline_serializer("Health", {"status": serializers.CharField()}),
+            503: None,
+        },
         auth=[],
     )
     def get(self, request: Request) -> Response:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
-        return Response({"status": "ok"})
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+        except DatabaseError:
+            return Response(status=503, headers={"Cache-Control": "no-store"})
+        return Response({"status": "ok"}, headers={"Cache-Control": "no-store"})
 
 
 class ReadyView(HealthView):

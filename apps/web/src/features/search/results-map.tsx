@@ -100,17 +100,25 @@ function MapCanvas({
       queueMicrotask(fail);
       return;
     }
+    const bounds = boundsOf(blocks);
+    const close = full
+      ? container.current.closest('dialog')?.querySelector<HTMLElement>('[data-map-close]')
+      : null;
+    // Leave room for prices, the neighbourhood note and the controls.
+    const fit = {
+      padding: { top: 108, right: 72, bottom: full ? 124 : 64, left: 64 },
+      maxZoom: 14.5,
+      duration: 0,
+    };
     let map: maplibregl.Map;
     try {
       map = new maplibregl.Map({
         container: container.current,
         style: STYLE_URL,
-        bounds: boundsOf(blocks),
-        // The note at the top must not cover a price.
-        fitBoundsOptions: {
-          padding: { top: 108, right: 72, bottom: 64, left: 64 },
-          maxZoom: 14.5,
-        },
+        bounds,
+        fitBoundsOptions: fit,
+        // Resize with the panel before paint, without the library's 50 ms throttle.
+        trackResize: false,
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -193,32 +201,88 @@ function MapCanvas({
       el.addEventListener('mouseleave', () => highlight(null));
       el.addEventListener('click', () => select(block.id, reduceMotion));
       markers.set(block.id, el);
-      new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -6] })
+      new maplibregl.Marker({
+        element: el,
+        anchor: 'bottom',
+        offset: [0, -6],
+        subpixelPositioning: true,
+      })
         .setLngLat([block.center[0], block.center[1]])
         .addTo(map);
     }
 
-    // Zoomed out over the whole city, prices that would cover an earlier one shrink to a dot.
+    // Keep a dot at the block when the price would overlap or run off the map.
+    // A highlighted label may shift inward, but the block itself never moves.
     const widths = new Map([...markers].map(([id, el]) => [id, el.offsetWidth]));
+    let resizing = false;
     const makeRoom = () => {
+      if (resizing || !markers.size) return;
       const kept: { x: number; y: number; half: number }[] = [];
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
+      // Read the real thumb target, including the device's bottom safe area.
+      const closeTop = close?.offsetTop ?? height;
+      const closeHalf = (close?.offsetWidth ?? 0) / 2;
       for (const block of blocks) {
         const el = markers.get(block.id);
         if (!el) continue;
         const { x, y } = map.project([block.center[0], block.center[1]]);
         const half = (widths.get(block.id) ?? 0) / 2;
-        const covered = kept.some(
-          (other) =>
-            Math.abs(other.x - x) < other.half + half + PRICE_ROOM.x &&
-            Math.abs(other.y - y) < PRICE_ROOM.y,
-        );
-        el.dataset.small = String(covered);
+        const outside = x < 0 || x > width || y < 0 || y > height;
+        if (el.hidden !== outside) el.hidden = outside;
+        if (outside) continue;
+        const shift = Math.round(Math.max(half + 2, Math.min(width - half - 2, x)) - x);
+        // The 32px price sits 6px above its anchor. Keep a 2px inset at the top.
+        const down = Math.max(0, Math.ceil(40 - y));
+        if (shift || down) el.style.setProperty('--nudge', shift + 'px ' + down + 'px');
+        else el.style.removeProperty('--nudge');
+        // A collapsed price needs a little extra room before reopening so
+        // tiny reversals near a collision do not flash the same label.
+        const margin = el.dataset.small === 'true' ? 3 : 0;
+        const covered =
+          x < half + 2 + margin ||
+          x > width - half - 2 - margin ||
+          (y > closeTop - margin && Math.abs(x - width / 2) < closeHalf + half + 6 + margin) ||
+          y < 96 + margin ||
+          y > height - 48 - margin ||
+          kept.some(
+            (other) =>
+              Math.abs(other.x - x) < other.half + half + PRICE_ROOM.x + margin &&
+              Math.abs(other.y - y) < PRICE_ROOM.y + margin,
+          );
+        if (el.dataset.small !== String(covered)) el.dataset.small = String(covered);
         if (!covered) kept.push({ x, y, half });
       }
     };
     makeRoom();
-    map.on('zoom', makeRoom);
-    map.on('resize', makeRoom);
+    map.on('move', makeRoom);
+    // Keep the whole search visible while resizing until the renter chooses a view.
+    let autoFit = !areaOnly;
+    map.on('movestart', (event) => {
+      if (event.originalEvent) autoFit = false;
+    });
+    const host = map.getContainer();
+    let width = host.clientWidth;
+    let height = host.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h || (width === w && height === h)) return;
+      width = w;
+      height = h;
+
+      // Both operations emit move events. Place labels just once, using the
+      // final camera, and draw the new canvas in the same paint as the cards.
+      resizing = true;
+      try {
+        map.resize();
+        if (autoFit) map.fitBounds(bounds, fit);
+      } finally {
+        resizing = false;
+      }
+      makeRoom();
+      map.redraw();
+    });
+    observer.observe(host);
 
     const onPointer = (event: Event) => {
       const card = (event.target as Element | null)?.closest<HTMLElement>(LIST_SELECTOR);
@@ -229,6 +293,7 @@ function MapCanvas({
     list?.addEventListener('pointerleave', onPointer);
 
     return () => {
+      observer.disconnect();
       list?.removeEventListener('pointerover', onPointer);
       list?.removeEventListener('pointerleave', onPointer);
       window.clearTimeout(timer);
@@ -236,7 +301,7 @@ function MapCanvas({
       if (!areaOnly) setLinked(null);
       map.remove();
     };
-  }, [blocks, failed, areaOnly]);
+  }, [blocks, failed, areaOnly, full]);
 
   if (failed)
     return (
@@ -291,7 +356,7 @@ function MapCanvas({
       )}
     >
       <div ref={container} role="region" aria-label={text.label} className="h-full w-full" />
-      <figcaption className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-surface/90 px-3 py-1.5 text-xs text-muted">
+      <figcaption className="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-4.75rem)] rounded-2xl bg-surface/90 px-3 py-1.5 text-xs text-balance text-muted">
         {offline ? text.offline : text.approx}
       </figcaption>
     </figure>

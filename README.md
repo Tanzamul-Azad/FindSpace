@@ -39,7 +39,7 @@ Everyone signs in by phone code, email or Google. The site works in English and 
 
 ## Run it locally
 
-You need Node.js 22 or newer.
+You need Node.js 24 or newer.
 
 ```sh
 git clone https://github.com/Tanzamul-Azad/FindSpace.git

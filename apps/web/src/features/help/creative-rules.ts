@@ -21,7 +21,12 @@ export function validFrame(width: number, height: number, duration?: number) {
 }
 
 export function cleanCreative(text: string) {
-  return !/@|:\/\/|www\.|[a-z0-9-]+\.[a-z]{2,}\b|(?:\p{Nd}[. \-()]*){9}|[<>]/iu.test(
-    text.normalize('NFKC'),
+  // Match the API screen without changing how Bengali joiners render in the preview.
+  const visible = text.normalize('NFKC').replace(/\p{Cf}/gu, '');
+  return (
+    (!text || !!visible.trim()) &&
+    !/@|:\/\/|www\.|[a-z0-9-]+\.[a-z]{2,}\b|(?:\p{Nd}[.\s/()\u2010-\u2015-]*){9}|[<>]/iu.test(
+      visible,
+    )
   );
 }

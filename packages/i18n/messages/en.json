@@ -117,7 +117,9 @@
         "female": "women only",
         "male-open": "open to men",
         "male": "men only"
-      }
+      },
+      "paused": "Alert paused",
+      "keptPaused": "Your pause stays in place. Resume it anytime in Account."
     },
     "save": {
       "label": "Save {place}",

@@ -60,3 +60,27 @@ def test_end_times_coincide_without_shortening_either_window() -> None:
     end = now + timedelta(days=3)
     assert promotion._renewals(inventory.PromotionWindow(end, end), 3, now) == []
     assert promotion._renewals(inventory.PromotionWindow(end, None), 7, now) == ["vacancy"]
+
+
+@pytest.mark.django_db
+def test_lost_approval_while_waiting_for_gateway_blocks_redirect(
+    make_listing: MakeListing,
+) -> None:
+    place = make_listing()
+    listing, owner = place.public_id, place.lister
+    order = promotion.choose(listing, owner, 3, promotion.VERSION, None)["order"]
+
+    def revoke_check(fee: Fee) -> str:
+        verification.record_check(fee.listing, "site_visit", False, timezone.now())
+        return "https://example.org/checkout"
+
+    with (
+        patch.object(promotion, "selling", return_value=True),
+        patch("modules.commerce.checkout.hosted", side_effect=revoke_check),
+        pytest.raises(ApiProblem, match="NOT_PAYABLE"),
+    ):
+        promotion.pay(listing, owner, UUID(order["reference"]))
+    fee = Fee.objects.get()
+    assert fee.state == "pending"
+    assert not fee.receipt
+    assert not promotion.overview(listing, owner)["eligible"]

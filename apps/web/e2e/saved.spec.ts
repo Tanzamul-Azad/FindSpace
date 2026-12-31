@@ -34,6 +34,14 @@ test('compare two saved places, keep lower bounds, sorting and selections across
   await expectNoAxeViolations(page);
   await main.getByRole('link', { name: 'Compare places' }).click();
   const table = main.getByRole('table');
+  const plan = main.getByRole('region', { name: 'How much cash will I need?' });
+  await expect(plan.getByRole('button', { name: '6 months' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await plan.getByRole('button', { name: '12 months' }).click();
+  await expect(plan.locator('dd').first()).toContainText('৳90,200');
+  await expect(plan.locator('dd').last()).toContainText('from ৳90,000');
   await expect(table.locator('tbody').nth(0).locator('td')).toHaveText(['৳6,600', 'from ৳6,500']);
   await expect(table.locator('tbody').nth(1).locator('td')).toHaveText(['৳17,600', 'from ৳18,500']);
   await expectNoAxeViolations(page);

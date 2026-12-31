@@ -57,6 +57,8 @@ def test_boost_requires_explicit_consent_and_matching_payment(
     assert api.call("POST", path + "/pay", ref).status_code == 503
     settings.BOOST_OFFER = promotion.VERSION
     assert other.call("POST", path + "/pay", ref).status_code == 404
+    assert api.call("POST", path + "/pay", {**ref, "amount": 1}).status_code == 400
+    assert Fee.objects.get().state == "due"
     assert api.get("/v1/sponsored-matches").json() == []
     payload = {**ref, "currency": "BDT", "amount": 300}
     before = api.get("/v1/listings").json()
@@ -64,6 +66,11 @@ def test_boost_requires_explicit_consent_and_matching_payment(
         send = opener.return_value.open
         response = send.return_value.__enter__.return_value
         response.status = 200
+        send.side_effect = TimeoutError
+        assert api.call("POST", path + "/pay", ref).status_code == 502
+        assert Fee.objects.get().state == "pending"
+        assert send.call_args.args[0].get_header("Idempotency-key") == ref["reference"]
+        send.side_effect = None
         response.read.return_value = json.dumps(
             {**payload, "url": "https://wrong.example.org"}
         ).encode()

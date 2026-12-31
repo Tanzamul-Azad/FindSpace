@@ -1,7 +1,9 @@
 """Local development: the Docker stack in infra/docker."""
 
 from .base import *  # noqa: F403
-from .base import DATABASES, env
+from .base import DATABASES, configure_databases, env
+
+configure_databases(production=False)
 
 DEBUG = True
 # The development server answers on a new thread each time. Kept connections would pile up.

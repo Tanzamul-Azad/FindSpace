@@ -19,6 +19,7 @@ Add a row in the same pull request that adds the dependency or asset.
 
 | Item | Use | Licence |
 |---|---|---|
+| [Node.js 24](https://github.com/nodejs/node/blob/v24.24.0/LICENSE) | Build and application runtime | MIT and bundled component notices |
 | Next.js 16, React 19 | Framework | MIT |
 | Tailwind CSS 4 | Styling | MIT |
 | Zod 4 | Data schemas | MIT |
@@ -53,7 +54,8 @@ Add a row in the same pull request that adds the dependency or asset.
 | redis-py | Cache, sessions and rate limits in Redis | MIT |
 | Celery | Background jobs and schedules | BSD-3-Clause |
 | PostGIS image (`postgis/postgis`) | Database with geography | GPL-2.0 (PostGIS), PostgreSQL licence |
-| Redis image (`redis:7.4-alpine`) | Cache and job broker | BSD-3-Clause |
+| [PostgreSQL 16](https://www.postgresql.org/about/licence/) and PostGIS 3.7 | Windows development database | PostgreSQL licence and GPL-2.0 for PostGIS, plus bundled component notices |
+| Redis image (`redis:7.4-alpine`) | Cache and job broker | [RSALv2 or SSPLv1](https://redis.io/legal/licenses/) for Redis 7.4 |
 | pytest, pytest-django, ruff, mypy, django-stubs | Tests, lint, types | MIT |
 
 ## Media

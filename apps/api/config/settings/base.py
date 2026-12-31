@@ -6,6 +6,8 @@ from pathlib import Path
 import django_stubs_ext
 import environ
 
+from .database import apply_timeouts
+
 django_stubs_ext.monkeypatch()
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -83,16 +85,24 @@ GEOS_LIBRARY_PATH = env("GEOS_LIBRARY_PATH", default="") or None
 DATABASES = {"default": env.db("DATABASE_URL")}
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DATABASE_CONN_MAX_AGE", default=60)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
-# A query running longer than this is cancelled, so one slow search cannot hold a connection.
-# 0 turns it off (run migrations on large tables with DATABASE_STATEMENT_TIMEOUT_MS=0).
-_statement_timeout = env.int("DATABASE_STATEMENT_TIMEOUT_MS", default=0)
-if _statement_timeout:
-    DATABASES["default"]["OPTIONS"] = {"options": f"-c statement_timeout={_statement_timeout}"}
 # An optional read replica for search (see common/db_router.py).
 if env("DATABASE_REPLICA_URL", default=""):
     DATABASES["replica"] = env.db("DATABASE_REPLICA_URL")
     DATABASES["replica"]["CONN_MAX_AGE"] = DATABASES["default"]["CONN_MAX_AGE"]
     DATABASES["replica"]["CONN_HEALTH_CHECKS"] = True
+
+
+def configure_databases(*, production: bool) -> None:
+    # Connection-per-request development servers and test schema resets need
+    # different budgets from the persistent connections in production.
+    apply_timeouts(
+        DATABASES,
+        connect_seconds=env.int("DATABASE_CONNECT_TIMEOUT_S", default=3 if production else 10),
+        statement_ms=env.int("DATABASE_STATEMENT_TIMEOUT_MS", default=5000 if production else 0),
+        lock_ms=env.int("DATABASE_LOCK_TIMEOUT_MS", default=1500 if production else 0),
+    )
+
+
 DATABASE_ROUTERS = ["common.db_router.ReplicaRouter"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -221,6 +231,7 @@ if REDIS_URL:
             "LOCATION": REDIS_URL,
             "KEY_PREFIX": "findspace",
             "TIMEOUT": 300,
+            "OPTIONS": {"socket_connect_timeout": 2, "socket_timeout": 2},
         }
     }
     SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
@@ -230,6 +241,7 @@ else:
 SEARCH_CACHE_SECONDS = env.int("SEARCH_CACHE_SECONDS", default=30)
 
 CELERY_BROKER_URL = REDIS_URL or "memory://"
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 2, "socket_timeout": 5}
 # CELERY_EAGER runs jobs inside the request even with Redis: a developer machine without a worker.
 CELERY_TASK_ALWAYS_EAGER = not REDIS_URL or env.bool("CELERY_EAGER", default=False)
 CELERY_TASK_EAGER_PROPAGATES = True

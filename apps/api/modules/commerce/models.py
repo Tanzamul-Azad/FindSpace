@@ -133,3 +133,14 @@ class ProInterest(models.Model):
 
     def __str__(self) -> str:
         return self.account
+
+
+class ProInterestMonth(models.Model):
+    """Anonymous changes of preference, separate from today's owner list."""
+
+    month = models.DateField(primary_key=True)
+    joined = models.PositiveIntegerField(default=0)
+    withdrawn = models.PositiveIntegerField(default=0)
+
+    def __str__(self) -> str:
+        return self.month.strftime("%Y-%m")

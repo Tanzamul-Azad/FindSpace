@@ -51,6 +51,11 @@ def test_public_receipt_is_private_and_staff_retrieve_once(api: Api, settings: A
         {"seconds": 5},
         {"seconds": 31},
         {"rights": False},
+        {"rights": "yes"},
+        {"headline": "\u200b"},
+        {"headline": "shop.ex\u2060ample"},
+        {"description": "01712/345\u2013678"},
+        {"description": "০১৭১২\u200b৩৪৫৬৮৯"},
         {"headline": " "},
         {"description": "short"},
         {"headline": "site.example"},
@@ -88,6 +93,7 @@ def test_a_quote_requires_review_and_an_independent_reviewer(api: Api) -> None:
     path = f"/v1/staff/questions/{reference}/answer"
     assert api.call("POST", f"/v1/staff/questions/{own}/answer", checked).status_code == 403
     assert api.call("POST", path, quote).status_code == 400
+    assert api.call("POST", path, {**quote, "reviewed": 1}).status_code == 400
     assert not Question.objects.filter(answered_at__isnull=False).exists()
     result = api.call("POST", path, checked).json()
     assert result["question"]["campaign"]["decision"] == "quote"

@@ -30,19 +30,14 @@ export function SearchLayout({ filters, map, sentence, split, t, children }: Sea
         remembered={split}
         share={64}
         min={42}
-        max={76}
-        text={{ resize: t.resize, hide: t.hideMap, show: t.showMap }}
+        max={90}
+        text={{ resize: t.resizeMap, hide: t.hideMap, show: t.showMap }}
         main={
           <section id="results" aria-labelledby="results-heading" data-results>
             {children}
           </section>
         }
-        side={
-          // Fits the first screen under the filters, then stays in view while the list scrolls.
-          <aside className="h-full">
-            <div className="lg:sticky lg:top-[5.5rem] lg:h-[calc(100dvh-10.75rem)]">{map}</div>
-          </aside>
-        }
+        side={<aside className="h-full">{map}</aside>}
       />
     </main>
   );

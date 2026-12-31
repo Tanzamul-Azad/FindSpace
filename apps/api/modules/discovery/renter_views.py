@@ -32,7 +32,23 @@ class AlertInputSerializer(serializers.Serializer[dict[str, object]]):
     frequency = serializers.ChoiceField(["instant", "daily"])
 
 
-class AlertSerializer(AlertInputSerializer):
+class DeliveryStateSerializer(serializers.Serializer[dict[str, object]]):
+    pausedUntil = serializers.DateTimeField(allow_null=True)  # noqa: N815
+    version = serializers.IntegerField()
+
+
+class PauseSerializer(serializers.Serializer[dict[str, object]]):
+    days = serializers.ChoiceField([0, 7, 30])
+    expectedVersion = serializers.IntegerField(min_value=1)  # noqa: N815
+
+    def validate(self, attrs: dict[str, object]) -> dict[str, object]:
+        for key in ("days", "expectedVersion"):
+            if type(self.initial_data[key]) is not int:
+                raise serializers.ValidationError({key: "Expected an integer."})
+        return attrs
+
+
+class AlertSerializer(AlertInputSerializer, DeliveryStateSerializer):
     id = serializers.CharField()
     createdAt = serializers.DateTimeField()  # noqa: N815
     newPlaces = serializers.ListField(child=serializers.CharField())  # noqa: N815
@@ -106,6 +122,21 @@ class AlertView(APIView):
     """One alert of the signed-in person."""
 
     permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=PauseSerializer, responses=DeliveryStateSerializer)
+    @idempotent
+    def put(self, request: Request, alert: str) -> Response:
+        data = PauseSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(
+            renter.pause_alert(
+                _account(request),
+                alert,
+                data.validated_data["days"],
+                data.validated_data["expectedVersion"],
+                timezone.now(),
+            )
+        )
 
     @extend_schema(request=None, responses={204: None})
     def delete(self, request: Request, alert: str) -> Response:

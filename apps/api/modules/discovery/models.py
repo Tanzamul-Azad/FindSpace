@@ -88,6 +88,8 @@ class Alert(models.Model):
     frequency = models.CharField(max_length=8, choices=[("instant", "Instant"), ("daily", "Daily")])
     created_at = models.DateTimeField(auto_now_add=True)
     checked_at = models.DateTimeField()
+    paused_until = models.DateTimeField(null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
     # Legacy arrays are read only once on upgrade. New matches use the indexed relation.
     known = ArrayField(models.CharField(max_length=24), null=True, blank=True)
     initialized = models.BooleanField(default=False)

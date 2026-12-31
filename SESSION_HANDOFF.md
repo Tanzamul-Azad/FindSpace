@@ -1,6 +1,36 @@
-# FindSpace · Level 4 follow-up · 31 December 2026
+# FindSpace · 1 January 2027 · local pre-launch review
 
-## Confirmed context
+## Confirmed scope and continuity
+
+Continue the bilingual Dhaka rental marketplace on `feat/search-map-handle`. The checkout is named RentHome. The prior map changes end at `00ce067`. The historical notes below cover Level 4 and previous merges. The current instructions keep this branch local until a new explicit request to publish. Preserve uncommitted work. No checkout activation, external AI activation, live contact, live data migration or public deployment.
+
+The goal before Levels 5 and 6 is to review the technical stack and then improve useful rental workflows based on evidence. The first 20 local commits through `6ab05b6` cover both phases. See [status](docs/STATUS.md), [the deployment runbook](docs/runbooks/release.md) and [the free-listing policy](docs/adr/0023-free-listings.md). The separate Bengali audit is in this workstation’s 2026-12-31/new-chat workspace as FindSpace-Audit.html. It indexes public descriptions of 619 apps. Keyword matches are leads, not independently tested workflows.
+
+- Next.js 16.5.3 and React 19 on Node 24, TypeScript contracts in packages/contracts, localized UI in packages/i18n. Python 3.13, Django 5.2 LTS, DRF and Psycopg 3.3.11. PostgreSQL 16.16 with PostGIS 3.7 was exercised separately from the existing Windows data folder. The standard launcher honors the selected uv environment. An existing PostgreSQL installation does not update itself.
+- Public search reads only discovery’s allowlisted projection. Shared results are stage-specific, with browser freshness capped by the remaining TTL. Common migration 0004 indexes pending job age. Deployment checks cover sign-in configuration and origin consistency. Keep monitoring distinct from product analytics.
+- Per-search delivery flows from account/alerts-section.tsx through saved/me-api.ts and PUT /v1/me/alerts/{id} to discovery/renter_views.py and renter.py. Auth, CSRF, idempotency, account filtering, a version and row locking protect updates. Apply discovery migration 0010 before API and workers, then web. Pausing for 7 or 30 days preserves matches. Zero resumes. Already queued notifications can still arrive. Never roll back to a sender that ignores active pauses.
+- The comparison uses existing cost inputs. It adds the advance once, respects minimum stay and compares commutes by mode and destination. Messaging distinguishes map directions from requests for codes. Repeated vacancy reminders avoid checking completed handoffs. The pilot supply metric excludes sample listings.
+- Final evidence covers 561 API tests on a dedicated disposable test cluster, 156 web tests, 15 language tests, 228 applicable Chrome cases plus 22 layout exclusions, a production web build, lint, types, migration and schema checks, 24 language/viewport checks and a same-host sample database restore. All 228 applicable cases passed again on the restored PostgreSQL 16.16 database. The benchmark added three passing opt-in scale tests. The normal storage sync mode remains on for the preview and restore. The full API run used an isolated disposable cluster with disk sync disabled for test table resets.
+
+## Continuation point
+
+The local implementation, recovery exercise and regression review are complete. The preview returned 105 samples and successful responses for both languages, saved places, comparison, listing detail, readiness and health. The browser test copy is separate from the clean preview. The working database and the prior Level 4 work remain untouched. No remote mutation.
+
+Next, use the [release checks](docs/runbooks/release.md#database-and-application-preflight) in an authorized staging environment with Docker, Redis, workers and separate recovery media. Compare local [search checks](apps/api/modules/discovery/README.md#measuring-search) to concurrent staging traffic. Check ESLint plugin peer support when refreshing dependencies. The release restrictions and commercial choices below remain in force.
+
+**Judgment.** Continue with the supported stack. A full language rewrite has no measured benefit here. Suggested product priorities in the report are recommendations. They do not replace business approvals.
+
+**Unknowns.** Live data quality, exact demand, provider delivery, pricing, independent backup restoration, mobile hardware performance and production load remain unverified. Local preview uses synthetic data and local delivery. An optional external service being configured does not establish its real behaviour.
+
+---
+
+## Level 4 follow-up · 31 December 2026
+
+### Previous checkpoint
+
+The [status report](docs/STATUS.md) and [acceptance review](docs/level-4.md#release-review--31-december-2026) supersede the earlier checkpoint below. Work on `feat/search-map-handle` starts from `998c02a`. The search split and Level 4 review are local. Do not publish until requested. Apply the additive commerce 0005 migration for monthly Pro activity before new preference writes. External services remain disabled.
+
+## Prior follow-up context
 
 The Dhaka rental marketplace uses Next.js, Django REST, PostgreSQL/PostGIS and background workers. Preserve dated evidence, listing privacy, full costs and both languages. [Level 4 decisions](docs/level-4.md) and [ADR 0023](docs/adr/0023-free-listings.md) apply. The accepted base is main 8fe3f21, PR #13. Follow-up branch feat/product-refinements. The goal is to refine the existing product from pricing and verification through owner tools, advertising, branding and guided assistant answers.
 

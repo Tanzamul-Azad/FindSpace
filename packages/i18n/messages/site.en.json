@@ -135,9 +135,14 @@
     "glance": "What sets them apart",
     "monthlyLess": "{place} costs {amount} less every month.",
     "moveInLess": "{place} needs {amount} less to move in.",
-    "closer": "{place} is {min} min closer to {to}.",
+    "closer": "The trip to {to} from {place} takes about {min} min less by the same travel mode.",
     "first": "The first place",
-    "second": "The second place"
+    "second": "The second place",
+    "cashTitle": "How much cash will I need?",
+    "months": "{n} months",
+    "duration": "Length of stay",
+    "stayMinimum": "Minimum stay of {n} months",
+    "cashBasis": "Monthly estimate × months, plus the advance once. Assumes rates stay the same. No refund is deducted. “From” means some bills are unknown."
   },
   "detail": {
     "jump": {
@@ -1457,7 +1462,8 @@
     "showList": "Show list",
     "hideList": "Hide list",
     "more": "More",
-    "close": "Close"
+    "close": "Close",
+    "resizeMap": "Drag left to enlarge the map or right to shrink and close it. Double-click to reset."
   },
   "desk": {
     "nav": {
@@ -2057,8 +2063,14 @@
       "new": "{n} new",
       "stopLabel": "Stop the alert for {search}",
       "stopped": "Alert stopped",
-      "failed": "The alert is still on. Check your connection and try again.",
-      "notLoaded": "Your alerts didn't load."
+      "failed": "Could not update this alert. Check your connection and try again.",
+      "notLoaded": "Your alerts didn't load.",
+      "week": "Pause 7 days",
+      "month": "Pause 30 days",
+      "resume": "Resume",
+      "resumed": "Alert resumed",
+      "refreshed": "Alerts updated from your account. Check the latest settings.",
+      "until": "Paused until {date} at {time} (Dhaka). New matches still available will be checked then."
     },
     "data": {
       "title": "Your data",

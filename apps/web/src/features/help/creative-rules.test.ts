@@ -22,6 +22,10 @@ it('keeps addresses, numbers and links out of a public headline', () => {
     '০১৭১২ ৩৪৫ ৬৭৮',
     '０１７１２３４５６７８',
     'https://example.test',
+    '০১৭১২\u200b৩৪৫৬৭৮',
+    '01712/345–678',
+    'shop.ex\u2060ample',
+    '\u200b',
     '<b>',
   ])
     expect(cleanCreative(s)).toBe(false);

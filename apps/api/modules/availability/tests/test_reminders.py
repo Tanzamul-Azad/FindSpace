@@ -4,6 +4,8 @@ from typing import Any
 
 import pytest
 from django.core import mail
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from conftest import Api, person
@@ -100,3 +102,17 @@ def test_a_changed_or_made_up_link_is_refused(api: Api, make_listing: Any, liste
         assert api.call("POST", "/v1/vacancy/look", {"token": bad}).status_code == 410
     unprotected = api.client.post("/v1/vacancy/answer", {"token": link, "action": "confirm"})
     assert unprotected.status_code == 403
+
+
+def test_repeated_run_skips_contact_lookup_and_per_home_locks(
+    make_listing: Any, lister: str
+) -> None:
+    for age in (7.5, 11, 13.1):
+        confirmed(make_listing, lister, age)
+    now = timezone.now()
+    assert services.send_due(now) == 3
+    with CaptureQueriesContext(connection) as sql:
+        assert services.send_due(now) == 0
+    queries = [q["sql"].lower() for q in sql.captured_queries]
+    assert sum("availability_reminder" in q for q in queries) == 1
+    assert not any("for update" in q or "identity_account" in q for q in queries)

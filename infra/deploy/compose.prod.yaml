@@ -58,6 +58,9 @@ services:
       DJANGO_ALLOWED_HOSTS: ${SITE_DOMAIN},api
       DJANGO_CSRF_TRUSTED_ORIGINS: https://${SITE_DOMAIN}
       DATABASE_URL: postgis://findspace:${POSTGRES_PASSWORD}@db:5432/findspace
+      DATABASE_CONNECT_TIMEOUT_S: ${DATABASE_CONNECT_TIMEOUT_S:-3}
+      DATABASE_STATEMENT_TIMEOUT_MS: ${DATABASE_STATEMENT_TIMEOUT_MS:-5000}
+      DATABASE_LOCK_TIMEOUT_MS: ${DATABASE_LOCK_TIMEOUT_MS:-1500}
       REDIS_URL: redis://redis:6379/0
       SITE_URL: https://${SITE_DOMAIN}
       ADMIN_PATH: ${ADMIN_PATH}
@@ -81,7 +84,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     command: >
-      sh -ec "python manage.py migrate --noinput &&
+      sh -ec "python manage.py check --deploy &&
+              DATABASE_STATEMENT_TIMEOUT_MS=0 DATABASE_LOCK_TIMEOUT_MS=30000 python manage.py migrate --noinput &&
               python manage.py rebuild_search &&
               python manage.py migrate --check &&
               cp -r /app/staticfiles/. /srv/static/"

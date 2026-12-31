@@ -68,8 +68,12 @@ def change_check(
         raise ApiProblem(409, "VERSION_CONFLICT", currentVersion=listing.version)
     if listing.lister == reviewer:
         raise ApiProblem(403, "OWN_LISTING")
-    current = verification.in_window(verification.checks_for(public_id), at)
-    if any(name == kind for name, _ in current) == passed:
+    checks = verification.checks_for(public_id)
+    current = verification.in_window(checks, at)
+    # An explicit withdrawal must also remove a future-dated record, otherwise
+    # it could become valid later without another reviewer action.
+    recorded = current if passed else checks
+    if any(name == kind for name, _ in recorded) == passed:
         return
     verification.record_check(public_id, kind, passed, at)
     listing.version += 1
@@ -242,6 +246,7 @@ def recheck_due(now: datetime, limit: int = 100) -> int:
             review=Review.APPROVED,
             availability=Availability.AVAILABLE,
             confirmed_at__gt=now - settings.LISTING_CONFIRM_WINDOW,
+            confirmed_at__lte=now,
         )
         .exclude(public_id__startswith="s-")
         .exclude(public_id__in=verification.covered(now))

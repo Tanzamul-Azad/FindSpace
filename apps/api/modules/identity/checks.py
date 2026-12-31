@@ -1,3 +1,4 @@
+from email.utils import parseaddr
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -44,3 +45,43 @@ def live_configuration(**kwargs: Any) -> list[Error]:
     if settings.SMS_BACKEND == "console" or settings.ALLOW_CONSOLE_SMS:
         errors.append(Error("Disable console SMS on live deployments.", id="identity.E005"))
     return errors
+
+
+@register(deploy=True)
+def live_delivery(**kwargs: Any) -> list[Error]:
+    """Validate the actual live origin and delivery configuration without network calls."""
+    if settings.SITE_STAGE != "live":
+        return []
+    failures = []
+    try:
+        origin = urlsplit(settings.SITE_URL)
+        host = origin.hostname
+    except ValueError:
+        host = None
+    if (
+        not host
+        or not any(
+            host == allowed or (allowed.startswith(".") and host.endswith(allowed))
+            for allowed in settings.ALLOWED_HOSTS
+        )
+        or settings.SITE_URL.rstrip("/") not in settings.CSRF_TRUSTED_ORIGINS
+    ):
+        failures.append(
+            Error("Align the public host and trusted HTTPS origin.", id="identity.E006")
+        )
+    google_id = str(settings.GOOGLE_CLIENT_ID).strip()
+    google_secret = str(settings.GOOGLE_CLIENT_SECRET).strip()
+    if bool(google_id) != bool(google_secret):
+        failures.append(Error("Configure both Google credentials or neither.", id="identity.E007"))
+    if settings.EMAIL_BACKEND.endswith("smtp.EmailBackend"):
+        sender = parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
+        if (
+            not settings.EMAIL_HOST.strip()
+            or settings.EMAIL_USE_SSL == settings.EMAIL_USE_TLS
+            or "@" not in sender
+            or sender.lower().endswith("@localhost")
+        ):
+            failures.append(Error("Use secure SMTP and a real sender domain.", id="identity.E008"))
+    elif not (google_id and google_secret):
+        failures.append(Error("Configure a live sign-in channel.", id="identity.E009"))
+    return failures

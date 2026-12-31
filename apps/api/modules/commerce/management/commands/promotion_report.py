@@ -8,9 +8,10 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
+from modules.inventory import services as inventory
 from modules.trust import services as trust
 
-from ...models import Fee, ProInterest
+from ...models import Fee, ProInterest, ProInterestMonth
 
 
 class Command(BaseCommand):
@@ -44,10 +45,22 @@ class Command(BaseCommand):
             pending=Count("pk", filter=Q(state="pending")),
             paidWindows=Count("pk", filter=Q(state="paid", ends_at__gt=now, receipt__isnull=False)),
         )
-        snapshot["proInterest"] = ProInterest.objects.count()
+        snapshot.update(
+            ProInterest.objects.aggregate(
+                proInterest=Count("pk"),
+                proMultiHome=Count("pk", filter=Q(account__in=inventory.multi_home_owners())),
+            )
+        )
+        changes = ProInterestMonth.objects.filter(month=start).values("joined", "withdrawn").first()
         snapshot["unreviewedAds"] = trust.waiting_campaigns()
         self.stdout.write(
             json.dumps(
-                {"asOf": now.isoformat(), "month": month, "bookedBDT": booked, "current": snapshot}
+                {
+                    "asOf": now.isoformat(),
+                    "month": month,
+                    "bookedBDT": booked,
+                    "current": snapshot,
+                    "proChanges": changes,
+                }
             )
         )

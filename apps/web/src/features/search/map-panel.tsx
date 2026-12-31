@@ -113,10 +113,11 @@ function FullScreenMap({ blocks, text }: MapPanelProps) {
         <button
           type="button"
           onClick={close}
+          data-map-close
           className={cn(
             pill,
             thumbZone,
-            'absolute h-12 px-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))]',
+            'absolute z-20 h-12 px-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))]',
           )}
         >
           <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
