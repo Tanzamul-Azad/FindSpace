@@ -65,6 +65,13 @@ test('the selected image opens directly and stays selected after closing', async
 
 test('desktop deck stacks and fans out before filtering', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Desktop fan only');
+  // The animation is intentionally disabled on slow connections and low-memory desktops.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 });
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
+    Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g' } });
+  });
   await page.goto('/en');
   await page.locator('.preloader').waitFor({ state: 'hidden' });
   const deck = page.locator('#deck');
