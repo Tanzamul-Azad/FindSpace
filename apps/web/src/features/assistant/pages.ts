@@ -17,6 +17,8 @@ const paths: Record<SitePage, string> = {
   privacy: '/privacy',
   signin: '/signin',
   signup: '/signup',
+  advertise: '/advertise',
+  pro: '/host#pro',
 };
 
 /** Where a page the assistant names is. A report started on a home's page already names the home. */

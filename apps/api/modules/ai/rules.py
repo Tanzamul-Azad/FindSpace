@@ -151,13 +151,20 @@ def clarification(ask: Ask) -> Reply | None:
     return None
 
 
+# These answers have approved wording and fixed destinations. A quoted amount
+# in a question must never be applied as a new rental budget.
+POLICY: frozenset[Topic] = frozenset({"boost", "owner_pro", "advertise", "scam", "report"})
+
+
 def answer(ask: Ask, now: datetime, parsed: discovery.Described | None = None) -> Reply:
     text = clean(ask.text)
+    topic = topic_of(text)
     page = page_asked(text)
+    if topic in POLICY and page not in PAGES_FOR[topic]:
+        return Reply(topic=topic, pages=PAGES_FOR[topic])
     if page:
         return Reply(topic="opening", go=page)
 
-    topic = topic_of(text)
     said = parsed or discovery.understand(ask.text, geo.areas(), timezone.localdate(now))
     new = dict(said.params)
 

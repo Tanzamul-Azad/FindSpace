@@ -59,6 +59,17 @@ _WAYS: list[tuple[Topic, list[tuple[str, ...]]]] = [
         (_CHANGE, word("name", "account", "profile", "number", "email", "language", "naam",
                        "নাম", "অ্যাকাউন্ট", "একাউন্ট", "প্রোফাইল", "নম্বর", "ইমেইল")),
     ]),
+    ("owner_pro", [
+        (word("owner ?pro", "pro plan", "pro subscription", "ওনার প্রো", "ওনারপ্রো", "প্রো প্ল্যান"),),
+    ]),
+    ("boost", [
+        (word("boost", "boosting", "বুস্ট", "sponsored listing", "বাড়তি প্রচার"),),
+    ]),
+    ("advertise", [
+        (word("sponsor", "sponsorship", "advertising", "advertiser", "campaign",
+              "স্পন্সর", "ক্যাম্পেইন"),),
+        (_POST, word("brand", "business", "company", "video", "ব্র্যান্ড", "ব্যবসা", "কোম্পানি", "ভিডিও")),
+    ]),
     ("visit", [
         (word("visit", "see it", "see the", "view", "dekhte jabo", "dekhte jete", "gie dekh",
               "দেখতে যা", "দেখতে পারব", "dekhte parbo", "দেখতে যেতে", "গিয়ে দেখ"),),
@@ -210,6 +221,8 @@ _PAGE_NAMES: list[tuple[str, str]] = [
     ("terms", word("terms", "শর্ত")),
     ("privacy", word("privacy", "গোপনীয়তা")),
     ("help", word("help page", "সাহায্য পেজ", "সাহায্যের পেজ")),
+    ("advertise", word("advertising page", "advertise page", "বিজ্ঞাপনের পেজ")),
+    ("pro", word("owner ?pro", "ওনার প্রো")),
     ("post", word("listing form", "টু-?লেট দেওয়ার")),
 ]  # fmt: skip
 
@@ -232,6 +245,9 @@ def page_asked(text: str) -> str | None:
 
 PAGES_FOR: dict[Topic, list[str]] = {
     "fees": ["search", "post"],
+    "boost": ["host"],
+    "owner_pro": ["pro"],
+    "advertise": ["advertise"],
     "total": ["search"],
     "visit": ["safety"],
     "scam": ["report", "safety"],
