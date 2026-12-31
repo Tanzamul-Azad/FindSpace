@@ -2,6 +2,10 @@
 
 Last updated: 31 Dec 2026. Update this file at the end of every working session.
 
+## Listing lifecycle check · 31 December 2026
+
+The main run after #14 retried an alert assertion. Poll for the specific approved place across two scheduled outbox cycles, returning immediately on a match. The five-second worker schedule and all application code stay unchanged.
+
 ## Level 4 follow-up · 31 December 2026
 
 - Boost warns about renewals and rechecks the selected window at checkout. Owner activity filters, response summaries and a local CSV export are free. Pro remains an interest list.

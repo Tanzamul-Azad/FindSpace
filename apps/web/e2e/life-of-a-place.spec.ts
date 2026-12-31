@@ -102,13 +102,21 @@ test('a place from the owner’s form to a renter’s alert, a visit, a complain
 
   await test.step('the renter hears, finds it, saves it and writes', async () => {
     await expect
-      .poll(async () => {
-        const { alerts } = await get<{ alerts: { newPlaces: string[] }[] }>(
-          renter,
-          '/v1/me/alerts',
-        );
-        return alerts[0]?.newPlaces;
-      })
+      .poll(
+        async () => {
+          const { alerts } = await get<{ alerts: { newPlaces: string[] }[] }>(
+            renter,
+            '/v1/me/alerts',
+          );
+          return alerts[0]?.newPlaces;
+        },
+        {
+          // The outbox drains every 5 s (config/celery.py). A commit just after a
+          // tick still needs time for the worker and the next read of the alert.
+          timeout: 12_000,
+          message: 'The instant alert should include the approved place within two outbox cycles',
+        },
+      )
       .toContain(id);
     await renter.goto(search);
     await expect(renter.locator(`main a[href*="/listing/${id}"]`).first()).toBeVisible();
