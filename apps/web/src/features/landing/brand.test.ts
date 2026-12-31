@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { locales } from '@findspace/i18n/locales';
+import manifest from '../../app/manifest';
 
 it('keeps both wordmarks, the roof icon and the colour tokens aligned', () => {
   const css = readFileSync('../../packages/ui/src/styles.css', 'utf8');
@@ -31,4 +32,41 @@ it.each(locales)('keeps the hero and footer promise consistent (%s)', async (loc
   expect(site.footer.tagline).toBe(landing.footer.brand);
   const { line1, line2 } = landing.hero.scenes.words.city;
   expect(landing.footer.brand.startsWith(line1 + ' ' + line2)).toBe(true);
+});
+
+it('keeps the light and inverse outlines in exactly the same position', () => {
+  function geometry(name: string) {
+    const xml = readFileSync('public/icons/' + name + '.svg', 'utf8');
+    const svg = new DOMParser().parseFromString(xml, 'image/svg+xml');
+    expect(svg.querySelector('parsererror')).toBeNull();
+    const shapes = Array.from(svg.querySelectorAll('path, rect, circle, polygon, g'));
+    expect(shapes.length).toBeGreaterThan(0);
+    return shapes.map((el) => [
+      el.tagName,
+      ...['d', 'points', 'transform', 'x', 'y', 'width', 'height', 'cx', 'cy', 'r'].map((name) =>
+        el.getAttribute(name),
+      ),
+    ]);
+  }
+  expect(geometry('findspace-inverse')).toEqual(geometry('findspace'));
+});
+
+it('ships real square install icons at the sizes declared for each surface', () => {
+  function size(path: string) {
+    const png = readFileSync(path);
+    expect(png.toString('ascii', 12, 16)).toBe('IHDR');
+    return [png.readUInt32BE(16), png.readUInt32BE(20)].join('x');
+  }
+  const icons = manifest().icons;
+  expect(icons).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ purpose: 'maskable', sizes: '512x512' }),
+      expect.objectContaining({ sizes: '192x192' }),
+    ]),
+  );
+  for (const icon of icons ?? []) {
+    if (icon.type === 'image/png') expect(size('public' + icon.src)).toBe(icon.sizes);
+  }
+  expect(size('src/app/[lang]/icon.png')).toBe('64x64');
+  expect(size('src/app/[lang]/apple-icon.png')).toBe('180x180');
 });
