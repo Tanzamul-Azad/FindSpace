@@ -25,6 +25,8 @@
 - A renter can make room for photos or compare neighbourhoods without leaving results. Keep the list and map alongside each other as in the existing Zillow and Krakow references.
 - Keep the monthly total dominant. Use a quiet white grip with a navy horizontal arrow and a separate close control, each with a 44 px target.
 - Dragging right shrinks both dimensions from the normal split. Centre the smaller map alongside the grip. Give the list the remaining space. Three cards require three 17 rem tracks and two gaps.
+- Follow the latest pointer position once per frame. Draw the map and place the prices at the new size together. Keep the reader's row in view when the number of columns changes. Ease only the visible cards during that switch. With reduced motion, apply the requested size directly.
+- After a pan or zoom, keep the renter's chosen view when resizing or rotating. On the full-screen map, leave the close button clear of prices in both orientations.
 - At the small end, fold the panel when the renter pulls past its usable width. Show map restores the standard split. Double-click resets it. Arrow keys resize and Enter folds.
 - Loading, offline and retry views use the same panel. Keep the full-screen map below 1024 px. Preserve block-level privacy and ensure zoom controls remain reachable.
 

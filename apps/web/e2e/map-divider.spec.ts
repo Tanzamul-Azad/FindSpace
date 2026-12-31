@@ -21,6 +21,13 @@ async function drag(page: Page, distance: number, cancel = false) {
   await page.mouse.move(x + distance, y, { steps: 6 });
   if (cancel) await page.keyboard.press('Escape');
   await page.mouse.up();
+  // The cookie stores the destination on release. The painted split may
+  // still be catching up, especially on a fast sweep.
+  if (!cancel) {
+    const saved = (await page.context().cookies()).find((c) => c.name === 'panel-map')?.value;
+    if (saved && saved !== 'closed')
+      await expect(divider(page)).toHaveAttribute('aria-valuenow', saved);
+  }
 }
 
 test.beforeEach(async ({ page }) => {
@@ -110,4 +117,37 @@ test('a remembered map split resets on reopen and leaves the phone map independe
   await dialog.getByRole('button', { name: 'Close map' }).click();
   await expect(dialog).toBeHidden();
   await expect(cards(page).first()).toBeVisible();
+});
+
+test('changing column count keeps the visible row in place and honours reduced motion', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The phone uses a separate map');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/bn/search');
+  await expect(divider(page)).toBeVisible();
+  await expect.poll(() => columns(page)).toBe(2);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo({ top: 1450, behavior: 'instant' });
+  });
+  const index = await cards(page).evaluateAll((items) =>
+    items.findIndex((card) => card.getBoundingClientRect().bottom > innerHeight / 4),
+  );
+  expect(index).toBeGreaterThan(0);
+  const item = cards(page).nth(index);
+  for (const [distance, count] of [
+    [128, 3],
+    [-128, 2],
+  ] as const) {
+    await drag(page, distance);
+    await expect.poll(() => columns(page)).toBe(count);
+    await expect(item).toBeInViewport();
+    expect(await item.locator('article').evaluate((el) => el.getAnimations().length)).toBe(0);
+  }
+  await drag(page, 95, true);
+  await expect(divider(page)).toHaveAttribute('aria-valuenow', '64');
+  await expect.poll(() => columns(page)).toBe(2);
 });

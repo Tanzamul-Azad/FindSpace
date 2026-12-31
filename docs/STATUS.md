@@ -2,6 +2,12 @@
 
 Last updated: 31 Dec 2026. Update this file at the end of every working session.
 
+## Smoother map resizing · 31 December 2026
+
+- The divider follows the latest pointer position each frame. MapLibre redraws against the current panel size before paint. Prices need a little extra room to reappear after a collision. The full-screen close control keeps a clear tap target on rotation.
+- The feed keeps a visible listing in view as columns change. Only visible cards ease into a new width. Reduced motion skips both easing steps. [Regression coverage](../apps/web/e2e/map-divider.spec.ts) includes changing columns in both directions and cancelling a drag.
+- Four local Chrome drags at 1142 and 1280 px kept the canvas within 0.5 CSS px of the inner panel in sampled frames. The largest discrepancy before this change was 16 px. These measurements describe the local preview. Physical phone testing remains outstanding.
+
 ## Level 4 acceptance review · 31 December 2026
 
 - [Review, sources and individual revisions](level-4.md#release-review--31-december-2026) cover tasks 41–48. General posting remains free. Boost checks the saved order again after the hosted call. A failed legacy attempt no longer waits indefinitely. Unsettled receipts, proposals and Pro preferences never count as income.

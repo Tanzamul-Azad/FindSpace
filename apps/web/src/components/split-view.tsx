@@ -13,6 +13,7 @@ import { MoveHorizontal, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { cn } from '@findspace/ui/cn';
 import { rememberPanel, type PanelName } from '@/lib/panels';
 import { smoothly } from '@/lib/smoothly';
+import { followDivider } from './follow-divider';
 import styles from './split-view.module.css';
 
 const MAP_MIN = 256;
@@ -61,6 +62,7 @@ export function SplitView({
   });
   const [limit, setLimit] = useState(max);
   const size = Math.min(preferred, limit);
+  const follow = useRef<ReturnType<typeof followDivider> | null>(null);
   const drag = useRef<{
     id: number;
     start: number;
@@ -68,6 +70,12 @@ export function SplitView({
     initial: number;
     next: number;
   } | null>(null);
+
+  useLayoutEffect(() => () => follow.current?.stop(), []);
+  useLayoutEffect(() => {
+    follow.current?.adjustGrid?.();
+    if (!drag.current && !follow.current?.moving()) follow.current = null;
+  }, [size]);
 
   useLayoutEffect(() => {
     if (!map || !open || !frame.current) return;
@@ -89,12 +97,21 @@ export function SplitView({
   }, [open]);
 
   const clamp = (value: number) => Math.min(limit, Math.max(min, value));
-  const keep = (next: number) => {
+  const keep = (next: number, settle = false) => {
     const value = clamp(Math.round(next * 100) / 100);
-    setPreferred(value);
+    if (settle && follow.current) {
+      follow.current.move(value);
+      if (!follow.current.moving()) follow.current = null;
+    } else {
+      follow.current?.stop();
+      follow.current = null;
+      setPreferred(value);
+    }
     rememberPanel(name, String(value));
   };
   const fold = (closed: boolean) => {
+    follow.current?.stop();
+    follow.current = null;
     focusAfterToggle.current = true;
     smoothly(() => {
       if (map) setPreferred(share);
@@ -106,7 +123,11 @@ export function SplitView({
     if (!event.isPrimary || event.button !== 0 || !frame.current || drag.current) return;
     const width = frame.current.clientWidth - (map ? MAP_RAIL : 0);
     if (width <= 0) return;
-    if (map) event.currentTarget.focus({ preventScroll: true });
+    if (map) {
+      event.currentTarget.focus({ preventScroll: true });
+      follow.current?.stop();
+      follow.current = followDivider(size, width, frame.current, setPreferred);
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, start: event.clientX, width, initial: size, next: size };
   };
@@ -121,12 +142,15 @@ export function SplitView({
       return;
     }
     event.currentTarget.toggleAttribute('data-letting-go', active.next > limit + (map ? 0 : 8));
-    setPreferred(clamp(Math.round(active.next * 100) / 100));
+    if (follow.current) follow.current.move(clamp(active.next));
+    else setPreferred(clamp(Math.round(active.next * 100) / 100));
   };
   const cancelDrag = (track: HTMLDivElement) => {
     const active = drag.current;
     if (!active) return;
     drag.current = null;
+    follow.current?.stop();
+    follow.current = null;
     track.removeAttribute('data-letting-go');
     if (track.hasPointerCapture(active.id)) track.releasePointerCapture(active.id);
     setPreferred(active.initial);
@@ -140,7 +164,7 @@ export function SplitView({
     if (!map && active.next > limit + 8) {
       setPreferred(active.initial);
       fold(true);
-    } else keep(active.next);
+    } else keep(active.next, map);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape' && drag.current) {
