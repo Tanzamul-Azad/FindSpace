@@ -218,3 +218,48 @@ test('any place is found, and taking one down needs a note', async ({ page }) =>
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   await expect(first).toContainText('In search');
 });
+
+test('a quote needs an explicit review for the current proposal and decision', async ({
+  page,
+  baseURL,
+}) => {
+  const business = await someoneElse(baseURL ?? '', 'Project');
+  try {
+    await business.call('POST', '/v1/advertising-proposals', {
+      organization: 'Sample homes',
+      name: business.name,
+      email: 'sample@example.test',
+      area: 'Rampura',
+      placement: 'project',
+      duration: '14',
+      proposal: 'A tour of the project courtyard',
+      creative: {
+        kind: 'video',
+        headline: business.name,
+        description: 'A path runs through the courtyard',
+        seconds: 15,
+        rights: true,
+      },
+    });
+  } finally {
+    await business.close();
+  }
+  await signedInAsAdmin(page);
+  await open(page, 'questions');
+  await page.getByRole('button', { name: new RegExp(business.name) }).click();
+  await expect(page.getByText('A path runs through the courtyard')).toBeVisible();
+  const outcome = page.getByLabel('Proposal review');
+  const confirm = page.getByRole('checkbox', { name: /I checked the business/ });
+  const send = page.getByRole('button', { name: 'Send the answer' });
+  await expect(send).toBeDisabled();
+  await outcome.selectOption('quote');
+  await expect(send).toBeDisabled();
+  await confirm.check();
+  await expect(send).toBeEnabled();
+  await outcome.selectOption('revise');
+  await expect(confirm).toHaveCount(0);
+  await outcome.selectOption('quote');
+  await expect(confirm).not.toBeChecked();
+  await expect(send).toBeDisabled();
+  await expectNoAxeViolations(page);
+});
