@@ -198,6 +198,17 @@ def answer(ask: Ask, now: datetime, parsed: discovery.Described | None = None) -
     text = clean(ask.text)
     topic = topic_of(text)
     page = page_asked(text)
+    if topic == "compare" and ask.shown and not page:
+        # Preserve numbered references. A missing place must never be silently replaced.
+        indices = [n for n, match in enumerate(_ORDER) if match.search(text)]
+        if indices and max(indices) >= len(ask.shown):
+            return Reply(topic="choose_home")
+        chosen = [ask.shown[n] for n in indices] if len(indices) > 1 else list(ask.shown)
+        if len(set(chosen)) > 1:
+            current = discovery.cards(chosen, now)
+            if len(current) != len(set(chosen)):
+                return Reply(topic="gone", pages=PAGES_FOR["gone"])
+            return Reply(topic="compare", places=current, pages=["saved"])
     if topic in POLICY and page not in PAGES_FOR[topic]:
         return Reply(topic=topic, pages=PAGES_FOR[topic])
     if page:
