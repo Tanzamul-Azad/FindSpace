@@ -23,6 +23,7 @@ interface AlertDialogProps {
   sentence: string;
   at?: string | undefined;
   current: Alert | null;
+  paused: boolean;
   t: AlertText;
   onClose: () => void;
   returnFocusTo: () => HTMLElement | null | undefined;
@@ -35,6 +36,7 @@ export default function AlertDialog({
   sentence,
   at,
   current,
+  paused,
   t,
   onClose,
   returnFocusTo,
@@ -59,7 +61,7 @@ export default function AlertDialog({
     try {
       const alert = await createAlert({ query, channels: { sms, email }, frequency }, key.get());
       keepAlert(alert);
-      toast.success(t.done);
+      toast.success(paused ? t.keptPaused : t.done);
       onClose();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -98,6 +100,7 @@ export default function AlertDialog({
         }
       >
         <p className="rounded-md bg-tint-sky px-4 py-3 text-[15px] font-medium">{sentence}</p>
+        {paused && <p className="mt-2 text-sm text-muted">{t.keptPaused}</p>}
 
         <FieldSet
           legend={t.channels}

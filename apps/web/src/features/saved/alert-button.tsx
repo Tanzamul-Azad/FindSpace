@@ -1,7 +1,7 @@
 'use client';
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Bell, BellRing } from 'lucide-react';
+import { Bell, BellRing, BellOff } from 'lucide-react';
 import type { Alert } from '@findspace/contracts';
 import { fill, listFormat } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
@@ -9,6 +9,7 @@ import { Button } from '@findspace/ui/button';
 import { cn } from '@findspace/ui/cn';
 import { sessionKnown, useSession } from '@/features/auth/session';
 import type { Dictionary } from '@/i18n/dictionary';
+import { useAlertPause } from './use-alert-pause';
 import { useUserResource } from './user-resource';
 import { clearAlertRequest, markAlertSeen, savedAlerts, useAlertRequest } from './alerts-store';
 import { openSignInPrompt } from './sign-in-prompt';
@@ -50,6 +51,8 @@ export function AlertButton({
   const user = useSession();
   const alerts = useUserResource(savedAlerts, user === undefined ? undefined : (user?.id ?? null));
   const alert = alerts.data.find((one) => one.query === query) ?? null;
+  const paused = useAlertPause(alert?.pausedUntil);
+  const AlertIcon = paused ? BellOff : BellRing;
   const [opened, setOpened] = useState(false);
   const requested = useAlertRequest();
   const open = opened || (answersRequests && requested);
@@ -80,8 +83,8 @@ export function AlertButton({
               compact && 'max-lg:sr-only',
             )}
           >
-            <BellRing aria-hidden="true" className="size-5" strokeWidth={1.75} />
-            {t.on}
+            <AlertIcon aria-hidden="true" className="size-5" strokeWidth={1.75} />
+            {paused ? t.paused : t.on}
           </span>
           <span className={cn('text-sm text-muted', compact && 'max-lg:sr-only')}>
             {describe(alert, locale, t)}
@@ -95,7 +98,7 @@ export function AlertButton({
             )}
           >
             {compact && (
-              <BellRing aria-hidden="true" className="size-5 lg:hidden" strokeWidth={1.75} />
+              <AlertIcon aria-hidden="true" className="size-5 lg:hidden" strokeWidth={1.75} />
             )}
             <span className={compact ? 'max-lg:sr-only' : undefined}>{t.change}</span>
           </button>
@@ -125,6 +128,7 @@ export function AlertButton({
             sentence={sentence}
             at={at}
             current={alert}
+            paused={paused}
             t={t}
             onClose={close}
             // This alert's button, which reads "Change" once the alert is on.
