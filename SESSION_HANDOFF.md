@@ -1,6 +1,10 @@
 # FindSpace · Level 4 follow-up · 31 December 2026
 
-## Confirmed context
+## Latest local checkpoint
+
+The [status report](docs/STATUS.md) and [acceptance review](docs/level-4.md#release-review--31-december-2026) supersede the earlier checkpoint below. Work on `feat/search-map-handle` starts from `998c02a`. The search split and Level 4 review are local. Do not publish until requested. Apply the additive commerce 0005 migration for monthly Pro activity before new preference writes. External services remain disabled.
+
+## Prior follow-up context
 
 The Dhaka rental marketplace uses Next.js, Django REST, PostgreSQL/PostGIS and background workers. Preserve dated evidence, listing privacy, full costs and both languages. [Level 4 decisions](docs/level-4.md) and [ADR 0023](docs/adr/0023-free-listings.md) apply. The accepted base is main 8fe3f21, PR #13. Follow-up branch feat/product-refinements. The goal is to refine the existing product from pricing and verification through owner tools, advertising, branding and guided assistant answers.
 

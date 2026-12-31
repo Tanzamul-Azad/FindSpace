@@ -2,6 +2,14 @@
 
 Last updated: 31 Dec 2026. Update this file at the end of every working session.
 
+## Level 4 acceptance review · 31 December 2026
+
+- [Review, sources and individual revisions](level-4.md#release-review--31-december-2026) cover tasks 41–48. General posting remains free. Boost checks the saved order again after the hosted call. A failed legacy attempt no longer waits indefinitely. Unsettled receipts, proposals and Pro preferences never count as income.
+- Apply `commerce.0005_pro_interest_month` before new Pro writes. [Operator reporting](../apps/api/modules/commerce/README.md) distinguishes anonymous monthly changes from active multi-home interest. No historical backfill. Media rights, reviewer confirmation and Pro preferences require actual booleans.
+- Verification now handles future timestamps and explicit withdrawals. Branding tests compare the actual outlines and installed image sizes. The assistant limits lookups, screens split identity and address terms, and keeps live routing local.
+- The local run passed 520 API, 153 web, 15 language and 227 Chromium browser tests on synthetic data. The final browser run excluded 21 cases by layout. The last change to preview-only private spelling detection is covered by the full API rerun. Checked production build, lint, formatting, types, migrations and OpenAPI. Checked the sample preview with 105 listings, map-to-card focus and assistant comparison.
+- External payment and model tests used controlled responses. No provider sandbox, real charges, physical-device checks, independent legal review, external publishing or deployment. See [release gates](level-4.md#financial-and-release-controls-across-4144).
+
 ## Resizable search map · 31 December 2026
 
 - A sticky 44 px divider lets renters change the map with a pointer, touch or keyboard from 1024 px. The smaller map keeps its proportions within the available height. The feed grows existing cards until another 17 rem column fits.
