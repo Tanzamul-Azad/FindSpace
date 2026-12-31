@@ -38,6 +38,7 @@ export function Panel({ locale, text }: PanelProps) {
   const log = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState('');
   const model = useModel();
+  const [consent, setConsent] = useState('');
 
   const leave = useCallback(() => {
     if (!matchMedia(BESIDE).matches) closeAssistant();
@@ -56,8 +57,12 @@ export function Panel({ locale, text }: PanelProps) {
     [leave, listing, locale, pathname, router],
   );
   const options = useCallback(
-    () => ({ listing, say: (reply: AssistantReply) => say(reply, locale, text, new Date()) }),
-    [listing, locale, text],
+    () => ({
+      listing,
+      external: consent === model ? consent : '',
+      say: (reply: AssistantReply) => say(reply, locale, text, new Date()),
+    }),
+    [listing, locale, text, consent, model],
   );
   const put = useCallback(
     (question: string) => void ask(question, options()).then(follow),
@@ -182,6 +187,22 @@ export function Panel({ locale, text }: PanelProps) {
             <ArrowUp aria-hidden="true" className="size-5" strokeWidth={2} />
           </button>
         </div>
+        {model && (
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={consent === model}
+              onChange={(e) => setConsent(e.target.checked ? model : '')}
+              disabled={waiting}
+            />
+            {a.external} ·{' '}
+            {model === 'gemini'
+              ? 'Google Gemini'
+              : model === 'openai'
+                ? 'OpenAI'
+                : 'Google Gemini / OpenAI'}
+          </label>
+        )}
         <p className="mt-2 px-1 text-[13px] leading-snug text-muted">
           {model ? a.modelNote : a.note}{' '}
           <Link
@@ -197,15 +218,15 @@ export function Panel({ locale, text }: PanelProps) {
   );
 }
 
-/** Whether an outside model words the answers. Told as such until the server says it does not. */
-function useModel(): boolean {
-  const [model, setModel] = useState(true);
+/** Unknown or unavailable provider metadata always means local rules. */
+function useModel(): string {
+  const [model, setModel] = useState('');
   useEffect(() => {
     let mounted = true;
     void import('./ask-api')
       .then((api) => api.aboutAssistant())
       .then(
-        (about) => mounted && setModel(about.model),
+        (about) => mounted && setModel(about.model ? (about.provider ?? '') : ''),
         () => undefined,
       );
     return () => {

@@ -123,6 +123,7 @@ export function startOver() {
 const nextId = () => (state.messages.at(-1)?.id ?? 0) + 1;
 
 interface AskOptions {
+  external?: string;
   /** The home whose page is open. */
   listing: string | null;
   /** The answer in the page's language. */
@@ -138,10 +139,11 @@ export async function ask(text: string, options: AskOptions): Promise<AssistantR
 }
 
 /** Sends the last question again after a failure. */
-export async function send({ listing, say }: AskOptions): Promise<AssistantReply | null> {
+export async function send({ listing, say, external }: AskOptions): Promise<AssistantReply | null> {
   const mine = ++request;
   set({ waiting: true, problem: null });
   const body: AssistantQuestion = {
+    ...(external ? { external } : {}),
     turns: state.messages.map(({ who, text }) => ({ who, text })),
     params: state.params,
     shown: [...state.shown],

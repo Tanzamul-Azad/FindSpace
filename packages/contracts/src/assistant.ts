@@ -73,6 +73,7 @@ export type SitePage = z.infer<typeof SitePage>;
 export const assistantLimits = { question: 300, turn: 800, turns: 12 } as const;
 
 export interface AssistantQuestion {
+  external?: string;
   /** The conversation so far; the last turn is the question. The server keeps none of it. */
   turns: { who: 'person' | 'assistant'; text: string }[];
   /** The search the conversation is on, as an address. */
@@ -110,4 +111,7 @@ export const AssistantReply = z.object({
 export type AssistantReply = z.infer<typeof AssistantReply>;
 
 /** Whether an outside language model words the answers. */
-export const AssistantAbout = z.object({ model: z.boolean() });
+export const AssistantAbout = z.object({
+  model: z.boolean(),
+  provider: z.enum(['gemini', 'openai', 'gemini+openai']).optional(),
+});

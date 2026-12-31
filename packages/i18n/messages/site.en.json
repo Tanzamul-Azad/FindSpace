@@ -2053,7 +2053,7 @@
       "Your number and exact address are never on a public page.",
       "Owners see your first name and what you write to them, nothing else.",
       "We don't sell your details, and there are no ads or trackers on the site.",
-      "The assistant's questions go to an outside company without your name, number or account.",
+      "The assistant uses FindSpace rules by default. External AI requires your choice in a test preview.",
       "You can delete your account yourself, at once."
     ],
     "contentsLabel": "On this page",
@@ -2099,7 +2099,7 @@
         "title": "Other companies involved",
         "points": [
           "Google, if you choose to sign in with it.",
-          "Google or OpenAI, for the assistant, when the note under the box says an outside service helps. Your question and the talk so far go to one of them with phone numbers and email addresses taken out, and without your name or account. Google may keep them and use them to improve its products. OpenAI says it does not train on them and keeps them for up to 30 days. Leave out anything private.",
+          "The live assistant uses FindSpace rules. In a test preview, you can choose the named Google or OpenAI service, or both if listed. Only the latest question, search context and public results are shared. We try to remove numbers and email addresses. Providers may retain data. Never enter private information.",
           "The map is drawn from OpenFreeMap. When you open a map, your device asks them for that part of the city, so they see your network address, as any website does. They don't get your name or account from us.",
           "WhatsApp, only when you tap a WhatsApp link yourself.",
           "The companies that run our servers and deliver our emails and SMS handle your details only to do that work.",

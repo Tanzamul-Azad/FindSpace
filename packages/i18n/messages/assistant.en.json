@@ -2,7 +2,7 @@
   "name": "Ask FindSpace",
   "about": "Homes, renting and this site",
   "note": "Automatic answers from our listings and help pages.",
-  "modelNote": "An outside service helps word the answers. Please leave out names, numbers and addresses.",
+  "modelNote": "Optional. Sends the current question and search context to the named service. Leave out private details.",
   "modelMore": "Privacy",
   "close": "Close",
   "again": "New conversation",
@@ -142,5 +142,6 @@
     "unclear": "I did not get that. Try the kind of home, an area and a budget, or write to us and a person will answer.",
     "choose_home": "Which home do you mean? Say “the first one” or “the second one”, or open a listing and ask there.",
     "choose_landmark": "I can check travel time to one destination at a time. Which one should I use first?"
-  }
+  },
+  "external": "Use external AI while this panel is open"
 }
