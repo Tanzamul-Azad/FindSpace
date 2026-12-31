@@ -278,3 +278,7 @@ def load_sample(item: dict[str, str], now: datetime) -> None:
     reference = report(item["listing"], item["reason"], item["details"], None)
     if item["status"] != Status.OPEN:
         decide(reference, item["status"], item["decisionNote"], "", now)
+
+
+def waiting_campaigns() -> int:
+    return Question.objects.filter(answered_at__isnull=True).exclude(placement="").count()
