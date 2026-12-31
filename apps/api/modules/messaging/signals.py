@@ -25,7 +25,8 @@ _SEND = _any(
     "পাঠান", "পাঠাও", "পাঠাবেন", "পাঠিয়ে", "দিন", "দেন", "দিবেন", "দেবেন", "করুন", "করেন",
 )  # fmt: skip
 _MONEY = _any(
-    r"\badvance\b", r"\bbooking\b", r"\bmoney\b", r"\btaka\b", r"\btk\b", r"\bdeposit\b",
+    r"\badvance\b", r"\bbooking\b", r"\bmoney\b", r"\b(?:holding|reservation|viewing) fee\b",
+    r"\btaka\b", r"\btk\b", r"\bdeposit\b",
     "অগ্রিম", "এডভান্স", "অ্যাডভান্স", "বুকিং", "টাকা",
 )  # fmt: skip
 _FIRST = _any(
@@ -34,12 +35,23 @@ _FIRST = _any(
     "আগে", "আগেই", "এখনই", "এখনি", "আজকেই", "কনফার্ম কর", "রাখতে",
 )  # fmt: skip
 _SECRET = _any(
-    r"\botp\b", r"\bpin\b", r"\bpassword\b", r"\bcode\b", "ওটিপি", "পিন", "পাসওয়ার্ড", "কোড"
+    r"\bo[ .-]?t[ .-]?p\b",
+    r"\bone[ -]time (?:password|passcode)\b",
+    r"\bpasscode\b",
+    "ওটিপি",
+    "ও টি পি",
+    "পাসকোড",
+    r"\bpin\b",
+    r"\bpassword\b",
+    r"\bcode\b",
+    "পিন",
+    "পাসওয়ার্ড",
+    "কোড",
 )
 _TELL = _any(
-    r"\bsend\b", r"\bshare\b", r"\btell\b", r"\bgive\b", r"\bpath(?:an|ao|aben)\b",
+    r"\bsend\b", r"\bshare\b", r"\bforward\b", r"\btell\b", r"\bgive\b", r"\bpath(?:an|ao|aben)\b",
     r"\bbol(?:un|en|ben)\b", r"\bden\b", r"\bdin\b", r"\bdiben\b",
-    "পাঠান", "পাঠাও", "বলুন", "বলেন", "বলবেন", "দিন", "দেন", "দিবেন", "জানান",
+    "শেয়ার করুন", "শেয়ার করুন", "পাঠান", "পাঠাও", "বলুন", "বলেন", "বলবেন", "দিন", "দেন", "দিবেন", "জানান",
 )  # fmt: skip
 
 
@@ -56,16 +68,24 @@ _RULES: list[tuple[str, tuple[re.Pattern[str], ...]]] = [
 ]
 
 
+# A landmark or postcode is a normal viewing request. Strip just that phrase
+# so another request in the same message can still raise a warning.
+_LOCATION = re.compile(
+    r"\b(?:(?:google\s+)?maps?|location|address)\s+pin\b|"
+    r"\b(?:zip|postal|post|area)\s+code\b|"
+    r"(?:ম্যাপ|লোকেশন|গুগল ম্যাপ)(?:ের)?\s*পিন|(?:পোস্টাল|পোস্ট|এলাকা(?:র)?)\s*কোড",
+    re.I,
+)
+
+
 def warnings(text: str) -> list[str]:
     advice = re.compile(
-        r"\b(?:never|do not|don['\u2019]t)\s+(?:share|send|pay|tell|give|transfer)\b|"
-        r"(?:বলবেন|দেবেন|পাঠাবেন|করবেন|দিবেন)\s+না(?=\s|$)",
+        r"\b(?:never|do not|don['\u2019]t)\s+(?:share|send|pay|tell|give|transfer|forward)\b|"
+        r"(?:বলবেন|দেবেন|পাঠাবেন|করবেন|দিবেন|দিন|দেন|পাঠান|বলুন)\s+না(?=\s|$)",
         re.I,
     )
     clauses = re.split(r"[!?।\n,]|\.(?=\s|$)|\bbut\b|কিন্তু", text, flags=re.I)
     requests = "\n".join(part for part in clauses if not advice.search(part))
-    return [
-        name
-        for name, patterns in _RULES
-        if any(p.search(text if name == LINK else requests) for p in patterns)
-    ]
+    code_requests = _LOCATION.sub(" ", requests)
+    subjects = {CODE: code_requests, ADVANCE: requests, LINK: text}
+    return [name for name, patterns in _RULES if any(p.search(subjects[name]) for p in patterns)]
