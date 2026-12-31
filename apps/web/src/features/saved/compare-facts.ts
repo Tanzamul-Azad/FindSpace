@@ -25,7 +25,7 @@ export function differences(a: Compared, b: Compared): Difference[] {
       money('moveIn', a.cost.moveIn, b.cost.moveIn);
   }
   const trips = a.listing.commutes.flatMap((trip) => {
-    const other = b.listing.commutes.find(({ to }) => to === trip.to);
+    const other = b.listing.commutes.find(({ to, mode }) => to === trip.to && mode === trip.mode);
     return other ? [{ to: trip.to, gap: other.minutes - trip.minutes }] : [];
   });
   const widest = trips.sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap))[0];
@@ -37,4 +37,18 @@ export function differences(a: Compared, b: Compared): Difference[] {
       to: widest.to,
     });
   return found;
+}
+
+export const stayLengths = [3, 6, 12] as const;
+export type StayLength = (typeof stayLengths)[number];
+
+/** The move-in amount already includes month one. Never assume a refund
+ * or invent a price for a stay shorter than the lister allows. */
+export function cashForStay(cost: Cost, minimum: number | null, months: StayLength) {
+  if (minimum !== null && minimum > months) return { kind: 'minimum', minimum } as const;
+  if (cost.moveIn === null) return { kind: 'unknown' } as const;
+  return {
+    kind: cost.monthlyIsPartial ? 'from' : 'estimate',
+    amount: cost.moveIn + (months - 1) * cost.monthly,
+  } as const;
 }

@@ -1,12 +1,13 @@
+import { formatTotal } from '../listing/format-total';
 import { ListingPhoto } from '../listing/listing-photo';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { commutePlaces } from '@findspace/contracts';
 import { fill, formatDay, formatNumber, formatShortDate, formatTaka } from '@findspace/i18n/format';
 import { buttonStyles } from '@findspace/ui/button';
 import { cn } from '@findspace/ui/cn';
-import { differences } from './compare-facts';
+import { differences, cashForStay, stayLengths, type StayLength } from './compare-facts';
 import type { SavedPlace } from './saved-content';
 import type { SavedProps } from './saved-workspace';
 
@@ -181,6 +182,7 @@ export function ComparePlaces({ locale, text, places, back, listingHref, now }: 
               {s.partial}
             </p>
           )}
+          <StayBudget places={places} names={names} locale={locale} text={text} />
           <table
             aria-labelledby="comparison-title"
             className="mt-2 w-full table-fixed border-separate border-spacing-0 text-center text-[15px]"
@@ -233,5 +235,70 @@ export function ComparePlaces({ locale, text, places, back, listingHref, now }: 
         </>
       )}
     </div>
+  );
+}
+
+function StayBudget({
+  places,
+  names,
+  locale,
+  text,
+}: Pick<CompareProps, 'places' | 'locale' | 'text'> & { names: string[] }) {
+  const [months, setMonths] = useState<StayLength>(6);
+  const t = text.saved;
+  const label = (value: number) => fill(t.months, { n: formatNumber(value, locale) });
+  return (
+    <section aria-labelledby="stay-budget" className="mt-4 rounded-lg bg-tint-sky p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="stay-budget" className="text-lg font-medium">
+          {t.cashTitle}
+        </h2>
+        <div
+          role="group"
+          aria-label={t.duration}
+          className="inline-flex gap-1 rounded-full bg-surface p-1"
+        >
+          {stayLengths.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={months === n}
+              className={cn(
+                'min-h-11 min-w-11 rounded-full px-3 text-sm font-medium',
+                months === n ? 'bg-navy text-on-midnight' : 'text-navy hover:bg-tint-mist',
+              )}
+              onClick={() => setMonths(n)}
+            >
+              {label(n)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <dl
+        aria-live="polite"
+        aria-atomic="true"
+        className="mt-4 grid grid-cols-2 divide-x divide-line-strong text-center"
+      >
+        {places.map(({ listing, cost }, i) => {
+          const sum = cashForStay(cost, listing.minStayMonths, months);
+          const value =
+            sum.kind === 'minimum'
+              ? fill(t.stayMinimum, { n: formatNumber(sum.minimum, locale) })
+              : sum.kind === 'unknown'
+                ? text.cost.unknown
+                : formatTotal(sum.amount, sum.kind === 'from', locale, text.listing.from);
+          return (
+            <div key={listing.id} className="px-2">
+              <dt className="text-sm text-muted">{names[i]}</dt>
+              <dd className="mt-1 text-lg font-medium text-navy tabular-nums md:text-2xl">
+                <span className="sr-only">{label(months)} </span>
+                {value}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <p className="mt-4 text-sm leading-relaxed text-muted">{t.cashBasis}</p>
+    </section>
   );
 }
