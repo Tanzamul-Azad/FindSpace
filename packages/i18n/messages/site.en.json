@@ -1457,7 +1457,8 @@
     "showList": "Show list",
     "hideList": "Hide list",
     "more": "More",
-    "close": "Close"
+    "close": "Close",
+    "resizeMap": "Drag left to enlarge the map or right to shrink and close it. Double-click to reset."
   },
   "desk": {
     "nav": {

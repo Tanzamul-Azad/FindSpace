@@ -1,0 +1,71 @@
+@media (min-width: 64rem) {
+  .mapSplit {
+    grid-template-columns: minmax(0, var(--feed)) var(--map-rail) minmax(var(--map-min), var(--map));
+  }
+
+  /* A fixed centre keeps the grip under the pointer as the map gets shorter. */
+  .rail,
+  .mapPane {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+    height: max(16rem, 100dvh - 10.75rem);
+    --panel-height: clamp(min(18rem, 100%), var(--map-height), 100%);
+  }
+
+  .mapPane {
+    display: grid;
+    grid-template-rows: var(--panel-height);
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .close {
+    position: relative;
+    top: calc((100% - var(--panel-height)) / 2 + 8px);
+  }
+  .close::before {
+    content: '';
+    position: absolute;
+    inset: -9px;
+  }
+
+  .track {
+    display: grid;
+    place-items: center;
+    margin-block: auto;
+    height: var(--panel-height);
+  }
+  .track::before {
+    content: '';
+    position: absolute;
+    inset-block: 3.25rem 0.5rem;
+    width: 1px;
+    background: var(--color-line);
+  }
+  .grip {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 3.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    color: var(--color-navy);
+    box-shadow: var(--shadow-rest);
+  }
+  .track:is(:hover, :focus-visible, :active) .grip {
+    border-color: var(--color-navy);
+    background: var(--color-navy);
+    color: var(--color-canvas);
+  }
+  .track:focus-visible .grip {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 3px;
+  }
+  .track[data-letting-go] .grip {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+}
