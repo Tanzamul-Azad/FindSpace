@@ -1,4 +1,4 @@
-"""OpenAI's side of the talk: the Responses API, with nothing kept there for later use."""
+"""Responses adapter. Disable stored responses. Separate provider retention policies apply."""
 
 import json
 from typing import Any

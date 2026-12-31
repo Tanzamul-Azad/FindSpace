@@ -114,7 +114,16 @@ def view(listing: Listing, checks: list[tuple[str, datetime]] | None = None) -> 
     available: date | None = listing.available_from
     if checks is None:
         checks = verification.checks_for(listing.public_id)
+    if not listing.public_id.startswith("s-"):
+        checks = verification.in_window(checks, timezone.now())
+    expiry = verification.deadline(checks)
     return {
+        # Samples illustrate different combinations of checks and have no renewal cycle.
+        **(
+            {}
+            if listing.public_id.startswith("s-")
+            else {"evidenceUntil": expiry.isoformat() if expiry else None}
+        ),
         "id": listing.public_id,
         "version": listing.version,
         "review": listing.review,

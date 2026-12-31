@@ -33,6 +33,7 @@ export const ListerPlace = z.object({
   version: z.number().int().positive(),
   review: ReviewState,
   availability: AvailabilityState,
+  evidenceUntil: z.iso.datetime({ offset: true }).nullish(),
   confirmedAt: z.iso.datetime({ offset: true }).nullable(),
   category: Category.nullable(),
   block: BlockId.nullable(),

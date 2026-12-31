@@ -12,4 +12,9 @@ def fresh(now: datetime) -> QuerySet[DiscoverableUnit]:
     rows = DiscoverableUnit.objects.filter(Q(consent_until=None) | Q(consent_until__gt=now))
     if settings.SITE_STAGE == "live":
         rows = rows.exclude(public_id__startswith="s-")
-    return rows.filter(confirmed_at__gte=now - settings.LISTING_CONFIRM_WINDOW)
+    evidence = Q(evidence_until__gt=now)
+    if settings.SITE_STAGE == "preview":
+        evidence |= Q(public_id__startswith="s-")
+    return rows.filter(
+        evidence, confirmed_at__gt=now - settings.LISTING_CONFIRM_WINDOW, confirmed_at__lte=now
+    )

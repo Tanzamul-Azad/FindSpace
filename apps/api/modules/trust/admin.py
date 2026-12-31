@@ -30,7 +30,7 @@ class QuestionAdmin(admin.ModelAdmin[Question]):
     """Unanswered questions come first. Saving an answer sends it when the person left an email."""
 
     list_display = ["reference", "topic", "reply_to", "created_at", "answered_at"]
-    list_filter = ["topic", ("answered_at", admin.EmptyFieldListFilter)]
+    list_filter = ["placement", "screening", "topic", ("answered_at", admin.EmptyFieldListFilter)]
     search_fields = ["reference", "reply_to", "account"]
     readonly_fields = [
         "reference",
@@ -38,6 +38,9 @@ class QuestionAdmin(admin.ModelAdmin[Question]):
         "text",
         "reply_to",
         "language",
+        "placement",
+        "duration",
+        "screening",
         "account",
         "created_at",
         "answered_at",
@@ -50,13 +53,15 @@ class QuestionAdmin(admin.ModelAdmin[Question]):
     def get_readonly_fields(self, request: HttpRequest, obj: Question | None = None) -> list[str]:
         # An answer that was sent stays as it was sent.
         return (
-            [*self.readonly_fields, "answer"] if obj and obj.answered_at else self.readonly_fields
+            [*self.readonly_fields, "answer"]
+            if obj and (obj.answered_at or obj.placement)
+            else self.readonly_fields
         )
 
     def save_model(
         self, request: HttpRequest, obj: Question, form: ModelForm[Question], change: bool
     ) -> None:
-        if not obj.answer or obj.answered_at:
+        if obj.placement or not obj.answer or obj.answered_at:
             return
         if services.answer(obj, identity.signed_in_id(request.user), timezone.now()):
             self.message_user(request, f"Answer sent to {obj.reply_to}.")

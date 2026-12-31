@@ -104,7 +104,7 @@ docs/           plan, requirements, architecture, design, ADRs
 
 - **The author and committer of every commit is the human maintainer:** `Tanzamul-Azad <i.m.tanjamul@gmail.com>`.
   - The repository's local git config sets this; do not change it.
-  - **Do not add `Co-Authored-By` trailers or "Generated with" lines** to commits or PR descriptions.
+  - Credit human co-authors only for real, explicitly authorised collaboration. This project permits the maintainer plus @Azfar99 on their joint milestones. Use each contributor’s GitHub-linked address with their permission. Never add an AI trailer or a generated-by signature. See [ownership and review](docs/level-4.md#47--repository-and-authorship).
 - Use Conventional Commits:
   - `feat(web): add search results list`
   - `fix(api): reject stale listing version`

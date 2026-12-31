@@ -26,6 +26,7 @@ from .params import parse_page, parse_query, read_query
 from .serializers import (
     AlternativesSerializer,
     DescribedSearchSerializer,
+    ListingCardSerializer,
     ListingDetailListSerializer,
     ListingDetailSerializer,
     RentGuideSerializer,
@@ -266,3 +267,19 @@ class ListingDetailsView(APIView):
     def get(self, request: Request) -> Response:
         ids = [i for i in (request.query_params.get("ids") or "").split(",") if i][:MAX_IDS]
         return public_answer(request, lambda: {"listings": services.details(ids, timezone.now())})
+
+
+class SponsoredMatchSerializer(serializers.Serializer[dict[str, Any]]):
+    listing = ListingCardSerializer()
+    endsAt = serializers.DateTimeField()  # noqa: N815
+
+
+class SponsoredMatchesView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(parameters=_FILTERS, responses=SponsoredMatchSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        query = parse_query(request.query_params, geo.area_slugs())
+        return Response(
+            services.promoted(query, timezone.now()), headers={"Cache-Control": "no-store"}
+        )

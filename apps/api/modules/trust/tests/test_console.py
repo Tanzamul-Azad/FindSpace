@@ -143,3 +143,32 @@ def test_the_console_is_closed_to_everyone_else(api: Api) -> None:
         assert api.get(f"/v1/staff/{path}").status_code == 403
     for path in ("people", "directory"):
         assert api.call("POST", f"/v1/staff/{path}", {}).status_code == 403
+
+
+def test_campaign_requires_a_single_explicit_staff_decision(api: Api) -> None:
+    body = {
+        "placement": "local",
+        "duration": "14",
+        "organization": "Demo",
+        "name": "Rafi",
+        "area": "Dhaka",
+        "email": "rafi@example.com",
+        "proposal": "An offer for new residents.",
+    }
+    for bad in ({"placement": "inbox"}, {"duration": "999"}):
+        assert api.call("POST", "/v1/advertising-proposals", {**body, **bad}).status_code == 400
+    reference = api.call("POST", "/v1/advertising-proposals", body).json()["reference"]
+    path = f"/v1/staff/questions/{reference}/answer"
+    decision = {"answer": "Please send the final design.", "screening": "revise"}
+    assert api.call("POST", path, decision).status_code in (401, 403)
+    staff(api, "Support")
+    assert answer(api, reference).status_code == 400
+    assert api.call("POST", path, {**decision, "screening": "publish"}).status_code == 400
+    reviewed = api.call("POST", path, decision)
+    assert reviewed.json()["question"]["campaign"] == {
+        "placement": "local",
+        "days": 14,
+        "decision": "revise",
+    }
+    assert api.call("POST", path, decision).status_code == 409
+    assert Entry.objects.get(action="question_answered").note == "revise"

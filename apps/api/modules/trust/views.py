@@ -23,7 +23,7 @@ from modules.inventory import services as inventory
 from modules.verification import services as verification
 
 from . import desk, services
-from .models import Reason, Status, Topic
+from .models import Placement, Reason, Status, Topic
 
 
 class ReportInputSerializer(serializers.Serializer[dict[str, str]]):
@@ -87,6 +87,8 @@ class QuestionView(APIView):
 
 
 class AdvertisingProposalSerializer(serializers.Serializer[dict[str, str]]):
+    placement = serializers.ChoiceField(Placement.values, default="guide")
+    duration = serializers.ChoiceField(["7", "14", "30"], default="7")
     organization = serializers.CharField(max_length=100)
     name = serializers.CharField(max_length=80)
     email = serializers.EmailField(max_length=254)

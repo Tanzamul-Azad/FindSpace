@@ -54,6 +54,18 @@ class Topic(models.TextChoices):
     OTHER = "other"
 
 
+class Placement(models.TextChoices):
+    LOCAL = "local"
+    GUIDE = "guide"
+    PROJECT = "project"
+
+
+class Screening(models.TextChoices):
+    QUOTE = "quote"
+    REVISE = "revise"
+    DECLINE = "decline"
+
+
 class Question(models.Model):
     """Something a person wrote to the team from the help page. Staff answer it in the console,
     which emails the answer when they left an email address. Kept 180 days after the answer."""
@@ -62,6 +74,9 @@ class Question(models.Model):
     topic = models.CharField(max_length=8, choices=Topic.choices)
     text = models.TextField(max_length=1000)
     # An email address or an 11-digit mobile number, as the person gave it.
+    placement = models.CharField(max_length=8, choices=Placement.choices, blank=True)
+    duration = models.PositiveSmallIntegerField(null=True)
+    screening = models.CharField(max_length=8, choices=Screening.choices, blank=True)
     reply_to = models.CharField(max_length=254)
     language = models.CharField(max_length=2, default="en")
     # The writer's account (identity public id), when signed in.

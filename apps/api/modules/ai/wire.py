@@ -8,11 +8,12 @@ from datetime import datetime
 from time import monotonic
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
+from redis.exceptions import RedisError
 
 deadline: ContextVar[float | None] = ContextVar("assistant_deadline", default=None)
 remaining: ContextVar[int] = ContextVar("assistant_calls", default=6)
@@ -29,7 +30,10 @@ class NoAnswerError(Exception):
 
 
 def resting(company: str) -> bool:
-    return bool(cache.get(f"ai:{company}:resting"))
+    try:
+        return bool(cache.get(f"ai:{company}:resting"))
+    except (OSError, ValueError, RedisError):
+        return True
 
 
 def spend(company: str, now: datetime) -> None:
@@ -38,23 +42,29 @@ def spend(company: str, now: datetime) -> None:
         if remaining.get() <= 0 or (deadline.get() or 0) <= monotonic():
             raise NoAnswerError("deadline")
         remaining.set(remaining.get() - 1)
-    key = f"ai:{company}:calls:{timezone.localdate(now)}"
-    cache.add(key, 0, 90_000)
+    # Shared across providers. Fallback must not double the authorised daily allowance.
+    key = f"ai:calls:{timezone.localdate(now)}"
     try:
+        cache.add(key, 0, 90_000)
         used = cache.incr(key)
-    except ValueError:  # a cache that keeps nothing
-        return
-    if used > settings.ASSISTANT_CALLS_PER_DAY:
+    except (ValueError, OSError, RedisError) as exc:
+        raise NoAnswerError("quota unavailable") from exc
+    if not isinstance(used, int) or not 1 <= used <= settings.ASSISTANT_CALLS_PER_DAY:
         raise NoAnswerError("today's calls are used up")
 
 
 def _reason(error: HTTPError) -> str:
     """The company's own code for a refusal, such as an empty balance; never the whole answer."""
     try:
-        found = json.load(error)["error"]
+        found = json.loads(error.read(8192))["error"]
         return " ".join(str(found[key]) for key in ("type", "code") if found.get(key))
     except (ValueError, KeyError, TypeError, AttributeError, OSError):
         return ""
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
 
 
 def send(company: str, url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
@@ -68,14 +78,20 @@ def send(company: str, url: str, headers: dict[str, str], body: dict[str, Any]) 
         timeout = TIMEOUT_SECONDS if end is None else min(TIMEOUT_SECONDS, end - monotonic())
         if timeout <= 0:
             raise NoAnswerError("deadline")
-        with urlopen(request, timeout=timeout) as response:  # noqa: S310
-            answer: dict[str, Any] = json.load(response)
+        with build_opener(NoRedirect).open(request, timeout=timeout) as response:
+            raw = response.read(262145)
+            if len(raw) > 262144:
+                raise NoAnswerError("response too large")
+            answer: dict[str, Any] = json.loads(raw)
     except HTTPError as error:
         reason = _reason(error)
         if error.code in (401, 403, 429) or error.code >= 500:
             broke = "insufficient_quota" in reason
             rest = NO_CREDIT_REST_SECONDS if broke else REST_SECONDS
-            cache.set(f"ai:{company}:resting", True, rest)
+            try:
+                cache.set(f"ai:{company}:resting", True, rest)
+            except RedisError:
+                raise NoAnswerError("cache unavailable") from None
         raise NoAnswerError(f"{company} answered {error.code} {reason}".strip()) from error
     except (URLError, TimeoutError, ValueError) as error:
         raise NoAnswerError(f"{company} did not answer") from error

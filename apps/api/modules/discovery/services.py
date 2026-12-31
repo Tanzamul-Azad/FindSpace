@@ -24,7 +24,8 @@ from .params import CATEGORIES as CATEGORIES
 from .params import FEATURES as FEATURES
 from .params import known_params as known_params
 from .params import read_query as read_query
-from .query import NEAR_MINUTES, Query
+from .query import NEAR_MINUTES
+from .query import Query as Query
 from .rent_guide import rent_guide as rent_guide
 
 _RECENT = timedelta(hours=72)
@@ -89,9 +90,7 @@ def refresh(public_id: str) -> None:
         "photoUrl": facts.photos[0].url,
         "photoCount": len(facts.photos),
         "confirmedAt": iso(facts.confirmed_at),
-        "checks": [
-            {"kind": kind, "at": iso(at)} for kind, at in verification.checks_for(public_id)
-        ],
+        "checks": [{"kind": kind, "at": iso(at)} for kind, at in facts.checks],
     }
     detail: dict[str, Any] = {
         "photos": [{"url": photo.url, "kind": photo.kind} for photo in facts.photos],
@@ -141,6 +140,7 @@ def refresh(public_id: str) -> None:
             "features": list(facts.features),
             "confirmed_at": facts.confirmed_at,
             "consent_until": facts.consent_until,
+            "evidence_until": verification.deadline(list(facts.checks)),
             "travel": {commute.to: commute.minutes for commute in facts.commutes},
             "card": card,
             "detail": detail,
@@ -406,3 +406,18 @@ def is_shown(public_id: str, now: datetime) -> bool:
 
 def countable_view(public_id: str, viewer: str | None, now: datetime) -> bool:
     return fresh(now).filter(pk=public_id).exclude(lister=viewer or "").exists()
+
+
+def promoted(query: Query, now: datetime) -> list[dict[str, Any]]:
+    from modules.commerce import services as commerce
+
+    # Only intersect the same filtered, fresh public cards. Organic order and cursors are untouched.
+    cards = (
+        _matching(query, now, query.include_unknown)
+        .filter(public_id__in=commerce.promoted_ids(now))
+        .annotate(paid_until=commerce.sponsored_until(now))
+        .filter(paid_until__isnull=False)
+        .order_by("?")
+        .values_list("card", "paid_until")[:4]
+    )
+    return [{"listing": card, "endsAt": end.isoformat()} for card, end in cards]

@@ -2,7 +2,7 @@
   "name": "Ask FindSpace",
   "about": "Homes, renting and this site",
   "note": "Automatic answers from our listings and help pages.",
-  "modelNote": "An outside service helps word the answers. Please leave out names, numbers and addresses.",
+  "modelNote": "Optional. Sends the current question and search context to the named service. Leave out private details.",
   "modelMore": "Privacy",
   "close": "Close",
   "again": "New conversation",
@@ -106,7 +106,7 @@
     "hello": "Hello! Tell me what kind of home you need: the area, your budget, and who it is for.",
     "thanks": "You’re welcome. I’m here if you need anything else.",
     "abilities": "I can find vacant homes from your own words, tell you what rent usually costs in an area, watch for a home and tell you when it is vacant, open any page here, and answer questions about renting safely.",
-    "fees": "Renters pay nothing. Owners pay ৳299 once for each place, and nothing until launch. There is no broker or commission. You pay rent straight to the owner, only after seeing the home.",
+    "fees": "Renters and owners can always use standard listings for free. Only extra promotion will cost money. Pay rent directly to the owner after viewing the home.",
     "total": "The monthly total is rent plus service charge, gas, electricity and water. If the owner has not told us a part, it says unknown and the total says “from”.",
     "advance": "Often one month for a seat or mess and two for a room, but owners differ. Each home shows its exact advance. Pay it only after you have seen the home, and take a written receipt.",
     "visit": "Always see a home before you pay. Message the owner to agree on a time, go in daylight, take someone along, and check the water, the gas and the lock. Ask for a receipt for any money.",
@@ -119,7 +119,7 @@
     "number": "Nobody sees your number unless you share it. An owner’s number shows only if the owner allows it, and only to signed-in people who ask for it.",
     "women": "“Women only” shows when the owner says so and our visit agrees. Gate times and guest rules are on each home’s page. Take someone along on the first visit, and report anything that feels wrong.",
     "areas": "We cover Dhaka city for now. Tell me an area and I will show what is vacant there.",
-    "post": "It takes about ten minutes: the home, the monthly cost, then photos and contact. It costs ৳299 once, nothing until launch, and we visit before it goes live.",
+    "post": "Add the home, monthly costs, photos and contact details. Posting is always free. We visit before publication.",
     "vacant": "Open My places. You can say a home is still vacant, mark it rented, or take it down there.",
     "photos": "Take them in daylight, with the whole room in view, and without people, papers or the house number. Our team can also take them on the visit.",
     "alerts": "Search for what you need and turn on the alert. When a home like that becomes vacant you get a message, at once or once a day. Tell me what you want and I will set it up with you.",
@@ -142,5 +142,6 @@
     "unclear": "I did not get that. Try the kind of home, an area and a budget, or write to us and a person will answer.",
     "choose_home": "Which home do you mean? Say “the first one” or “the second one”, or open a listing and ask there.",
     "choose_landmark": "I can check travel time to one destination at a time. Which one should I use first?"
-  }
+  },
+  "external": "Use external AI while this panel is open"
 }

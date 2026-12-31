@@ -10,5 +10,7 @@ export interface AdvertisingProposal {
   email: string;
   area: string;
   budget: string;
+  placement: string;
+  duration: string;
   proposal: string;
 }

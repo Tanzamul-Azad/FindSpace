@@ -152,10 +152,15 @@ export const takeDown = (
 export const fetchQuestions = (status: 'waiting' | 'answered') =>
   api(`/v1/staff/questions?status=${status}`, { schema: StaffQuestions, fresh: true });
 
-export const answerQuestion = (reference: string, answer: string, idempotencyKey: string) =>
+export const answerQuestion = (
+  reference: string,
+  answer: string,
+  idempotencyKey: string,
+  screening?: string,
+) =>
   post(
     `/v1/staff/questions/${encodeURIComponent(reference)}/answer`,
-    { answer },
+    { answer, screening },
     Answered,
     idempotencyKey,
   );

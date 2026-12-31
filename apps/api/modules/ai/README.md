@@ -4,7 +4,7 @@
 
 | File | What |
 |---|---|
-| `services.py` | Chooses who answers: Gemini, then OpenAI, each when it has a key and quota; else the rules |
+| `services.py` | Uses local rules unless an eligible preview request explicitly selects the configured route |
 | `rules.py`, `topics.py` | Finds the search, home, topic or page in Bangla, Banglish or English |
 | `tools.py` | What the assistant can look up; the rules and the model use the same ones |
 | `model.py` | The talk with a model: its rules, tool calls, and the structured fallback for numeric answers |
@@ -15,6 +15,6 @@
 
 The web writes the sentences for the rules' answers (`packages/i18n/messages/assistant.*.json`), so change a fact in both places. A new kind of question needs a pattern in `topics.py` and a test.
 
-Conversation text is transient on the API. The results page records a filtered impression after it renders. Live mode uses local rules only. Preview providers share a twelve-second budget. Settings: `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `ASSISTANT_CALLS_PER_DAY`, `ASSISTANT_RATE`.
+Conversation text is transient on the API. The results page records a filtered impression after it renders. Live mode uses local rules only. For synthetic preview data, set `ASSISTANT_PROVIDER` to `gemini`, `openai` or `gemini+openai`. The default is `rules`. A key alone cannot enable a provider. The client must opt into the advertised route per request. The latest filtered question may leave FindSpace. History stays local. Sensitive patterns, invalid output, a cache outage or exhausted quota lead back to rules. Providers share a twelve-second budget and a daily quota. Use a shared atomic cache across processes. See [routing and privacy](../../../../docs/level-4.md#48--assistant-routing). Settings: `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `ASSISTANT_CALLS_PER_DAY`, `ASSISTANT_RATE`.
 
 Django app. Boundary: other modules use it only through `services.py` and its domain events, never its models. See `apps/api/README.md` and `docs/MASTER_PLAN.md` §6.

@@ -18,7 +18,7 @@ from common.permissions import StaffPermission
 from common.problems import ApiProblem
 from modules.identity import services as identity
 
-from . import checkout, services
+from . import checkout, promotion, services
 from .models import CATEGORIES, Category, Kind, Method
 
 # The project's first year; an older date is a typing mistake.
@@ -173,3 +173,101 @@ class ExportView(APIView):
         file["Content-Disposition"] = f'attachment; filename="findspace-money-{month:%Y-%m}.csv"'
         file["Cache-Control"] = "no-store"
         return file
+
+
+class PlanSerializer(serializers.Serializer[dict[str, Any]]):
+    days = serializers.IntegerField()
+    amount = serializers.IntegerField()
+
+
+class BoostReceiptSerializer(PlanSerializer):
+    reference = serializers.UUIDField()
+    state = serializers.CharField()
+    endsAt = serializers.DateTimeField(allow_null=True)  # noqa: N815
+    receipt = serializers.CharField(allow_null=True)
+
+
+class BoostSerializer(serializers.Serializer[dict[str, Any]]):
+    eligible = serializers.BooleanField()
+    selling = serializers.BooleanField()
+    version = serializers.CharField()
+    plans = PlanSerializer(many=True)
+    order = BoostReceiptSerializer(allow_null=True)
+
+
+class ChooseBoostSerializer(serializers.Serializer[dict[str, Any]]):
+    days = serializers.ChoiceField([0, *promotion.RATES])
+    version = serializers.CharField(max_length=32)
+    reference = serializers.UUIDField(allow_null=True)
+
+
+class PayBoostSerializer(serializers.Serializer[dict[str, Any]]):
+    reference = serializers.UUIDField()
+
+
+class BoostView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(responses=BoostSerializer)
+    def get(self, request: Request, listing: str) -> Response:
+        return Response(
+            promotion.overview(listing, identity.signed_in_id(request.user)),
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+    @extend_schema(request=ChooseBoostSerializer, responses=BoostSerializer)
+    @idempotent
+    def post(self, request: Request, listing: str) -> Response:
+        data = ChooseBoostSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(
+            promotion.choose(listing, identity.signed_in_id(request.user), **data.validated_data)
+        )
+
+
+class PayBoostView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(request=PayBoostSerializer, responses=CheckoutResponseSerializer)
+    def post(self, request: Request, listing: str) -> Response:
+        require_key(request)
+        data = PayBoostSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        url = promotion.pay(
+            listing, identity.signed_in_id(request.user), data.validated_data["reference"]
+        )
+        return Response({"url": url}, headers={"Cache-Control": "private, no-store"})
+
+
+class InterestSerializer(serializers.Serializer[dict[str, bool]]):
+    interested = serializers.BooleanField()
+
+
+class InterestView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(responses=InterestSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(
+            {"interested": services.interest(identity.signed_in_id(request.user))},
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+    @extend_schema(request=InterestSerializer, responses=InterestSerializer)
+    @idempotent
+    def post(self, request: Request) -> Response:
+        data = InterestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(
+            {
+                "interested": services.interest(
+                    identity.signed_in_id(request.user), data.validated_data["interested"]
+                )
+            }
+        )

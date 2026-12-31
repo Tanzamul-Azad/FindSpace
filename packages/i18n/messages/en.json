@@ -195,7 +195,9 @@
       "change": "Change them",
       "away": "You told us what you are looking for.",
       "open": "Show my places"
-    }
+    },
+    "sponsored": "Sponsored",
+    "promotedMatch": "Matches your search"
   },
   "listing": {
     "category": {
@@ -217,7 +219,11 @@
     "starts": "Available from {date}",
     "estimate": "Estimated",
     "measured": "Measured",
-    "modes": { "walk": "walk ·", "rickshaw": "rickshaw ·", "bus": "bus ·" },
+    "modes": {
+      "walk": "walk ·",
+      "rickshaw": "rickshaw ·",
+      "bus": "bus ·"
+    },
     "commute": "{min} min to {place}",
     "photoAlt": "Photo of the {category} in {block}",
     "checks": {

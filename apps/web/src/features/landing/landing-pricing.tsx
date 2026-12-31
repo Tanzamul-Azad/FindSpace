@@ -6,10 +6,7 @@ import type { LandingDictionary } from '@/i18n/dictionary';
 import { BrandText } from '@/components/wordmark';
 import './landing-pricing.css';
 
-const boostOffers = [
-  { key: 'short', price: 200 },
-  { key: 'week', price: 300 },
-] as const;
+import { boostOffers } from '@findspace/contracts';
 
 export function LandingPricing({ locale, t }: { locale: Locale; t: LandingDictionary }) {
   const p = t.landing.pricing;

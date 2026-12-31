@@ -81,6 +81,8 @@ class Ask:
     """The homes in the last answer, in order."""
     listing: str | None = None
     """The home whose page is open."""
+    external: str = ""
+    """Explicit preview consent for the selected provider route."""
 
     @property
     def text(self) -> str:

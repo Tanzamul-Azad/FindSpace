@@ -12,6 +12,8 @@ SMS_BACKEND = "console"
 # Never a real call to the model, whatever the developer has in .env.
 OPENAI_API_KEY = ""
 GEMINI_API_KEY = ""
+ASSISTANT_PROVIDER = "rules"
+ASSISTANT_CALLS_PER_DAY = 900
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "auth": "1000/min",
     "writes": "1000/min",
@@ -30,3 +32,5 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+
+BOOST_OFFER = ""

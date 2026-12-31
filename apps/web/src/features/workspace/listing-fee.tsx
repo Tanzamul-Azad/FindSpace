@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CheckoutResult, type ListerPlace } from '@findspace/contracts';
 import { formatTaka } from '@findspace/i18n/format';
 import { api } from '@/lib/api';
-import { primary, secondary } from './shared';
+import { secondary } from './shared';
 import type { WorkspaceProps } from './workspace-page';
 
 export function ListingFee({
@@ -15,23 +15,17 @@ export function ListingFee({
   const fee = place.fee;
   if (!fee) return null;
   const copy = t.payment;
-  const canPay =
-    place.review === 'approved' &&
-    place.availability === 'available' &&
-    fee.enabled &&
-    (fee.state === 'due' || fee.state === 'pending');
-  async function submit(action: 'start' | 'sync') {
+  async function submit() {
     if (busy) return;
     setBusy(true);
     setFailed(false);
     try {
-      const result = await api('/v1/me/places/' + encodeURIComponent(place.id) + '/checkout', {
+      await api('/v1/me/places/' + encodeURIComponent(place.id) + '/checkout', {
         method: 'POST',
-        body: { action },
+        body: { action: 'sync' },
         schema: CheckoutResult,
       });
-      if (result.url) window.location.assign(result.url);
-      else window.location.reload();
+      window.location.reload();
     } catch {
       setFailed(true);
       setBusy(false);
@@ -47,13 +41,8 @@ export function ListingFee({
       </p>
       {failed && <p role="alert">{t.actionFailed}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
-        {canPay && (
-          <button className={primary} disabled={busy} onClick={() => void submit('start')}>
-            {copy.pay}
-          </button>
-        )}
         {fee.enabled && (fee.state === 'pending' || fee.state === 'paid') && (
-          <button className={secondary} disabled={busy} onClick={() => void submit('sync')}>
+          <button className={secondary} disabled={busy} onClick={() => void submit()}>
             {copy.sync}
           </button>
         )}

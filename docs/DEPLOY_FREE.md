@@ -74,8 +74,8 @@ server's `infra/deploy/.env` or GitHub's secret settings, never into chat, issue
    ```sh
    ~/FindSpace/infra/deploy/start.sh findspace.duckdns.org --sample
    ```
-5. **Sign-in and the assistant:** put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
-   `GEMINI_API_KEY` in the server's `infra/deploy/.env` (`nano`), run `start.sh` again, and add
+5. **Sign-in.** Leave the assistant on local rules. Put only the Google sign-in credentials
+   in the server environment (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), rerun start.sh and add
    `https://<address>/api/v1/auth/social/google/callback` to the Google client's redirect addresses.
    Then sign in on the site once and make yourself the admin with the same email. The console is at
    `/en/admin`; it asks for an authenticator app the first time (ADR 0020).

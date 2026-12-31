@@ -1,8 +1,6 @@
 """An outside language model as the assistant's voice (ADR 0018).
 
-The model reads the question, calls our tools and words the answer. It is used only when a key is
-set: Google's free tier first, then OpenAI's. Whatever goes wrong ends in `NoAnswerError`, and the
-rules answer instead.
+Only an explicit preview policy can select providers. Public live traffic always uses rules.
 """
 
 import re
@@ -63,11 +61,14 @@ Facts about the site:
 {facts}"""
 
 
+PROVIDERS = {"gemini": (gemini,), "openai": (openai,), "gemini+openai": (gemini, openai)}
+
+
 def companies() -> list[ModuleType]:
-    """Whose models we may ask, in order: the ones with a key."""
-    if settings.SITE_STAGE == "live":
+    if settings.SITE_STAGE != "preview" or settings.ASSISTANT_CALLS_PER_DAY <= 0:
         return []
-    return [one for one in (gemini, openai) if one.available()]
+    chosen = PROVIDERS.get(settings.ASSISTANT_PROVIDER, ())
+    return list(chosen) if all(provider.available() for provider in chosen) else []
 
 
 def _instructions(ask: Ask, now: datetime, areas: list[geo.AreaInfo]) -> str:
@@ -116,7 +117,7 @@ def answer(
     parsed: discovery.Described,
 ) -> Reply:
     desk = Desk(now)
-    turns = [replace(turn, text=redact(turn.text)) for turn in ask.turns]
+    turns = [replace(turn, text=redact(turn.text)) for turn in ask.turns[-1:]]
     talk = chosen.Talk(
         turns, _instructions(ask, now, areas), declarations(sorted(area.slug for area in areas))
     )

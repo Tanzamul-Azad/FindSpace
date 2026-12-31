@@ -44,6 +44,8 @@ export function AdvertisingForm({
       email: read('email'),
       area: read('area'),
       budget: read('budget'),
+      placement: read('placement'),
+      duration: read('duration'),
       proposal: read('proposal'),
     };
     if (!body.organization || !body.name || !body.area || body.proposal.length < 10) {
@@ -125,6 +127,37 @@ export function AdvertisingForm({
             />
           )}
         </Field>
+        <Field label={t.placement} errorPrefix={messages.errorPrefix}>
+          {(ids) => (
+            <select
+              {...ids}
+              name="placement"
+              defaultValue="guide"
+              className="min-h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-base text-ink"
+            >
+              {(['local', 'guide', 'project'] as const).map((value) => (
+                <option key={value} value={value}>
+                  {t[value]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label={t.duration} errorPrefix={messages.errorPrefix}>
+          {(ids) => (
+            <select
+              {...ids}
+              name="duration"
+              defaultValue="7"
+              className="min-h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-base text-ink"
+            >
+              <option value="7">{t.week}</option>
+              <option value="14">{t.fortnight}</option>
+              <option value="30">{t.month}</option>
+            </select>
+          )}
+        </Field>
+        <p className="text-sm text-muted sm:col-span-2">{t.policy}</p>
         <Field label={t.area} errorPrefix={messages.errorPrefix}>
           {(ids) => <TextInput {...ids} name="area" required maxLength={80} />}
         </Field>

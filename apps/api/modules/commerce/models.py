@@ -84,16 +84,52 @@ class Entry(models.Model):
 
 
 class Fee(models.Model):
-    """One collection per newly approved owner listing. Outstanding fees fail closed."""
+    """A legacy receipt or a versioned Boost order. Neither gates publication."""
 
     reference = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    listing = models.SlugField(max_length=24, unique=True)
+    listing = models.SlugField(max_length=24)
     payer = models.SlugField(max_length=24, db_index=True)
-    amount = models.PositiveIntegerField(default=299)
+    amount = models.PositiveIntegerField()
+    days = models.PositiveSmallIntegerField(default=0)
+    offer = models.CharField(max_length=32, blank=True)
+    current = models.BooleanField(default=True)
+    ends_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
     state = models.CharField(max_length=10, default="due")
     receipt = models.OneToOneField(Entry, null=True, on_delete=models.PROTECT)
     settlement = models.CharField(max_length=96, unique=True, null=True)  # noqa: DJ001
     checked_at = models.DateTimeField(null=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["listing"], condition=models.Q(days=0), name="one_legacy_fee"
+            ),
+            models.UniqueConstraint(
+                fields=["listing"],
+                condition=models.Q(days__gt=0, current=True),
+                name="one_current_boost",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(days=0)
+                | (models.Q(days__in=[3, 7], amount__gt=0) & ~models.Q(offer="")),
+                name="boost_has_terms",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["state", "ends_at"], name="boost_active_window"),
+            models.Index(fields=["state", "checked_at"], name="fee_reconciliation"),
+        ]
+
     def __str__(self) -> str:
         return str(self.reference)
+
+
+class ProInterest(models.Model):
+    """A revocable preference. No customer, payment mandate or recurring entitlement."""
+
+    account = models.SlugField(primary_key=True, max_length=24)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.account

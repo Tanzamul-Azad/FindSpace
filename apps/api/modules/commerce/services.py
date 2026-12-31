@@ -1,4 +1,4 @@
-"""The money book and owner listing fees."""
+"""Money book, promotion windows and voluntary owner preferences."""
 
 import csv
 from collections import defaultdict
@@ -8,17 +8,15 @@ from io import StringIO
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import OuterRef, Q, QuerySet, Subquery, Sum
 from django.db.models.functions import TruncMonth
 
 from common.problems import ApiProblem
 from modules.audit import services as audit
 from modules.identity import services as identity
 
-from .checkout import cleared as cleared
 from .checkout import fees as fees
-from .checkout import require_fee as require_fee
-from .models import Entry, Fee, Kind
+from .models import Entry, Fee, Kind, ProInterest
 
 TREND = 6
 
@@ -174,3 +172,33 @@ def as_csv(month: date) -> str:
             ]
         )
     return out.getvalue()
+
+
+def _active(now: datetime) -> QuerySet[Fee]:
+    return Fee.objects.filter(
+        days__gt=0, state="paid", current=True, receipt__isnull=False, ends_at__gt=now
+    )
+
+
+def promoted_ids(now: datetime) -> Subquery:
+    # Let PostgreSQL start with the indexed, usually tiny set of paid windows.
+    return Subquery(_active(now).values("listing"))
+
+
+def sponsored_until(now: datetime) -> Subquery:
+    """An active window bound to both the public place and its current lister."""
+    rows = _active(now).filter(listing=OuterRef("public_id"), payer=OuterRef("lister"))
+    return Subquery(rows.values("ends_at")[:1])
+
+
+def interest(account: str, enabled: bool | None = None) -> bool:
+    if enabled is True:
+        ProInterest.objects.get_or_create(account=account)
+    elif enabled is False:
+        ProInterest.objects.filter(account=account).delete()
+    return ProInterest.objects.filter(account=account).exists()
+
+
+def forget(account: str) -> None:
+    ProInterest.objects.filter(account=account).delete()
+    Fee.objects.filter(payer=account, days__gt=0, state="due").delete()

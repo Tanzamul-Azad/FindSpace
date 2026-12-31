@@ -60,7 +60,9 @@ export default function OwnerContent({
   }
 
   if (resource.status === 'ready') {
-    return <Owner {...props} places={resource.data} unread={questions} onChange={onChange} />;
+    return (
+      <Owner key={owner} {...props} places={resource.data} unread={questions} onChange={onChange} />
+    );
   }
   return (
     <Gate

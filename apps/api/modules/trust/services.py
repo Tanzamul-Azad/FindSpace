@@ -14,7 +14,7 @@ from modules.inventory import services as inventory
 from modules.notifications import services as notifications
 from modules.notifications import templates
 
-from .models import Question, Reason, Report, Status
+from .models import Question, Reason, Report, Screening, Status
 
 
 def report(listing: str, reason: str, details: str, reporter: str | None) -> str:
@@ -151,6 +151,7 @@ def ask(
     return created.reference
 
 
+@transaction.atomic
 def advertising_proposal(
     data: dict[str, str], account: str | None, lang: identity.Lang, now: datetime
 ) -> str:
@@ -159,7 +160,10 @@ def advertising_proposal(
         f"Area: {data['area']}\nBudget: {data['budget'] or 'Unspecified'}\n\n{data['proposal']}"
     )
     email = data["email"]
+    placement = data["placement"]
+    duration = int(data["duration"])
     reference = ask("other", text, email, account, lang, now)
+    Question.objects.filter(reference=reference).update(placement=placement, duration=duration)
     # Do not print contact details or campaign budgets to the development console.
     if settings.ADVERTISING_INBOX and str(settings.EMAIL_BACKEND).endswith(
         ("smtp.EmailBackend", "locmem.EmailBackend")
@@ -167,7 +171,8 @@ def advertising_proposal(
         notifications.send_email(
             settings.ADVERTISING_INBOX,
             f"FindSpace | Sponsorship proposal {reference}",
-            f"Reference: {reference}\nEmail: {email}\n\n{text}",
+            f"Reference: {reference}\nPlacement: {placement} ({duration} days)\n"
+            f"Email: {email}\n\n{text}",
             "advertising_proposal",
             reply_to=email,
         )
@@ -178,8 +183,8 @@ def answer(question: Question, by: str, now: datetime) -> bool:
     """Close a question with its answer. True when the answer went out by email; a person who left
     a phone number is called instead."""
     question.answered_at = now
-    question.save(update_fields=["answer", "answered_at"])
-    audit.record(by, audit.Action.QUESTION_ANSWERED, question.reference)
+    question.save(update_fields=["answer", "answered_at", "screening"])
+    audit.record(by, audit.Action.QUESTION_ANSWERED, question.reference, question.screening)
     if "@" not in question.reply_to or not notifications.email_available():
         return False
     lang: identity.Lang = "bn" if question.language == "bn" else "en"
@@ -188,7 +193,9 @@ def answer(question: Question, by: str, now: datetime) -> bool:
     return True
 
 
-def answer_waiting(reference: str, text: str, by: str, now: datetime) -> dict[str, Any]:
+def answer_waiting(
+    reference: str, text: str, by: str, now: datetime, screening: str = ""
+) -> dict[str, Any]:
     """Answer an open question from the console. `emailed` says whether the answer went out."""
     with transaction.atomic():
         question = Question.objects.select_for_update().filter(reference=reference).first()
@@ -196,6 +203,13 @@ def answer_waiting(reference: str, text: str, by: str, now: datetime) -> dict[st
             raise ApiProblem(404, "NOT_FOUND")
         if question.answered_at:
             raise ApiProblem(409, "ALREADY_DECIDED")
+        if (question.placement and screening not in Screening.values) or (
+            not question.placement and screening
+        ):
+            raise ApiProblem(400, "VALIDATION", errors=[{"field": "screening", "code": "invalid"}])
+        if question.placement and question.account == by:
+            raise ApiProblem(403, "FORBIDDEN")
+        question.screening = screening
         question.answer = text
         emailed = answer(question, by, now)
     return {"question": question_json(question), "emailed": emailed}
@@ -205,6 +219,13 @@ def question_json(question: Question) -> dict[str, Any]:
     return {
         "reference": question.reference,
         "topic": question.topic,
+        "campaign": {
+            "placement": question.placement,
+            "days": question.duration,
+            "decision": question.screening or None,
+        }
+        if question.placement
+        else None,
         "text": question.text,
         "replyTo": question.reply_to,
         "language": question.language,
@@ -257,3 +278,7 @@ def load_sample(item: dict[str, str], now: datetime) -> None:
     reference = report(item["listing"], item["reason"], item["details"], None)
     if item["status"] != Status.OPEN:
         decide(reference, item["status"], item["decisionNote"], "", now)
+
+
+def waiting_campaigns() -> int:
+    return Question.objects.filter(answered_at__isnull=True).exclude(placement="").count()

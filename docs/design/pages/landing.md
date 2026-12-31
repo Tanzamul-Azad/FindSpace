@@ -109,7 +109,7 @@ Pricing references:
 
 - **The map rises as a card** over the end of the 3D street, at the reader's own scrolling speed.
 - **The closing advert is two screens:** the four problem prints, then the answer rises over them as one card with its steps.
-- **Pricing (ADR 0019):** free for renters; ৳299 once per place for owners; Owner Pro ৳999 a month, coming soon. The numbers live in `packages/contracts/src/price.ts`.
+- **Pricing (ADR 0023)** Free standard listings for everyone. Boost proposals are per home and duration. Pro is an interest list only. Amounts are checked in packages/contracts/src/price.ts.
 - **"Take it with you"** stands before the footer: how to add the site to a phone, with a QR code on a computer. No app store badge until there is an app.
 - **Footer:** links, company and legal lines, and the developer's credit. One quiet line says this is a preview until `SITE_STAGE=live`.
 - **No light pink:** yellow (`sun`, `sun-soft`) carries the warm notes.

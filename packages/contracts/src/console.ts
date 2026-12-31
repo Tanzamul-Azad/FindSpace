@@ -49,6 +49,13 @@ export type DirectoryPlace = z.infer<typeof DirectoryPlace>;
 export const Directory = z.object({ places: z.array(DirectoryPlace), total: count });
 
 export const StaffQuestion = z.object({
+  campaign: z
+    .object({
+      placement: z.enum(['local', 'guide', 'project']),
+      days: z.number().int(),
+      decision: z.enum(['quote', 'revise', 'decline']).nullable(),
+    })
+    .nullish(),
   reference: z.string(),
   topic: z.string(),
   text: z.string(),

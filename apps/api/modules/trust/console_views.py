@@ -18,11 +18,18 @@ from modules.identity import services as identity
 from modules.inventory import services as inventory
 
 from . import services
-from .models import Topic
+from .models import Placement, Screening, Topic
+
+
+class CampaignSerializer(serializers.Serializer[dict[str, Any]]):
+    placement = serializers.ChoiceField(Placement.values)
+    days = serializers.IntegerField()
+    decision = serializers.ChoiceField(Screening.values, allow_null=True)
 
 
 class StaffQuestionSerializer(serializers.Serializer[dict[str, Any]]):
     reference = serializers.CharField()
+    campaign = CampaignSerializer(allow_null=True)
     topic = serializers.ChoiceField(Topic.values)
     text = serializers.CharField()
     replyTo = serializers.CharField()  # noqa: N815
@@ -40,6 +47,7 @@ class StaffQuestionsSerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class AnswerInputSerializer(serializers.Serializer[dict[str, str]]):
+    screening = serializers.ChoiceField(Screening.values, default="")
     answer = serializers.CharField(min_length=3, max_length=2000)
 
 
@@ -82,7 +90,11 @@ class StaffAnswerView(APIView):
         data.is_valid(raise_exception=True)
         by = identity.signed_in_id(request.user)
         text = data.validated_data["answer"].strip()
-        return Response(services.answer_waiting(reference, text, by, timezone.now()))
+        return Response(
+            services.answer_waiting(
+                reference, text, by, timezone.now(), data.validated_data["screening"]
+            )
+        )
 
 
 class DirectoryInputSerializer(serializers.Serializer[dict[str, Any]]):

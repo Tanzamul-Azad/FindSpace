@@ -1,5 +1,7 @@
 # ADR 0019: Renters pay nothing, owners pay once for each place
 
+> Historical pricing. [ADR 0023](0023-free-listings.md) supersedes listing charges and payment gates.
+
 Date: 26 Dec 2026 · Status: accepted · Replaces the "no price is shown" part of ADR 0008
 
 **Context:** the founder wants prices on the site before launch, thinks listing should not be free for owners, and left the numbers to us. Our cost for a place is one visit.

@@ -5,18 +5,18 @@ from datetime import datetime
 from statistics import median
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 
 from common.problems import ApiProblem
 from modules.audit import services as audit
 from modules.authority import services as authority
-from modules.commerce import services as commerce
 from modules.notifications import services as notifications
 from modules.verification import services as verification
 
 from . import lister, photos
 from .facts import evidence_complete, glimpses, listing_changed
-from .models import Decision, ListerKind, Listing, Review, ReviewDecision
+from .models import Availability, Decision, ListerKind, Listing, Review, ReviewDecision
 
 
 @dataclass(frozen=True)
@@ -97,8 +97,6 @@ def decide_review(public_id: str, expected: int, verdict: Verdict) -> None:
     )
     action = audit.Action.PLACE_APPROVED if verdict.approve else audit.Action.PLACE_SENT_BACK
     audit.record(verdict.reviewer, action, public_id, verdict.note)
-    if verdict.approve and listing.lister_kind == ListerKind.OWNER:
-        commerce.require_fee(public_id, listing.lister, listing.created_at)
     if not verdict.approve:
         authority.close(public_id)
     listing.review = Review.APPROVED if verdict.approve else Review.REJECTED
@@ -206,3 +204,28 @@ def add_visit_photo(public_id: str, data: bytes, kind: str) -> dict[str, Any]:
     listing.version += 1
     listing.save(update_fields=["version", "updated_at"])
     return staff_view(listing)
+
+
+@transaction.atomic
+def recheck_due(now: datetime, limit: int = 100) -> int:
+    """Queue available homes for a staff recheck. Never renew a staff check by SMS."""
+    due = (
+        Listing.objects.select_for_update(skip_locked=True)
+        .filter(
+            review=Review.APPROVED,
+            availability=Availability.AVAILABLE,
+            confirmed_at__gt=now - settings.LISTING_CONFIRM_WINDOW,
+        )
+        .exclude(public_id__startswith="s-")
+        .exclude(public_id__in=verification.covered(now))
+        .order_by("pk")[:limit]
+    )
+    changed = 0
+    for listing in due:
+        listing.review = Review.IN_REVIEW
+        listing.submitted_at = now
+        listing.version += 1
+        listing.save(update_fields=["review", "submitted_at", "version", "updated_at"])
+        listing_changed(listing.public_id)
+        changed += 1
+    return changed

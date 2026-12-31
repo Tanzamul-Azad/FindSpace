@@ -33,29 +33,32 @@ def test_collection(api: Api, make_listing: MakeListing, settings: Any) -> None:
     other = Api()
     other.sign_in("01712345678")
     settings.SITE_STAGE = "live"
-    services.require_fee("prior", account, now - timedelta(days=2))
     assert not Fee.objects.exists()
     verification.replace_checks(
         listing, [(k, now) for k in ("site_visit", "photos_on_site", "owner_permission")]
     )
     inventory.decide_review(listing, 1, inventory.Verdict(True, "u-reviewer", now))
-    assert api.get(f"/v1/listings/{listing}").status_code == 404
-    fee = Fee.objects.get()
+    assert api.get(f"/v1/listings/{listing}").status_code == 200
+    assert not Fee.objects.exists()
+    assert api.call("POST", path, {"action": "start"}).status_code == 404
+    fee = Fee.objects.create(listing=listing, payer=account, state="pending", amount=299)
+    assert api.call("POST", path, {"action": "start"}).status_code == 409
     assert other.call("POST", path, {"action": "start"}).status_code == 404
     with patch("modules.commerce.checkout.build_opener") as opener:
         response = opener.return_value.open.return_value.__enter__.return_value
         response.status = 200
         payload = {"reference": str(fee.pk), "currency": "BDT", "amount": 299}
-        response.read.return_value = json.dumps(
-            {**payload, "url": "https://wrong.example.org"}
-        ).encode()
-        assert api.call("POST", path, {"action": "start"}).status_code == 502
-        url = "https://pay.example.org/checkout"
-        response.read.return_value = json.dumps({**payload, "url": url}).encode()
-        assert api.call("POST", path, {"action": "start"}).json()["url"] == url
         paid = {**payload, "status": "paid", "settlement": "test-1", "method": "card"}
-        response.read.return_value = json.dumps({**paid, "amount": 1}).encode()
-        assert api.call("POST", path, {"action": "sync"}).status_code == 502
+        for invalid in (
+            {"amount": 1},
+            {"amount": 299.0},
+            {"currency": "USD"},
+            {"reference": "bad"},
+            {"settlement": " "},
+            {"status": "unknown"},
+        ):
+            response.read.return_value = json.dumps({**paid, **invalid}).encode()
+            assert api.call("POST", path, {"action": "sync"}).status_code == 502
         assert not Entry.objects.exists()
         response.read.return_value = json.dumps(paid).encode()
         for _ in range(2):
@@ -68,4 +71,7 @@ def test_collection(api: Api, make_listing: MakeListing, settings: Any) -> None:
         for _ in range(2):
             assert api.call("POST", path, {"action": "sync"}).status_code == 200
         assert Entry.objects.count() == 2
-        assert api.get(f"/v1/listings/{listing}").status_code == 404
+        assert api.get(f"/v1/listings/{listing}").status_code == 200
+
+    settings.CHECKOUT_START = (timezone.localdate() + timedelta(days=1)).isoformat()
+    assert checkout.start_date() is None

@@ -25,6 +25,7 @@ class TurnSerializer(serializers.Serializer[dict[str, str]]):
 
 
 class AskSerializer(serializers.Serializer[dict[str, Any]]):
+    external = serializers.CharField(max_length=24, allow_blank=True, default="")
     turns = serializers.ListField(child=TurnSerializer(), min_length=1, max_length=MAX_TURNS)
     params = serializers.CharField(max_length=500, allow_blank=True, default="")
     shown = serializers.ListField(
@@ -64,7 +65,8 @@ class ReplySerializer(serializers.Serializer[dict[str, Any]]):
     guide = CostGuideSerializer(allow_null=True)
 
 
-class AboutSerializer(serializers.Serializer[dict[str, bool]]):
+class AboutSerializer(serializers.Serializer[dict[str, Any]]):
+    provider = serializers.CharField(required=False)
     model = serializers.BooleanField()
 
 
@@ -81,7 +83,11 @@ class AssistantView(APIView):
     @extend_schema(responses=AboutSerializer, auth=[])
     def get(self, request: Request) -> Response:
         """Whether an outside language model may word the answers, which people are told."""
-        return Response({"model": services.uses_model()})
+        provider = services.provider()
+        return Response(
+            {"model": True, "provider": provider} if provider else {"model": False},
+            headers={"Cache-Control": "no-store"},
+        )
 
     @extend_schema(request=AskSerializer, responses=ReplySerializer)
     def post(self, request: Request) -> Response:
@@ -89,6 +95,7 @@ class AssistantView(APIView):
         data.is_valid(raise_exception=True)
         asked = data.validated_data
         ask = Ask(
+            external=asked["external"],
             turns=tuple(Turn(**turn) for turn in asked["turns"]),
             lang=request_lang(request),
             params=asked["params"],

@@ -163,6 +163,8 @@ SMS_URL = env("SMS_URL", default="")
 SMS_TOKEN = env("SMS_TOKEN", default="")
 # Both an explicit start date and a configured provider are required in live mode.
 BACKUP_MARKER = env("BACKUP_MARKER", default="")
+# A gateway used for historic receipts does not authorize selling a new product.
+BOOST_OFFER = env("BOOST_OFFER", default="")
 CHECKOUT_START = env("CHECKOUT_START", default="")
 CHECKOUT_URL = env("CHECKOUT_URL", default="")
 CHECKOUT_TOKEN = env("CHECKOUT_TOKEN", default="")
@@ -187,8 +189,8 @@ ADVERTISING_INBOX = env("ADVERTISING_INBOX", default="").strip()
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
 
-# The assistant's language model (ADR 0018). Without a key the assistant answers from rules alone.
-# Google's free tier is asked first, then OpenAI, which is paid.
+# Never send questions off site just because a key is installed.
+ASSISTANT_PROVIDER = env("ASSISTANT_PROVIDER", default="rules")
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash-lite")
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
@@ -250,6 +252,8 @@ SPECTACULAR_SETTINGS = {
         "ListingGenderEnum": ["female", "male", "any"],
         "PersonGenderEnum": ["woman", "man", "unsaid"],
         "LandmarkEnum": "modules.geo.travel.LANDMARK_SLUGS",
+        "ReviewDecisionEnum": "modules.inventory.models.Decision.values",
+        "SponsorshipDecisionEnum": "modules.trust.models.Screening.values",
         "CheckKindEnum": "modules.verification.models.CheckKind.values",
         "PhotoKindEnum": "modules.inventory.models.PhotoKind.values",
         "SentBackReasonEnum": "modules.inventory.models.SentBackReason.values",

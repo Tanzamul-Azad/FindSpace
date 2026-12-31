@@ -1,5 +1,7 @@
 # 0022. Owner consent and opt-in fees
 
+> Historical pricing. [ADR 0023](0023-free-listings.md) supersedes listing charges and payment gates.
+
 Accepted 26 December 2026. Updates the restrictions in [0021](0021-release-guards.md) and the collection plan in ADR 0019.
 
 An agent may request review for a single place with a different owner's Bangladeshi number when SMS is available. No permission code passes through the agent. An owner signs in by SMS and confirms in their own workspace within ten minutes of that sign-in. Only a keyed phone digest selects pending requests. Delivery jobs temporarily hold the destination. The owner sees the name or account ID, area, floor, rent and listing reference. Approval lasts 90 days and requires independent staff checks before publication. Rejection, expiry and withdrawal remove authority. A submitted place cannot be edited by the representative. A return for correction closes the mandate. The public projection checks expiry at read time and the periodic sweep returns expired places to draft. Phone control is insufficient proof of ownership, so reviewers still check written evidence on site.

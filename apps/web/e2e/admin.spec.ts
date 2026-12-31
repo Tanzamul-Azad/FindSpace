@@ -196,7 +196,7 @@ test('a story shows on the site only after we read it', async ({ page, baseURL }
   const shown = async () => JSON.stringify(await renter.call('GET', '/v1/stories')).includes(text);
   expect(await shown()).toBe(true);
 
-  await page.getByRole('button', { name: 'On the site' }).click();
+  await page.getByRole('button', { name: 'On the site', exact: true }).click();
   await story.getByRole('button', { name: 'Take off the site' }).click();
   await expect(story).toHaveCount(0);
   expect(await shown()).toBe(false);

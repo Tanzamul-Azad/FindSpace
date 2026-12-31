@@ -18,7 +18,13 @@
     "send": "Send proposal",
     "done": "Proposal received · {id}",
     "next": "We’ll review your proposal and reply to {to}.",
-    "again": "Send another proposal"
+    "again": "Send another proposal",
+    "placement": "Placement",
+    "duration": "Requested duration",
+    "week": "7 days",
+    "fortnight": "14 days",
+    "month": "30 days",
+    "policy": "Prices are quoted after review. We check the business, claims and destination. Approved ads must be labelled Sponsored. This request makes no booking or payment."
   },
   "nav": {
     "label": "Main",
@@ -654,7 +660,7 @@
       "profileTitle": "Your first search",
       "startLead": "Sign in to save places, message owners or get alerts about new listings.",
       "listTitle": "Renters see exactly what you enter",
-      "listLead": "৳299 once, and free until launch. You decide whether your number is shown.",
+      "listLead": "Standard listings are always free. You choose whether to show your number.",
       "profileLead": "Your first search uses your preferred areas and budget. You can change them at any time."
     },
     "joinMetaTitle": "Make an account · FindSpace"
@@ -875,7 +881,7 @@
     "pilotTitle": "All over Dhaka",
     "pilotBody": "You can search and list in every area here. Some have many places, some only a few yet, and the search always says how many.",
     "p3": "The full monthly cost, never “negotiable”.",
-    "p4": "Free for renters. One payment for owners, no commission.",
+    "p4": "Free for renters. Standard listings are free too, with no commission.",
     "cta": "Find a place",
     "receipt": {
       "label": "What a month costs",
@@ -886,7 +892,7 @@
     },
     "behind": {
       "title": "Who's behind FindSpace",
-      "body": "FindSpace is built in Dhaka for people looking for a seat or a room near class or work. Our own team does the checking. No agents, no brokers.",
+      "body": "FindSpace is built in Dhaka for people looking for a seat or a room near class or work. Our own team does the checking. Representatives need the owner's permission.",
       "roles": [
         {
           "title": "We visit",
@@ -967,7 +973,7 @@
       {
         "topic": "listers",
         "q": "Does it cost anything to list my place?",
-        "a": "৳299 once for each place. It stays up until it is rented, with no commission and no monthly fee. Until launch it is free. We visit before it goes live."
+        "a": "Standard listings are always free, with no commission or monthly fee. We visit before publication. Optional paid Boost is planned for extra visibility."
       },
       {
         "topic": "listers",
@@ -1101,9 +1107,9 @@
     },
     "proLabel": "Owner Pro",
     "soon": "Coming soon",
-    "proTitle": "More renters, less chasing",
-    "proNotify": "Tell me when it opens",
-    "proNotified": "We will tell you here when it opens",
+    "proTitle": "Tools for several homes",
+    "proNotify": "Register interest",
+    "proNotified": "Withdraw interest",
     "daysLeft": "{n} days left to confirm",
     "signInTitle": "Sign in to see your places",
     "signInLede": "Manage your listings, checks and weekly availability updates in your account.",
@@ -1171,7 +1177,7 @@
         "The floor, who can stay, and the day it is free"
       ]
     },
-    "proBody": "Put a place at the top of its area, always labelled Sponsored. Order a printed To-Let board and we hang it. Run several places or a mess from one desk. The board you print yourself and the area rent guide stay free. ৳999 a month when it opens.",
+    "proBody": "We’re considering portfolio reports, a printed QR board and a Boost allowance for ৳999 a month. The rent guide and DIY board stay free. Registering is free and does not start a subscription.",
     "asked": "{name} asked",
     "reply": "Reply",
     "messages": "Messages",
@@ -1197,7 +1203,26 @@
       "tab": "Insights",
       "noPlaces": "Add a place to start tracking activity.",
       "about": "How are these numbers counted?"
-    }
+    },
+    "boost": {
+      "title": "Boost this listing",
+      "body": "One Sponsored spot in relevant searches. Repeat views are limited. No guarantee of a rental or automatic renewal.",
+      "closed": "Proposed rates. Save a preference without paying. This will not start a campaign.",
+      "days": "{days} days · {price}",
+      "unavailable": "Only current, approved owner listings can start a Boost.",
+      "due": "Your selection",
+      "paid": "Paid",
+      "pending": "Awaiting payment confirmation",
+      "refunded": "Refunded",
+      "failed": "Payment failed",
+      "expired": "Ended",
+      "clear": "Remove selection",
+      "pay": "Continue to payment",
+      "retry": "Refresh status",
+      "until": "Ends {date}",
+      "receipt": "Receipt"
+    },
+    "nextReview": "Staff checks are due again by {date}. Confirming vacancy will not renew these checks."
   },
   "terms": {
     "metaTitle": "Terms of use · FindSpace",
@@ -1208,7 +1233,7 @@
     "shortTitle": "The short version",
     "short": [
       "Searching, saving and messaging owners is free for renters.",
-      "Owners pay once for each place, never a commission. Until launch, listing is free.",
+      "Standard listings are always free. Extra promotion is optional.",
       "We never take rent, advance or a deposit. You pay the owner directly, after you have seen the place.",
       "Owners must have the right to rent the place and must show the full monthly cost.",
       "A check shows what we saw on that date. It is not a promise about the future."
@@ -1272,10 +1297,10 @@
         "title": "What it costs",
         "points": [
           "Renters pay nothing: not for searching, saving, writing to owners or moving in.",
-          "Owners pay ৳299 once for each place. It stays up until it is rented or you take it down. There is no commission and no monthly fee.",
-          "Until launch, listing is free and we take no payment. We won't charge you later for a place you listed before launch.",
-          "From launch, you pay only after our visit, when your place is ready to go live. If we turn it down, you pay nothing.",
-          "Owner Pro, for several places, will cost ৳999 a month when it opens. It is your choice, and you can stop it any time.",
+          "Standard listings are always free. There is no charge or commission for posting, editing or confirming availability.",
+          "Every place follows the same review and availability rules. You cannot buy approval or verification.",
+          "When available, Boost will offer optional paid promotion for a fixed time. No payment is taken now. A rental is never guaranteed.",
+          "Owner Pro is a proposal at ৳999 per month. You can register or withdraw interest without starting a subscription.",
           "If a price changes, we show the new one before you pay. It never applies to something you have already paid for. Paid placements always show the word \"Sponsored\"."
         ]
       },
@@ -1284,7 +1309,8 @@
         "title": "What our checks mean",
         "paras": [
           "Every check on a place shows its name and its date, for example \"Owner permission · 7 Dec\". It means we checked that thing on that day.",
-          "A check is not a guarantee. Things change after our visit, and we can make mistakes. Always look for yourself before you pay or move in. If something doesn't match, report it and we will look again."
+          "A check is not a guarantee. Things change after our visit, and we can make mistakes. Always look for yourself before you pay or move in. If something doesn't match, report it and we will look again.",
+          "A home leaves search after 14 days without a vacancy update. We check owner permission, a site visit and on-site photos again after 90 days. A representative also needs current permission."
         ]
       },
       {
@@ -1439,7 +1465,7 @@
     "saysAgent": "Says they represent the owner",
     "hours": "Likes calls from {from} to {to}",
     "checks": "Checks",
-    "checksNote": "Before approval, record owner permission, a visit and photos taken on site. Renters see each date.",
+    "checksNote": "Check the owner’s permission, visit and photos taken on site. Record each only after checking it. Renew after 90 days. A phone alone is insufficient.",
     "record": "Record for today",
     "undo": "Take back",
     "addPhoto": "Add a photo from the visit",
@@ -1654,7 +1680,19 @@
       "kept": "The answer to {reference} is saved.",
       "given": "Our answer",
       "person": "See this person",
-      "search": "Search these questions"
+      "search": "Search these questions",
+      "ads": {
+        "local": "Local offer",
+        "guide": "Area guide",
+        "project": "Housing project",
+        "days": "{days} days",
+        "review": "Check identity, claims, targeting, rights and destination. Explain your decision in the reply. This review cannot publish an ad.",
+        "decision": "Proposal review",
+        "choose": "Select a decision",
+        "quote": "Eligible for a quote",
+        "revise": "Request changes",
+        "decline": "Decline"
+      }
     },
     "storiesView": {
       "waiting": "Waiting",
@@ -2015,7 +2053,7 @@
       "Your number and exact address are never on a public page.",
       "Owners see your first name and what you write to them, nothing else.",
       "We don't sell your details, and there are no ads or trackers on the site.",
-      "The assistant's questions go to an outside company without your name, number or account.",
+      "The assistant uses FindSpace rules by default. External AI requires your choice in a test preview.",
       "You can delete your account yourself, at once."
     ],
     "contentsLabel": "On this page",
@@ -2061,7 +2099,7 @@
         "title": "Other companies involved",
         "points": [
           "Google, if you choose to sign in with it.",
-          "Google or OpenAI, for the assistant, when the note under the box says an outside service helps. Your question and the talk so far go to one of them with phone numbers and email addresses taken out, and without your name or account. Google may keep them and use them to improve its products. OpenAI says it does not train on them and keeps them for up to 30 days. Leave out anything private.",
+          "The live assistant uses FindSpace rules. In a test preview, you can choose the named Google or OpenAI service, or both if listed. Only the latest question, search context and public results are shared. We try to remove numbers and email addresses. Providers may retain data. Never enter private information.",
           "The map is drawn from OpenFreeMap. When you open a map, your device asks them for that part of the city, so they see your network address, as any website does. They don't get your name or account from us.",
           "WhatsApp, only when you tap a WhatsApp link yourself.",
           "The companies that run our servers and deliver our emails and SMS handle your details only to do that work.",
@@ -2082,7 +2120,8 @@
         "title": "What is kept on your device",
         "paras": [
           "We use a few cookies, all of them needed for the site to work: one keeps you signed in for 30 days, one protects forms from being sent by another website, and a few remember which side panels you folded, for a year.",
-          "A place you are still writing up stays in your browser until you send it. If you let us use your location to find what is near, it is used on your device and is not sent to us."
+          "A place you are still writing up stays in your browser until you send it. If you let us use your location to find what is near, it is used on your device and is not sent to us.",
+          "To limit repeated sponsored results, this browser keeps listing IDs and times. Entries older than 24 hours are ignored and replaced on the next placement. Clearing site data resets the limit."
         ]
       },
       {
