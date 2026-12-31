@@ -51,7 +51,7 @@ def _answer(ask: Ask, now: datetime) -> Reply:
     if companies and (
         topic_of(ask.text) in rules.POLICY
         or parsed.multiple_landmarks
-        or rules.clarification(ask)
+        or rules.refers_to_home(ask)
         or (ask.params and rules.is_correction(clean(ask.text), parsed.removed))
     ):
         return rules.answer(ask, now, parsed)

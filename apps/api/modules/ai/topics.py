@@ -114,7 +114,7 @@ _WAYS: list[tuple[Topic, list[tuple[str, ...]]]] = [
     ]),
     ("fresh", [
         (word("confirmed", "really vacant", "still vacant", "asholei khali", "কনফার্ম", "আসলেই খালি",
-              "সত্যিই খালি"),),
+              "সত্যিই খালি", "এখনো খালি", "এখনও খালি"),),
     ]),
     ("rent_guide", [
         (word("usual", "usually", "average", "typical", "typically", "generally", "normally",
@@ -128,7 +128,8 @@ _WAYS: list[tuple[Topic, list[tuple[str, ...]]]] = [
     ]),
     ("total", [
         (word("include", "included", "including", "total", "bill", "bills", "service charge",
-              "dhora", "ধরা", "মোট", "বিল", "সার্ভিস চার্জ"),),
+              "dhora", "ধরা", "মোট", "বিল", "সার্ভিস চার্জ", "মাসে কত", "monthly cost",
+              "monthly total", "মাসিক খরচ", "মাসে খরচ"),),
     ]),
     ("compare", [
         (word("compare", "comparison", "difference", "tulona", "pashapashi", "তুলনা", "পাশাপাশি",
