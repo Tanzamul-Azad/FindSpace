@@ -4,6 +4,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from django.db import DatabaseError
 from django.utils import timezone
 
 from common.problems import ApiProblem
@@ -75,3 +76,41 @@ def test_collection(api: Api, make_listing: MakeListing, settings: Any) -> None:
 
     settings.CHECKOUT_START = (timezone.localdate() + timedelta(days=1)).isoformat()
     assert checkout.start_date() is None
+
+
+def test_uncollected_legacy_attempt_leaves_the_queue_without_a_receipt() -> None:
+    fee = Fee.objects.create(listing="legacy", payer="owner", amount=299, state="pending")
+    with pytest.raises(ApiProblem, match="CHECKOUT_UNAVAILABLE"):
+        checkout._settle(fee, {"status": "failed", "settlement": "investigate"})
+    fee.refresh_from_db()
+    assert fee.state == "pending"
+    checkout._settle(fee, {"status": "failed"})
+    checkout._settle(fee, {"status": "failed"})
+    fee.refresh_from_db()
+    assert fee.state == "failed"
+    assert fee.checked_at
+    assert checkout.fees("owner") == {}
+    assert not Entry.objects.exists()
+
+
+def test_settlement_retries_atomically_after_a_write_failure() -> None:
+    fee = Fee.objects.create(listing="legacy", payer="owner", amount=299)
+    paid = {"status": "paid", "settlement": "settled-once", "method": "bank"}
+    with pytest.raises(ApiProblem, match="CHECKOUT_UNAVAILABLE"):
+        checkout._settle(fee, paid)
+    fee.state = "pending"
+    fee.save(update_fields=["state"])
+    with (
+        patch("modules.commerce.checkout.audit.record", side_effect=DatabaseError),
+        pytest.raises(DatabaseError),
+    ):
+        checkout._settle(fee, paid)
+    fee.refresh_from_db()
+    assert fee.state == "pending"
+    assert not fee.settlement
+    assert not fee.receipt
+    assert not Entry.objects.exists()
+    checkout._settle(fee, paid)
+    checkout._settle(fee, paid)
+    assert Entry.objects.get().amount == 299
+    assert checkout.fees("owner")["legacy"]["state"] == "paid"

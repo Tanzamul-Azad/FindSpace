@@ -64,7 +64,7 @@ def fees(account: str) -> dict[str, dict[str, Any]]:
             "enabled": bool(start_date()),
         }
         for fee in Fee.objects.filter(payer=account, days=0)
-        .exclude(state="due")
+        .filter(state__in=("pending", "paid", "refunded"))
         .select_related("receipt")
     }
 
@@ -135,11 +135,17 @@ def _settle(fee: Fee, data: dict[str, Any]) -> None:
         return
     state = data.get("status")
     now = timezone.now()
+    # Only an attempt sent for payment can create a receipt. An uncharged
+    # failure with a settlement ID is ambiguous, so leave it for reconciliation.
+    if fee.state not in ("pending", "paid") or (
+        state in ("pending", "failed") and data.get("settlement") is not None
+    ):
+        raise ApiProblem(502, "CHECKOUT_UNAVAILABLE")
     if state == "pending" and fee.state == "pending":
         fee.checked_at = now
         fee.save(update_fields=["checked_at"])
         return
-    if state == "failed" and fee.days and fee.state == "pending" and not fee.receipt:
+    if state == "failed" and fee.state == "pending" and not fee.receipt:
         # Only the authenticated provider can declare a terminal, uncharged attempt.
         fee.state = "failed"
         fee.checked_at = now
