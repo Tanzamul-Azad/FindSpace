@@ -28,6 +28,9 @@ export function QuestionCase({
   const words = d.questionsView;
   const [decision, setDecision] = useState('');
   const campaign = question.campaign;
+  const creative = campaign?.creative;
+  const [reviewed, setReviewed] = useState(false);
+  const checkNeeded = !!creative && decision === 'quote';
   const [answer, setAnswer] = useState('');
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,8 +47,15 @@ export function QuestionCase({
     setBusy(true);
     try {
       onAnswered(
-        (await answerQuestion(question.reference, answer.trim(), key.get(), decision || undefined))
-          .emailed,
+        (
+          await answerQuestion(
+            question.reference,
+            answer.trim(),
+            key.get(),
+            decision || undefined,
+            checkNeeded ? reviewed : undefined,
+          )
+        ).emailed,
       );
     } catch (error) {
       if (onProblem(error) !== 'failed') key.reset();
@@ -58,7 +68,7 @@ export function QuestionCase({
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h2 className="text-2xl tracking-tight text-ink md:text-[1.75rem]">
-            {data.topics[question.topic] ?? question.topic}
+            {campaign ? words.ads.decision : (data.topics[question.topic] ?? question.topic)}
           </h2>
           <p className="mt-0.5 text-sm text-muted">
             {question.reference} ·{' '}
@@ -80,7 +90,32 @@ export function QuestionCase({
             {words.ads[campaign.placement]} ·{' '}
             {fill(words.ads.days, { days: formatNumber(campaign.days, locale) })}
           </p>
-          <p className="mt-1 text-sm">{words.ads.review}</p>
+          {creative && (
+            <div className="my-3 grid gap-2 rounded-sm bg-surface p-3 text-sm wrap-anywhere">
+              <p className="font-medium">
+                {words.ads[creative.kind]}
+                {creative.seconds && (
+                  <> · {fill(words.ads.seconds, { n: formatNumber(creative.seconds, locale) })}</>
+                )}
+              </p>
+              <p lang={question.language}>{creative.headline || words.ads.noHeadline}</p>
+              {creative.kind !== 'text' && (
+                <>
+                  <p className="text-muted">
+                    {creative.kind === 'image' ? words.ads.alt : words.ads.caption}
+                  </p>
+                  <p lang={question.language} className="whitespace-pre-wrap">
+                    {creative.description}
+                  </p>
+                  {creative.rights && <p>{words.ads.rights}</p>}
+                  {!campaign.decision && (
+                    <p>{creative.kind === 'image' ? words.ads.checkImage : words.ads.checkVideo}</p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {!campaign.decision && <p className="mt-1 text-sm">{words.ads.review}</p>}
           {campaign.decision ? (
             <p className="mt-2 font-medium">{words.ads[campaign.decision]}</p>
           ) : (
@@ -90,6 +125,7 @@ export function QuestionCase({
                 value={decision}
                 onChange={(e) => {
                   key.reset();
+                  setReviewed(false);
                   setDecision(e.target.value);
                 }}
                 disabled={busy}
@@ -102,6 +138,21 @@ export function QuestionCase({
                   </option>
                 ))}
               </select>
+            </label>
+          )}
+          {checkNeeded && (
+            <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={reviewed}
+                className="mt-1 size-5 shrink-0 accent-navy"
+                disabled={busy}
+                onChange={(event) => {
+                  key.reset();
+                  setReviewed(event.target.checked);
+                }}
+              />
+              {words.ads.checked}
             </label>
           )}
         </div>
@@ -152,7 +203,7 @@ export function QuestionCase({
             <button
               type="button"
               className={cn(primary, 'mt-4 max-sm:w-full')}
-              disabled={busy || (!!campaign && !decision)}
+              disabled={busy || (!!campaign && !decision) || (checkNeeded && !reviewed)}
               onClick={() => void send()}
             >
               {byEmail ? words.send : words.keep}

@@ -157,10 +157,11 @@ export const answerQuestion = (
   answer: string,
   idempotencyKey: string,
   screening?: string,
+  reviewed?: boolean,
 ) =>
   post(
     `/v1/staff/questions/${encodeURIComponent(reference)}/answer`,
-    { answer, screening },
+    { answer, screening, reviewed },
     Answered,
     idempotencyKey,
   );
