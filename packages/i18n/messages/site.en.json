@@ -1162,7 +1162,7 @@
     "leavesOn": "Leaves search {date}",
     "stillNeeds": "Still to fill in: {list}.",
     "readyToSend": "Everything is filled in. Send it for review when you are ready.",
-    "withTeam": "Our team is checking the details and will call you to book one visit.",
+    "withTeam": "Your listing is under review. Our team will contact you if more information or a visit is needed.",
     "rentedNote": "Renters no longer see it. Make it available when it is free again.",
     "notChecked": "Not checked yet: {list}",
     "missing": {
@@ -1516,7 +1516,7 @@
     "saysAgent": "Says they represent the owner",
     "hours": "Likes calls from {from} to {to}",
     "checks": "Checks",
-    "checksNote": "Check the owner’s permission, visit and photos taken on site. Record each only after checking it. Renew after 90 days. A phone alone is insufficient.",
+    "checksNote": "Record each check after completing it. Each is valid for 90 days. A phone check is optional and cannot replace a visit.",
     "record": "Record for today",
     "undo": "Take back",
     "addPhoto": "Add a photo from the visit",
@@ -1530,7 +1530,7 @@
     "decision": "Your decision",
     "approve": "Approve",
     "sendBack": "Send back",
-    "noChecks": "No check is recorded yet, so renters would see none.",
+    "noChecks": "No current checks. Complete the three required checks before approval.",
     "reason": "What needs correcting?",
     "reasons": {
       "photos": "Photos",
@@ -1544,7 +1544,7 @@
     "noteHint": "The owner reads this. Say exactly what to change.",
     "sendNote": "Send back to the owner",
     "cancel": "Cancel",
-    "approved": "{place} is approved. Renters can see it now.",
+    "approved": "{place} is approved. It appears in search while vacancy and checks are current.",
     "sentBack": "{place} went back to its owner.",
     "closed": "Complaint {reference} is closed. The renter hears by email if their account has one.",
     "checked": "Check saved.",
@@ -1971,7 +1971,9 @@
       "locked": "Too many wrong codes. Try again in 15 minutes.",
       "failed": "That did not work. Check your connection and try again.",
       "lost": "Lost your phone? The person who runs the server can reset it."
-    }
+    },
+    "progress": "Required checks · {done} of {total}",
+    "missingEvidence": "Still needed · {list}"
   },
   "confirm": {
     "metaTitle": "Is it still vacant? · FindSpace",

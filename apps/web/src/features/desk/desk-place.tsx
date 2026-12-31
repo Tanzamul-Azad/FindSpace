@@ -3,7 +3,13 @@
 import { useRef, useState } from 'react';
 import type { CheckKind, StaffPlace } from '@findspace/contracts';
 import { Check, Phone, TriangleAlert } from 'lucide-react';
-import { fill, formatNumber, formatShortDate, formatTaka } from '@findspace/i18n/format';
+import {
+  fill,
+  formatNumber,
+  formatShortDate,
+  formatTaka,
+  listFormat,
+} from '@findspace/i18n/format';
 import { cn } from '@findspace/ui/cn';
 import { Gallery } from '@/features/listing/gallery';
 import { primary, secondary } from '@/features/workspace/shared';
@@ -35,6 +41,8 @@ export function DeskPlace({
   const [sending, setSending] = useState(false);
   const verdictKey = useRef<string | null>(null);
   const unit = toUnit(place, locale, data.unitText);
+  const required = unit.checks.filter((check) => check.kind !== 'phone');
+  const outstanding = required.filter((check) => !check.date);
   const total = formatNumber(place.photos.length, locale);
   // With no photo at all the panel above already says so.
   const signals = place.signals.filter(
@@ -193,6 +201,21 @@ export function DeskPlace({
           {d.checks}
         </h3>
         <p className="mt-1 text-[15px] text-muted">{d.checksNote}</p>
+        <div className="mt-3 rounded-md bg-tint-sky p-3 text-sm text-navy" role="status">
+          <p className="font-medium">
+            {fill(d.progress, {
+              done: formatNumber(required.length - outstanding.length, locale),
+              total: formatNumber(required.length, locale),
+            })}
+          </p>
+          {outstanding.length > 0 && (
+            <p className="mt-1">
+              {fill(d.missingEvidence, {
+                list: listFormat(locale).format(outstanding.map((check) => check.label)),
+              })}
+            </p>
+          )}
+        </div>
         <ul className="mt-3 divide-y divide-line border-y border-line">
           {unit.checks.map(({ kind, label, date }) => (
             <li key={kind} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
@@ -260,9 +283,7 @@ export function DeskPlace({
                 busy ||
                 place.photos.length === 0 ||
                 (place.authority !== 'owner' && !place.consent) ||
-                !['site_visit', 'owner_permission', 'photos_on_site'].every((kind) =>
-                  place.checks.some((item) => item.kind === kind),
-                )
+                outstanding.length > 0
               }
               onClick={() => void decide({ decision: 'approved' })}
             >
