@@ -153,7 +153,7 @@ def ask(
 
 @transaction.atomic
 def advertising_proposal(
-    data: dict[str, str], account: str | None, lang: identity.Lang, now: datetime
+    data: dict[str, Any], account: str | None, lang: identity.Lang, now: datetime
 ) -> str:
     text = (
         f"[Sponsorship]\nOrganization: {data['organization']}\nContact: {data['name']}\n"
@@ -163,7 +163,11 @@ def advertising_proposal(
     placement = data["placement"]
     duration = int(data["duration"])
     reference = ask("other", text, email, account, lang, now)
-    Question.objects.filter(reference=reference).update(placement=placement, duration=duration)
+    creative = data.get("creative")
+    Question.objects.filter(reference=reference).update(
+        placement=placement, duration=duration, creative=creative
+    )
+    kind = creative["kind"] if creative else "unspecified"
     # Do not print contact details or campaign budgets to the development console.
     if settings.ADVERTISING_INBOX and str(settings.EMAIL_BACKEND).endswith(
         ("smtp.EmailBackend", "locmem.EmailBackend")
@@ -172,7 +176,7 @@ def advertising_proposal(
             settings.ADVERTISING_INBOX,
             f"FindSpace | Sponsorship proposal {reference}",
             f"Reference: {reference}\nPlacement: {placement} ({duration} days)\n"
-            f"Email: {email}\n\n{text}",
+            f"Format: {kind}\nEmail: {email}\n\n{text}",
             "advertising_proposal",
             reply_to=email,
         )
@@ -223,6 +227,7 @@ def question_json(question: Question) -> dict[str, Any]:
             "placement": question.placement,
             "days": question.duration,
             "decision": question.screening or None,
+            **({"creative": question.creative} if question.creative else {}),
         }
         if question.placement
         else None,

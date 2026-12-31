@@ -40,6 +40,7 @@ class QuestionAdmin(admin.ModelAdmin[Question]):
         "language",
         "placement",
         "duration",
+        "creative",
         "screening",
         "account",
         "created_at",

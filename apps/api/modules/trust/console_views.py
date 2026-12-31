@@ -19,10 +19,12 @@ from modules.inventory import services as inventory
 
 from . import services
 from .models import Placement, Screening, Topic
+from .sponsorship import CreativeSerializer
 
 
 class CampaignSerializer(serializers.Serializer[dict[str, Any]]):
     placement = serializers.ChoiceField(Placement.values)
+    creative = CreativeSerializer(required=False)
     days = serializers.IntegerField()
     decision = serializers.ChoiceField(Screening.values, allow_null=True)
 
