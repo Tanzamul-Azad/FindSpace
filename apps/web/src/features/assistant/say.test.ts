@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AssistantReply, ListingCard } from '@findspace/contracts';
+import { nextSteps } from './next-steps';
 import { say } from './say';
 import { loadText, type AssistantText } from './text';
 
@@ -71,5 +72,26 @@ describe('an answer in words', () => {
   it('keeps the model’s own words, and admits what it did not understand', () => {
     expect(say({ ...nothing, text: 'Two rooms fit.' }, 'en', en, now)).toBe('Two rooms fit.');
     expect(say(nothing, 'bn', bn, now)).toBe(bn.a.topics.unclear);
+  });
+});
+
+describe('guided follow-up questions', () => {
+  it('shows exactly the references available in the previous answer', () => {
+    const pick = { ...nothing, topic: 'choose_home' as const };
+    expect(nextSteps(pick, en.a, 2, null)).toEqual(['The first one', 'The second one']);
+    expect(nextSteps(pick, bn.a, 3, null)).toContain('তৃতীয়টা');
+    expect(nextSteps(pick, en.a, 0, null)).not.toContain(en.a.next.first);
+  });
+  it('never offers a repeat question or points at a different open home', () => {
+    const selection = {
+      ...nothing,
+      topic: 'advance' as const,
+      places: [{ ...place, id: 'selected' }],
+    };
+    expect(nextSteps(selection, en.a, 1, null)).toEqual([
+      en.a.next.monthly,
+      en.a.hereExamples.fresh,
+    ]);
+    expect(nextSteps(selection, en.a, 1, 'other')).toEqual([]);
   });
 });

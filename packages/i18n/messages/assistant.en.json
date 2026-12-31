@@ -39,7 +39,15 @@
       "gas_line": "Remove gas line",
       "meals": "Remove meals",
       "ips": "Remove IPS"
-    }
+    },
+    "first": "The first one",
+    "second": "The second one",
+    "third": "The third one",
+    "monthly": "Monthly total for this one?",
+    "boost": "How does Boost work?",
+    "pro": "What is Owner Pro?",
+    "fees": "Is listing on FindSpace free?",
+    "advertise": "How do business ads work?"
   },
   "found": {
     "none": "Nothing vacant matches this right now: {search}. I can tell you the moment something does.",
@@ -142,7 +150,7 @@
     "gone": "That home is not vacant any more.",
     "opening": "Opening it for you.",
     "unclear": "I did not get that. Try the kind of home, an area and a budget, or write to us and a person will answer.",
-    "choose_home": "Which home do you mean? Say “the first one” or “the second one”, or open a listing and ask there.",
+    "choose_home": "Which home do you mean? Choose one from the last results, or open the home and ask there.",
     "choose_landmark": "I can check travel time to one destination at a time. Which one should I use first?",
     "boost": "Standard posts stay free. Boost is optional extra visibility in matching searches, marked Sponsored. Owners can save a plan on an eligible home. Saving starts no promotion or payment. Boost cannot buy approval or guarantee a rental.",
     "owner_pro": "Owner Pro is for people managing several homes. The proposed price is ৳999 a month. You can register or withdraw interest in My places. Joining the list starts no subscription or payment.",
