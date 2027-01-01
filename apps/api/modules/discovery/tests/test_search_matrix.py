@@ -111,6 +111,9 @@ def test_cards_map_and_totals_agree(
             (u.confirmed_at for u in expected), default=None
         ), q
         assert sorted(b.block for b in summary.blocks) == sorted({u.block for u in expected}), q
+        assert [b.first_index for b in summary.blocks] == sorted(
+            b.first_index for b in summary.blocks
+        )
         for b in summary.blocks:
             homes = [u for u in expected if u.block == b.block]
             best = min(homes, key=lambda u: (u.monthly_total, u.monthly_is_partial))
