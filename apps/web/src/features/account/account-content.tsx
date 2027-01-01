@@ -14,6 +14,7 @@ import { StorySection } from './story-section';
 
 /** A signed-in person's account: who they are to us, and everything they told us, to change. */
 export default function AccountContent({
+  preview,
   user,
   locale,
   text,
@@ -58,6 +59,7 @@ export default function AccountContent({
         {user.profileComplete && (
           <StorySection owner={details.intent === 'list'} locale={locale} text={text} />
         )}
+        {preview}
         <div id="alerts" className="scroll-mt-24">
           <AlertsSection user={user} locale={locale} text={text} />
         </div>

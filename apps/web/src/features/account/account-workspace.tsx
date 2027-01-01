@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import type { Locale } from '@findspace/i18n/locales';
 import { buttonStyles } from '@findspace/ui/button';
 import { Skeleton } from '@findspace/ui/skeleton';
@@ -37,6 +37,7 @@ export interface AccountText extends Pick<Dictionary, 'account'> {
 export interface AccountProps {
   locale: Locale;
   text: AccountText;
+  preview?: ReactNode;
 }
 
 export function AccountSkeleton({ label }: { label: string }) {
@@ -56,14 +57,14 @@ export function AccountSkeleton({ label }: { label: string }) {
 }
 
 /** The account page: what the person told us, or the way to sign in. */
-export function AccountWorkspace({ locale, text }: AccountProps) {
+export function AccountWorkspace({ locale, text, preview }: AccountProps) {
   const user = useSession();
   const loading = <AccountSkeleton label={text.account.loading} />;
   if (user === undefined) return loading;
   if (user)
     return (
       <Suspense fallback={loading}>
-        <AccountContent key={user.id} user={user} locale={locale} text={text} />
+        <AccountContent preview={preview} key={user.id} user={user} locale={locale} text={text} />
       </Suspense>
     );
   return (
