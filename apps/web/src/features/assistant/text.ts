@@ -8,7 +8,7 @@ export interface AssistantText {
   core: Pick<Dictionary, 'search' | 'listing'>;
 }
 
-/** Loaded when the panel first opens, so no page carries them. */
+/** Load only the requested language, independently of the panel chunk. */
 export const loadText: Record<Locale, () => Promise<AssistantText>> = {
   bn: () =>
     Promise.all([

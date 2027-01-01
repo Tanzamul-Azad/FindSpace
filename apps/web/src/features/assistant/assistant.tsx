@@ -10,16 +10,14 @@ import { savedAlerts } from '@/features/saved/alerts-store';
 import { useUserResource } from '@/features/saved/user-resource';
 import type { Dictionary } from '@/i18n/dictionary';
 import styles from './assistant.module.css';
+import { loadPanel } from './load-panel';
 import { AssistantMark } from './mark';
 import { closeAssistant, openAssistant, useAssistantOpen } from './store';
 
-/** The panel with its words, one per language, loaded on first open. */
+/** The panel with its words, one per language, loaded once the renter shows interest. */
 const panel = (locale: Locale) =>
   lazy(async (): Promise<{ default: ComponentType }> => {
-    const [{ Panel }, text] = await Promise.all([
-      import('./panel'),
-      import('./text').then(({ loadText }) => loadText[locale]()),
-    ]);
+    const [{ Panel }, text] = await loadPanel(locale);
     return { default: () => <Panel locale={locale} text={text} /> };
   });
 const panels: Record<Locale, ComponentType> = { bn: panel('bn'), en: panel('en') };

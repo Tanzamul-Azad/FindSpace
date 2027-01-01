@@ -3,10 +3,13 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowUp, ListFilter } from 'lucide-react';
+import type { Locale } from '@findspace/i18n/locales';
+import { preparePanel } from '@/features/assistant/load-panel';
 import { AssistantMark } from '@/features/assistant/mark';
 import { openAssistant } from '@/features/assistant/store';
 
 interface SearchWaysProps {
+  locale: Locale;
   /** The kinds of place, on the strip of glass. */
   kinds: ReactNode;
   /** The lists: area, budget and who it is for. */
@@ -19,7 +22,14 @@ interface SearchWaysProps {
 }
 
 /** Two ways into the hero search: pick from lists, or ask the assistant. */
-export function SearchWays({ kinds, fields, words, startWithWords, text }: SearchWaysProps) {
+export function SearchWays({
+  locale,
+  kinds,
+  fields,
+  words,
+  startWithWords,
+  text,
+}: SearchWaysProps) {
   const [own, setOwn] = useState(startWithWords);
   const line = useRef<HTMLDivElement>(null);
   const swap = () => {
@@ -54,7 +64,14 @@ export function SearchWays({ kinds, fields, words, startWithWords, text }: Searc
         </button>
       </div>
       {own ? (
-        <div ref={line} className="fields words" onKeyDown={askOnEnter}>
+        <div
+          ref={line}
+          className="fields words"
+          onKeyDown={askOnEnter}
+          onFocus={(event) => {
+            if (event.target instanceof HTMLInputElement) preparePanel(locale);
+          }}
+        >
           {words}
           <button type="button" className="btn go" onClick={ask}>
             <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
