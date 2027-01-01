@@ -1,4 +1,6 @@
 import type { MetadataRoute } from 'next';
+import site from '@findspace/i18n/messages/site.en';
+import bangla from '@findspace/i18n/messages/site.bn';
 import en from '@findspace/i18n/messages/en';
 import landing from '@findspace/i18n/messages/landing.en';
 
@@ -8,7 +10,15 @@ export default function manifest(): MetadataRoute.Manifest {
     name: en.common.brand,
     short_name: en.common.brand,
     description: landing.landing.metaDescription,
+    id: '/en',
     start_url: '/en',
+    scope: '/',
+    lang: 'en',
+    categories: ['lifestyle', 'navigation'],
+    shortcuts: [
+      { name: site.nav.find, url: '/en/search' },
+      { name: bangla.nav.find, url: '/bn/search' },
+    ],
     display: 'standalone',
     background_color: '#ffffff',
     theme_color: '#1a3358',
