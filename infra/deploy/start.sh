@@ -6,7 +6,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+source ./release-config.sh
 domain=${1:-}
+[[ $# -le 2 && ( -z "${2:-}" || "${2:-}" == --sample ) ]] || exit 1
+if [[ -n "$domain" ]] && ! valid_domain "$domain"; then
+  echo 'Use a DNS hostname without a scheme, port or path.' >&2
+  exit 1
+fi
 if [ ! -f .env ]; then
   [ -n "$domain" ] || { echo "Give the site's address: start.sh name.duckdns.org" >&2; exit 1; }
   random() { openssl rand -hex "$1"; }
@@ -20,15 +26,18 @@ if [ ! -f .env ]; then
   )
 fi
 
+release_config .env "$domain" "${2:-}" || {
+  echo 'Invalid or conflicting domain, stage, admin path, recovery root or sample option.' >&2
+  exit 1
+}
 files=(-f compose.prod.yaml)
-if grep -q '^SITE_STAGE=live$' .env; then
+if [[ "$SITE_STAGE" == live ]]; then
   files+=(-f compose.recovery.yaml)
-  recovery=$(sed -n 's/^RECOVERY_ROOT=//p' .env)
+  recovery=$RECOVERY_ROOT
   mountpoint -q "$recovery" && test -f "$recovery/.remote-ready" && test -d "$recovery/wal" || {
     echo 'Mount the protected recovery target before a live release.' >&2
     exit 1
   }
-  [[ "${2:-}" != --sample ]] || { echo 'Sample data is disabled on live.' >&2; exit 1; }
 fi
 compose() { docker compose "${files[@]}" --env-file .env "$@"; }
 compose config --quiet
