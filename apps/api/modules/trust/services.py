@@ -304,3 +304,9 @@ def load_sample(item: dict[str, str], now: datetime) -> None:
 
 def waiting_campaigns() -> int:
     return Question.objects.filter(answered_at__isnull=True).exclude(placement="").count()
+
+
+def overdue_answers(now: datetime) -> int:
+    return (
+        Question.objects.using("default").filter(answered_at__lt=now - timedelta(days=180)).count()
+    )
