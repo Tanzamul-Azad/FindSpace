@@ -35,7 +35,7 @@ from .center import discard_threads as discard_threads
 from .center import notify as notify
 from .center import read_thread as read_thread
 from .center import resolve_match as resolve_match
-from .models import Channel, Delivery
+from .models import Channel, Delivery, Notice
 
 logger = logging.getLogger(__name__)
 
@@ -56,14 +56,23 @@ def mask(to: str) -> str:
 def sms_available() -> bool:
     if settings.SMS_BACKEND == "console":
         return bool(settings.ALLOW_CONSOLE_SMS and settings.SITE_STAGE != "live")
-    if settings.SMS_BACKEND != "https" or not settings.SMS_SEND_ENABLED or not settings.SMS_TOKEN:
+    if (
+        settings.SMS_BACKEND != "https"
+        or not settings.SMS_SEND_ENABLED
+        or not settings.SMS_TOKEN
+        or not all(33 <= ord(c) <= 126 for c in settings.SMS_TOKEN)
+    ):
         return False
     try:
         url = urlsplit(settings.SMS_URL)
         return bool(
             url.scheme == "https"
             and url.hostname
-            and not (url.username or url.password or url.fragment)
+            and url.username is None
+            and url.port != 0
+            and not url.netloc.endswith(":")
+            and not any(char in settings.SMS_URL for char in "\\#")
+            and all(33 <= ord(c) <= 126 for c in settings.SMS_URL)
         )
     except ValueError:
         return False
@@ -89,6 +98,15 @@ def send_sms(to: str, text: str, template: str) -> None:
     from . import tasks
 
     run_later(tasks.deliver_sms, to, text, template, coalesce=template == "new_matches")
+
+
+def send_owner_request(to: str, grant: UUID, version: int) -> None:
+    """Keep the destination first so account erasure also clears queued invitations."""
+    if not sms_available():
+        raise ApiProblem(503, "SMS_UNAVAILABLE")
+    from . import tasks
+
+    run_later(tasks.deliver_owner_request, to, str(grant), version)
 
 
 def send_email(
@@ -191,3 +209,12 @@ def purge_log(now: datetime) -> int:
     """The log of sent messages is kept 180 days, as the privacy policy says."""
     center.expire(now)
     return Delivery.objects.filter(sent_at__lt=now - timedelta(days=180)).delete()[0]
+
+
+def retention_counts(now: datetime) -> dict[str, int]:
+    return {
+        "notices": Notice.objects.using("default").filter(at__lt=now - center.RETENTION).count(),
+        "delivery_receipts": Delivery.objects.using("default")
+        .filter(sent_at__lt=now - timedelta(days=180))
+        .count(),
+    }

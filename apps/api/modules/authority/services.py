@@ -24,7 +24,7 @@ def invite(
     listing: str, agent: str, phone: str, block: str, rent: int, floor: int, now: datetime
 ) -> None:
     recipient = identity.normalize("sms", phone)
-    contact = identity.contact(agent)
+    contact = identity.contacts({agent}).get(agent)
     if not contact or recipient == contact.phone:
         raise ApiProblem(400, "INVALID_INPUT")
     digest = _key(recipient)
@@ -34,7 +34,7 @@ def invite(
     if recent.filter(recipient=digest).count() >= 3 or recent.filter(agent=agent).count() >= 10:
         raise ApiProblem(429, "TOO_MANY_ATTEMPTS")
     close(listing)
-    Grant.objects.create(
+    grant = Grant.objects.create(
         listing=listing,
         agent=agent,
         recipient=digest,
@@ -44,12 +44,33 @@ def invite(
         requested_at=now,
         expires_at=now + timedelta(days=2),
     )
-    notifications.send_sms(
-        recipient,
-        f"FindSpace: {listing} বাসা ভাড়া দেওয়ার অনুমতি চাওয়া হয়েছে। "
-        "৪৮ ঘণ্টার মধ্যে ফোন দিয়ে সাইন ইন করুন। কোড কাউকে দেবেন না। "
-        f"{settings.SITE_URL.rstrip('/')}/bn/host",
-        "owner_request",
+    notifications.send_owner_request(recipient, grant.pk, grant.version)
+
+
+def invitation_text(recipient: str, reference: UUID, version: int) -> str | None:
+    """Rebuild the message only for the original, still-actionable request on every retry."""
+    now = timezone.now()
+    grant = Grant.objects.filter(
+        pk=reference,
+        version=version,
+        recipient=_key(recipient),
+        owner="",
+        accepted_at=None,
+        closed_at=None,
+        requested_at__lte=now,
+        expires_at__gt=now,
+    ).first()
+    if not grant:
+        return None
+    contact = identity.contacts({grant.agent}).get(grant.agent)
+    if not contact or recipient == contact.phone:
+        return None
+    # A retry can be hours late. Give the real local deadline, not another 48 hours.
+    deadline = timezone.localtime(grant.expires_at).strftime("%d-%m-%Y %H:%M")
+    return (
+        f"FindSpace: {grant.listing} বাসা ভাড়া দেওয়ার অনুমতি চাওয়া হয়েছে। "
+        f"{deadline} এর মধ্যে ফোন দিয়ে সাইন ইন করুন। কোড কাউকে দেবেন না। "
+        f"{settings.SITE_URL.rstrip('/')}/bn/host"
     )
 
 
