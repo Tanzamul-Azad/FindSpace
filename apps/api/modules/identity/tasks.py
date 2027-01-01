@@ -1,12 +1,17 @@
-"""Scheduled identity clean-up (CELERY_BEAT_SCHEDULE)."""
+"""Short-lived sign-in delivery and scheduled identity clean-up."""
 
 from datetime import timedelta
 
 from celery import shared_task
 from django.utils import timezone
 
-from . import security
+from . import security, services
 from .models import CodeChallenge
+
+
+@shared_task(autoretry_for=(OSError,), retry_backoff=True, retry_backoff_max=30, max_retries=6)
+def deliver_code(reference: int, code: str, lang: services.Lang) -> None:
+    services.deliver_current_code(reference, code, lang, timezone.now())
 
 
 @shared_task
