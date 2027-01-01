@@ -185,6 +185,9 @@ def test_suggestions_only_include_fresh_affordable_eligible_homes(
     make_listing(confirmed_at=timezone.now() - timedelta(days=60))
     make_listing(available_from=timezone.localdate() + timedelta(days=21))
     valid = make_listing()
+    # An entire page of newer, incompatible listings must not hide a viable home.
+    for _ in range(24):
+        make_listing(gender="female")
     assert api.call("PUT", URL, body()).status_code == 204
     assert api.get(URL).json()["places"] == [valid.public_id]
 

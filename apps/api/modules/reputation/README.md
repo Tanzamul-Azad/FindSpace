@@ -24,7 +24,7 @@ See @findspace/contracts/housing-needs.
   90 days. Explicitly allow at least one audience. Requests stop matching after 14 days or
   at midnight in Dhaka after the move-by date, whichever comes first. The hourly sweep
   erases expired requests. Account deletion erases them immediately even with preview off.
-- Suggested homes are drawn from the first 24 matches. At most six currently visible
+- Eligibility is applied to all matches before the limit. At most six currently visible
   homes open to all, available in time with known monthly bills in budget, excluding one's own.
 - Roommate interest requires mutual consent to sharing, the same area and category,
   move-by dates within seven days, and ceilings no more than 20% apart. Whole flats excluded.

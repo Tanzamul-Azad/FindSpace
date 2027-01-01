@@ -220,6 +220,17 @@ def _ordered(query: Query, now: datetime) -> QuerySet[DiscoverableUnit]:
     return _matching(query, now, query.include_unknown).order_by(*order)
 
 
+def housing_suggestions(query: Query, viewer: str, now: datetime) -> list[str]:
+    """Match before limiting. Read only public IDs, never a page of unrelated cards."""
+    return list(
+        _ordered(query, now)
+        .using("default")
+        .filter(gender="any", monthly_is_partial=False)
+        .exclude(lister=viewer)
+        .values_list("public_id", flat=True)[:6]
+    )
+
+
 def search(query: Query, now: datetime, offset: int, limit: int, after: str | None = None) -> Page:
     units = _ordered(query, now)
     hidden = 0

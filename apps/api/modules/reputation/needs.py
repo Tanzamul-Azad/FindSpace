@@ -84,16 +84,14 @@ def _roommates(need: HousingNeed, now: datetime) -> str | None:
 
 
 def _places(need: HousingNeed, now: datetime) -> list[str]:
-    """Suggest from one page of fresh public inventory, with complete monthly bills only."""
+    """Suggest fresh public homes with complete monthly bills only."""
     query = discovery.Query(
         categories=(need.category,),
         areas=(need.area,),
         max_monthly=need.max_monthly,
         available_by=need.move_by,
     )
-    cards = discovery.search(query, now, 0, 24).cards
-    own = set(inventory.ids_listed_by(need.account))
-    return [c["id"] for c in cards if c["gender"] == "any" and c["id"] not in own][:6]
+    return discovery.housing_suggestions(query, need.account, now)
 
 
 def own(account: str, now: datetime) -> dict[str, Any]:
