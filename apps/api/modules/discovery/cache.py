@@ -5,11 +5,14 @@ import logging
 import secrets
 import time
 from collections.abc import Callable
+from datetime import datetime, timedelta
+from datetime import time as day_time
 from typing import Any
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
+from django.utils import timezone
 from redis.exceptions import RedisError
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -30,23 +33,35 @@ def projection_changed() -> None:
     transaction.on_commit(_bump)
 
 
-def public_answer(request: Request, build: Callable[[], Any]) -> Response:
+def public_answer(
+    request: Request, build: Callable[[], Any], *, variant: object = None
+) -> Response:
     seconds = min(25, int(settings.SEARCH_CACHE_SECONDS))
     if seconds <= 0:
         return Response(build(), headers={"Cache-Control": "no-store"})
-    digest = hashlib.sha256(request.get_full_path().encode()).hexdigest()
+    # Only opt in with the complete parsed input to the builder. The route
+    # remains part of the key even if the same filters produce several shapes.
+    source = request.get_full_path() if variant is None else repr((request.path, variant))
+    digest = hashlib.sha256(source.encode()).hexdigest()
+    local = timezone.localtime()
+    midnight = datetime.combine(local.date() + timedelta(days=1), day_time.min, local.tzinfo)
+    deadline = midnight.timestamp()
     try:
         # A missing version must never resurrect a surviving old entry.
         version = cache.get_or_set(VERSION_KEY, lambda: secrets.token_hex(12), None)
-        key = f"public:v2:{settings.SITE_STAGE}:{version}:{digest}"
+        key = f"public:v3:{settings.SITE_STAGE}:{local.date()}:{version}:{digest}"
         entry = cache.get(key)
     except (RedisError, OSError):
         return Response(build(), headers={"Cache-Control": "no-store"})
 
-    if entry is None or entry[0] <= time.time():
+    started = time.time()
+    if entry is None or entry[0] <= started:
+        # Spend the same freshness budget on computing and serving the answer.
+        expires = min(deadline, started + seconds)
         body = build()
-        expires = time.time() + seconds
         try:
+            if expires <= time.time() or cache.get(VERSION_KEY) != version:
+                return Response(body, headers={"Cache-Control": "no-store"})
             cache.set(key, (expires, body), seconds)
         except (RedisError, OSError):
             return Response(body, headers={"Cache-Control": "no-store"})
