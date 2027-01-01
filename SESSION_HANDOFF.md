@@ -1,5 +1,11 @@
 # FindSpace · 1 January 2027 · local pre-launch review
 
+## Publication review · 1 January 2027
+
+The owner authorized publishing accumulated work to main after the [selective 26-point review](docs/runbooks/26-fixes.md). Earlier source publication holds below describe past sessions. This does not authorize deployment or live provider changes. Keep both Turnstile settings empty until approved. Keep the existing launch checklist.
+
+Local synthetic verification covered 731 API tests, 168 web tests, 15 language checks, 3 monitoring tests, schema generation, migration consistency, static analysis, production build and five viewport widths. Of 256 desktop and phone cases, 22 were excluded by their project conditions. The first parallel run had 232 passes and two 12-second assertion timeouts during assistant loading and the second photo upload. Both complete journeys passed in one worker with unchanged assertions. The assistant case also passed three consecutive repeats. The optional external verification service was simulated. Recheck hosted CI and release gates separately.
+
 ## Level 5 and 6 · 1 January 2027 · local continuation
 
 **Confirmed.** Preserve the earlier work below. Continue on `feat/launch-rehearsal-and-expansion` from 39a0530. Prepare tasks 49–60 for a real pilot without publishing or charging. No push, production migration or provider activation authorized in this cycle. Standard listing remains free. The only optional checkout is approved promotion. Earlier branch and release states are historical.

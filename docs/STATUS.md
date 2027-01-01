@@ -2,6 +2,10 @@
 
 Last updated: 1 Jan 2027. Update this file at the end of every working session.
 
+## Selective pre-launch review · 1 January 2027
+
+See the [26-point review](runbooks/26-fixes.md) for the matching query, outage controls, optional form verification, loading state and privacy-safe failure reporting. This work is approved for main alongside the previous local batches. The earlier holds on publishing source are historical. Operational launch gates remain in place. No paid activity, live matching, third-party activation or deployment is included.
+
 ## Level 5 and 6 · local rehearsal · 1 January 2027
 
 - See the [operator checklist](runbooks/levels-5-6.md), [account trial](design/pages/housing-trial.md) and [handoff](../SESSION_HANDOFF.md). These supersede the earlier launch and performance notes below. No external release. Free standard posts, sales off, no public matching or native release.
