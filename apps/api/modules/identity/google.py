@@ -23,6 +23,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
+from common.provider_health import service_window
+
 AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 (an address, not a password)
 ISSUERS = ("https://accounts.google.com", "accounts.google.com")
@@ -124,7 +126,10 @@ def finish(flow: Flow, state: str, code: str, now: datetime) -> GooglePerson:
 def _exchange(fields: dict[str, str]) -> dict[str, Any]:
     request = Request(TOKEN_URL, data=urlencode(fields).encode(), method="POST")
     try:
-        with build_opener(_NoRedirect).open(request, timeout=TIMEOUT_SECONDS) as response:
+        with (
+            service_window("google"),
+            build_opener(_NoRedirect).open(request, timeout=TIMEOUT_SECONDS) as response,
+        ):
             raw = response.read(MAX_RESPONSE_BYTES + 1)
             if response.status != 200 or len(raw) > MAX_RESPONSE_BYTES:
                 raise ValueError

@@ -29,6 +29,7 @@ from django.utils.crypto import salted_hmac
 from common import locks
 from common.jobs import PermanentDeliveryError, run_later
 from common.problems import ApiProblem
+from common.provider_health import service_window
 
 from . import center
 from .center import discard_threads as discard_threads
@@ -158,7 +159,10 @@ def deliver_sms(to: str, text: str, template: str) -> None:
             },
         )
         try:
-            with build_opener(_NoRedirect).open(request, timeout=5) as result:
+            with (
+                service_window("sms"),
+                build_opener(_NoRedirect).open(request, timeout=5) as result,
+            ):
                 if not 200 <= result.status < 300:
                     raise OSError
         except HTTPError as exc:
@@ -188,8 +192,11 @@ def deliver_email(
         headers={"Message-ID": f"<{job.hex}@{domain}>"},
     )
     try:
-        if not email_available() or message.send() != 1:
+        if not email_available():
             raise OSError("Email unavailable")
+        with service_window("mail"):
+            if message.send() != 1:
+                raise OSError("Email unavailable")
     except SMTPRecipientsRefused as exc:
         if exc.recipients and all(500 <= code < 600 for code, _ in exc.recipients.values()):
             raise PermanentDeliveryError("Recipient rejected") from None

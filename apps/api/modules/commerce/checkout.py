@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from common import locks
 from common.problems import ApiProblem
+from common.provider_health import service_window
 from modules.audit import services as audit
 
 from .models import Entry, Fee, Method
@@ -97,7 +98,7 @@ def _request(fee: Fee, action: str) -> dict[str, Any]:
         headers["Idempotency-Key"] = str(fee.pk)
     req = Request(settings.CHECKOUT_URL, data=json.dumps(data).encode(), headers=headers)  # noqa: S310
     try:
-        with build_opener(NoRedirect).open(req, timeout=5) as response:
+        with service_window("checkout"), build_opener(NoRedirect).open(req, timeout=5) as response:
             raw = response.read(16385)
             if len(raw) > 16384:
                 raise ValueError
