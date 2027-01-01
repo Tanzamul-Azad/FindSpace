@@ -1,6 +1,7 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import type { BoundaryReport } from '@findspace/contracts';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import bn from '@findspace/i18n/messages/error.bn';
 import en from '@findspace/i18n/messages/error.en';
@@ -30,6 +31,20 @@ export function ErrorView({
     () => navigator.onLine,
     () => true,
   );
+  useEffect(() => {
+    if (!navigator.onLine) return;
+    const body: BoundaryReport = { screen: search ? 'search' : 'page' };
+    // Recovery must work even if the API chunk also fails to load.
+    void import('@/lib/api')
+      .then(({ api }) =>
+        api('/v1/client-errors', {
+          method: 'POST',
+          body,
+          schema: { safeParse: () => ({ success: true, data: undefined }) },
+        }),
+      )
+      .catch(() => {});
+  }, [error, search]);
   return (
     <main id="main" className="mx-auto w-[min(640px,100%-48px)] py-24">
       <h1 className="text-2xl tracking-[-0.02em]">{search ? t.search : t.page}</h1>
