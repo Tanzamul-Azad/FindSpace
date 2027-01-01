@@ -27,6 +27,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: node --test infra/deploy/monitor.test.mjs
       - run: pnpm test
       # The browser tests run a production build against the Django API with the sample listings
       # and accounts. The local stack accepts one fixed sign-in code (AUTH_TEST_CODE, DEBUG only).
