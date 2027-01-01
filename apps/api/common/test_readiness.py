@@ -83,3 +83,14 @@ def test_delivery_backlog_blocks_readiness(client: Client, settings: Any) -> Non
     assert client.get("/v1/ready").status_code == 200
     PendingJob.objects.update(created_at=timezone.now() - timedelta(minutes=11))
     assert client.get("/v1/ready").status_code == 503
+
+
+@pytest.mark.django_db
+def test_live_requires_marker_even_when_sign_in_works(client: Client, settings: Any) -> None:
+    settings.MEDIA_ROOT = Path.cwd()
+    settings.SITE_STAGE = "live"
+    settings.BACKUP_MARKER = ""
+    with patch("modules.identity.services.sign_in_methods", return_value=["email"]):
+        response = client.get("/v1/ready")
+    assert response.status_code == 503
+    assert not response.content
