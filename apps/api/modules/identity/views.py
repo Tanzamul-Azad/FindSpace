@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from common.bot_check import PublicFormView
 from common.csrf import CsrfProtected
 from common.idempotency import idempotent, require_key
 from common.lang import request_lang
@@ -51,7 +52,7 @@ def _user(request: Request) -> User:
     return user
 
 
-class AuthView(APIView):
+class AuthView(PublicFormView):
     """Sign-in calls: open to anyone, CSRF-checked, rate-limited per address, keyed."""
 
     permission_classes = [AllowAny, CsrfProtected]
@@ -73,6 +74,8 @@ class SessionView(APIView):
 
 class OtpRequestView(AuthView):
     """Send a 6-digit code by SMS or email."""
+
+    challenge_action = "otp"
 
     @extend_schema(request=OtpRequestSerializer, responses=OtpRequestedSerializer, auth=[])
     def post(self, request: Request) -> Response:
@@ -114,6 +117,8 @@ class OtpVerifyView(AuthView):
 class PasswordView(AuthView):
     """Sign in with an email and password."""
 
+    challenge_action = "password"
+
     @extend_schema(request=PasswordLoginSerializer, responses=SignedInSerializer, auth=[])
     def post(self, request: Request) -> Response:
         require_key(request)
@@ -142,6 +147,8 @@ class SignInMethodsView(APIView):
 
 class GoogleStartView(AuthView):
     """Start signing in with Google: the answer holds the address to open."""
+
+    challenge_action = "google"
 
     @extend_schema(request=SocialStartSerializer, responses=SocialStartedSerializer, auth=[])
     def post(self, request: Request) -> Response:

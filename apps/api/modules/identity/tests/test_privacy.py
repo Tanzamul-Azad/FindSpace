@@ -9,7 +9,14 @@ from conftest import Api, staff
 from modules.identity.checks import live_configuration
 
 
-def test_private_results_and_errors_are_never_stored(api: Api) -> None:
+def test_private_results_and_errors_are_never_stored(api: Api, settings: Any) -> None:
+    # A functioning cache is necessary to exercise the public opt-in branch.
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "privacy-directives",
+        }
+    }
     for path in ("/v1/auth/session", "/v1/me/messages", "/v1/staff/log"):
         response = api.get(path)
         assert "no-store" in response["Cache-Control"]

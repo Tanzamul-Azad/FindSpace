@@ -3,6 +3,7 @@ import json
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -121,6 +122,10 @@ def test_it_joins_the_account_with_the_same_gmail_address(
     "claims",
     [
         {"email": "nadia@example.com"},
+        {"email": "nadia@example.com", "hd": True},
+        {"email": "nadia@example.com", "hd": " "},
+        {"email": "wrong@@gmail.com"},
+        {"email": "a" * 255 + "@gmail.com"},
         {"email_verified": False},
         {"email": ""},
     ],
@@ -163,6 +168,10 @@ def test_a_second_google_account_cannot_take_over_the_first(db: None) -> None:
         {"exp": 1},
         {"nonce": "from-another-sign-in"},
         {"sub": ""},
+        {"sub": "x" * 256},
+        {"sub": "not valid"},
+        {"azp": "another-client"},
+        {"exp": float("inf")},
     ],
 )
 def test_a_token_that_fails_a_check_signs_nobody_in(
@@ -202,11 +211,37 @@ def test_cancelling_keeps_the_page_they_came_from(api: Api) -> None:
     assert landed == {"google": "cancelled", "next": "/en/saved"}
 
 
+@pytest.mark.parametrize(
+    ("status", "payload"),
+    [(302, b"{}"), (200, b"[]"), (200, b" " * google.MAX_RESPONSE_BYTES + b"{}"), (200, b"bad")],
+)
+def test_exchange_rejects_untrusted_or_oversize_responses(status: int, payload: bytes) -> None:
+    with patch.object(google, "build_opener") as opener:
+        response = opener.return_value.open.return_value.__enter__.return_value
+        response.status = status
+        response.read.return_value = payload
+        with pytest.raises(google.GoogleError) as error:
+            google._exchange({"code": "test-code"})
+        assert "test-code" not in str(error.value)
+        opener.assert_called_once_with(google._NoRedirect)
+        response.read.assert_called_once_with(google.MAX_RESPONSE_BYTES + 1)
+
+
+def test_sign_in_clock_boundaries() -> None:
+    now = timezone.now()
+    _, flow = google.begin("en", "/en", now)
+    with patch.object(google, "_exchange") as exchange:
+        for when in (now - timedelta(seconds=1), now + google.FLOW_TTL):
+            with pytest.raises(google.GoogleError):
+                google.finish(flow, flow["state"], "test", when)
+        exchange.assert_not_called()
+
+
 def test_google_being_down_is_said_plainly(api: Api, monkeypatch: pytest.MonkeyPatch) -> None:
     def down(*args: Any, **kwargs: Any) -> None:
         raise TimeoutError
 
-    monkeypatch.setattr(google, "urlopen", down)
+    monkeypatch.setattr(google, "build_opener", down)
     sent = start(api)
     assert come_back(api, state=sent["state"], code="x")["google"] == "failed"
 

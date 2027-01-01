@@ -50,6 +50,23 @@ def run_later(task: Any, *args: Any, transient: bool = False, coalesce: bool = F
         PendingJob.objects.create(task=task.name, arguments=list(args), due=timezone.now())
 
 
+@transaction.atomic
+def run_grouped(task: Any, *args: Any, source: tuple[str, int]) -> None:
+    """One pending handoff for overlapping subscriptions, retaining each revocable source."""
+    entry = list(source)
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        run_later(task, *args, [entry])
+        return
+    key = salted_hmac("grouped-job", json.dumps([task.name, args]), algorithm="sha256").hexdigest()
+    job, created = PendingJob.objects.select_for_update().get_or_create(
+        dedupe_key=key,
+        defaults={"task": task.name, "arguments": [*args, [entry]], "due": timezone.now()},
+    )
+    if not created and entry not in job.arguments[-1]:
+        job.arguments[-1].append(entry)
+        job.save(update_fields=["arguments"])
+
+
 def drain() -> int:
     from django.core.cache import cache
 

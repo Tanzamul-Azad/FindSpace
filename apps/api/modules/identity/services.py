@@ -18,16 +18,26 @@ from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group, User
 from django.db import transaction
+from django.db.models import Subquery
 
-from common import events
+from common import events, locks
 from common.days import per_day
+from common.jobs import run_later
 from common.problems import ApiProblem
 from modules.notifications import services as notifications
 from modules.notifications import templates
 
 from . import google, security
 from .google import GooglePerson
-from .models import Account, CodeChallenge, EventKind, Preferences, SecondStep, SocialLogin
+from .models import (
+    Account,
+    CodeChallenge,
+    EventKind,
+    Preferences,
+    SecondStep,
+    SecurityEvent,
+    SocialLogin,
+)
 from .roles import sections_of
 from .security import NO_CLIENT, Client
 from .staff import full_names as full_names
@@ -85,6 +95,10 @@ def request_code(channel: Channel, to: str, lang: Lang, now: datetime) -> tuple[
     destination = normalize(channel, to)
     if channel == "email" and not notifications.email_available():
         raise ApiProblem(503, "EMAIL_UNAVAILABLE")
+    if channel == "sms" and not notifications.sms_available():
+        raise ApiProblem(503, "SMS_UNAVAILABLE")
+    # The first request has no row to lock. Serialize it with resends and consumption.
+    locks.until_commit(f"sign-in:{destination}")
     recent = list(
         CodeChallenge.objects.select_for_update().filter(
             destination=destination, created_at__gte=now - timedelta(hours=1)
@@ -107,7 +121,7 @@ def request_code(channel: Channel, to: str, lang: Lang, now: datetime) -> tuple[
     CodeChallenge.objects.filter(destination=destination, used_at__isnull=True).update(
         expires_at=now
     )
-    CodeChallenge.objects.create(
+    challenge = CodeChallenge.objects.create(
         channel=channel,
         destination=destination,
         code_hash=_hash(destination, code),
@@ -115,12 +129,32 @@ def request_code(channel: Channel, to: str, lang: Lang, now: datetime) -> tuple[
         expires_at=now + timedelta(seconds=ttl),
         attempts_left=settings.AUTH_CODE_ATTEMPTS,
     )
-    text = templates.SIGN_IN_CODE[lang].format(code=code)
-    if channel == "sms":
-        notifications.send_sms(destination, text, "sign_in_code")
-    else:
-        notifications.send_email(destination, templates.SIGN_IN_SUBJECT[lang], text, "sign_in_code")
+    from .tasks import deliver_code
+
+    run_later(deliver_code, challenge.pk, code, lang, transient=True)
     return ttl, settings.AUTH_CODE_RESEND
+
+
+def deliver_current_code(reference: int, code: str, lang: Lang, now: datetime) -> None:
+    """Recheck on every retry. A newer request, lockout or completed sign-in cancels delivery."""
+    challenge = CodeChallenge.objects.filter(
+        pk=reference,
+        used_at=None,
+        attempts_left__gt=0,
+        locked_until=None,
+        expires_at__gt=now,
+    ).first()
+    if not challenge or not hmac.compare_digest(
+        challenge.code_hash, _hash(challenge.destination, code)
+    ):
+        return
+    text = templates.SIGN_IN_CODE[lang].format(code=code)
+    if challenge.channel == "sms":
+        notifications.deliver_sms(challenge.destination, text, "sign_in_code")
+    elif challenge.channel == "email":
+        notifications.deliver_email(
+            challenge.destination, templates.SIGN_IN_SUBJECT[lang], text, "sign_in_code"
+        )
 
 
 def verify_code(
@@ -128,9 +162,12 @@ def verify_code(
 ) -> tuple[User, bool]:
     """The account for a correct code, and whether it was just created.
 
-    Wrong tries are saved even though the call then fails, so this is not one transaction.
+    Raise wrong-try errors after committing the attempt decrement.
     """
-    user, is_new = _code_user(channel, to, code, lang, now)
+    result = _code_user(channel, to, code, lang, now)
+    if isinstance(result, ApiProblem):
+        raise result
+    user, is_new = result
     _signed_in(user, channel, now, client)
     return user, is_new
 
@@ -141,10 +178,12 @@ def _signed_in(user: User, method: str, now: datetime, client: Client) -> None:
     security.record(EventKind.SIGNED_IN, account_of(user).public_id, now, client, method=method)
 
 
+@transaction.atomic
 def _code_user(
     channel: Channel, to: str, code: str, lang: Lang, now: datetime
-) -> tuple[User, bool]:
+) -> tuple[User, bool] | ApiProblem:
     destination = normalize(channel, to)
+    locks.until_commit(f"sign-in:{destination}")
     challenge = CodeChallenge.objects.filter(destination=destination, used_at__isnull=True).first()
     if challenge is None or challenge.expires_at <= now:
         raise ApiProblem(400, "CODE_EXPIRED")
@@ -158,23 +197,22 @@ def _code_user(
             lock = timedelta(seconds=settings.AUTH_CODE_LOCK)
             challenge.locked_until = now + lock
             challenge.save(update_fields=["attempts_left", "locked_until"])
-            raise ApiProblem(429, "TOO_MANY_ATTEMPTS", retryAfter=_seconds(lock))
+            return ApiProblem(429, "TOO_MANY_ATTEMPTS", retryAfter=_seconds(lock))
         challenge.save(update_fields=["attempts_left"])
-        raise ApiProblem(400, "WRONG_CODE", attemptsLeft=challenge.attempts_left)
+        return ApiProblem(400, "WRONG_CODE", attemptsLeft=challenge.attempts_left)
 
-    with transaction.atomic():
-        challenge.used_at = now
-        challenge.save(update_fields=["used_at"])
-        if channel == "sms":
-            found = Account.objects.select_related("user").filter(phone=destination).first()
-            if found:
-                return found.user, False
-            return _create(lang, phone=destination).user, True
-        user = User.objects.filter(email__iexact=destination).first()
-        if user:
-            account_of(user)
-            return user, False
-        return _create(lang, email=destination).user, True
+    challenge.used_at = now
+    challenge.save(update_fields=["used_at"])
+    if channel == "sms":
+        found = Account.objects.select_related("user").filter(phone=destination).first()
+        if found:
+            return found.user, False
+        return _create(lang, phone=destination).user, True
+    user = User.objects.filter(email__iexact=destination).first()
+    if user:
+        account_of(user)
+        return user, False
+    return _create(lang, email=destination).user, True
 
 
 # Checked against when no account has the email, so a wrong email takes as long as a wrong password.
@@ -214,6 +252,9 @@ def google_user(
 
 @transaction.atomic
 def _google_account(person: GooglePerson, lang: Lang, now: datetime) -> tuple[User, bool]:
+    locks.until_commit(f"google-subject:{person.subject}")
+    if person.email:
+        locks.until_commit(f"sign-in:{person.email}")
     known = (
         SocialLogin.objects.select_related("account__user")
         .filter(provider="google", subject=person.subject)
@@ -590,3 +631,29 @@ def ensure_sample_account(person: SamplePerson, now: datetime) -> str:
 def ensure_sample_preferences(public_id: str, data: dict[str, Any]) -> None:
     """Sample sign-up answers, in the shape of packages/contracts PreferencesInput."""
     save_preferences(Account.objects.get(public_id=public_id).user, data)
+
+
+def active_account_ids() -> Subquery:
+    """An ID-only eligibility predicate. No private account row crosses the module boundary."""
+    rows = Account.objects.filter(user__is_active=True).order_by().values("public_id")
+    return Subquery(rows)
+
+
+def active_ids(ids: set[str]) -> set[str]:
+    """Check eligibility on the primary without fetching anyone's names or contact data."""
+    return set(
+        Account.objects.using("default")
+        .filter(public_id__in=ids, user__is_active=True)
+        .values_list("public_id", flat=True)
+    )
+
+
+def retention_counts(now: datetime) -> dict[str, int]:
+    return {
+        "codes": CodeChallenge.objects.using("default")
+        .filter(created_at__lt=now - timedelta(days=1))
+        .count(),
+        "security_events": SecurityEvent.objects.using("default")
+        .filter(at__lt=now - timedelta(days=180))
+        .count(),
+    }

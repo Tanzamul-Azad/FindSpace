@@ -13,12 +13,17 @@ import json
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from http.client import HTTPException
 from typing import Any, TypedDict
-from urllib.error import URLError
+from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+
+from common.provider_health import service_window
 
 AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 (an address, not a password)
@@ -27,6 +32,12 @@ CALLBACK_PATH = "/api/v1/auth/social/google/callback"
 # How long someone may take on Google's pages.
 FLOW_TTL = timedelta(minutes=15)
 TIMEOUT_SECONDS = 8
+MAX_RESPONSE_BYTES = 16_384
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
 
 
 class GoogleError(Exception):
@@ -54,7 +65,10 @@ class GooglePerson:
 
 
 def available() -> bool:
-    return bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET)
+    return all(
+        value and all(33 <= ord(c) <= 126 for c in value)
+        for value in (settings.GOOGLE_CLIENT_ID, settings.GOOGLE_CLIENT_SECRET)
+    )
 
 
 def callback_url() -> str:
@@ -92,7 +106,7 @@ def finish(flow: Flow, state: str, code: str, now: datetime) -> GooglePerson:
     """Who came back from Google. Raises GoogleError unless every check passes."""
     if not hmac.compare_digest(flow["state"].encode(), state.encode()):
         raise GoogleError("The state is not the one this browser started with.")
-    if now.timestamp() - flow["started"] > FLOW_TTL.total_seconds():
+    if not 0 <= now.timestamp() - flow["started"] < FLOW_TTL.total_seconds():
         raise GoogleError("The sign-in took too long.")
     if not code:
         raise GoogleError("Google sent no code.")
@@ -112,10 +126,19 @@ def finish(flow: Flow, state: str, code: str, now: datetime) -> GooglePerson:
 def _exchange(fields: dict[str, str]) -> dict[str, Any]:
     request = Request(TOKEN_URL, data=urlencode(fields).encode(), method="POST")
     try:
-        with urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 (a fixed https address)
-            answer = json.load(response)
-    except (URLError, TimeoutError, ValueError) as error:
-        raise GoogleError(f"Google's token endpoint: {error}") from error
+        with (
+            service_window("google"),
+            build_opener(_NoRedirect).open(request, timeout=TIMEOUT_SECONDS) as response,
+        ):
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            if response.status != 200 or len(raw) > MAX_RESPONSE_BYTES:
+                raise ValueError
+            answer = json.loads(raw)
+    except HTTPError as error:
+        error.close()
+        raise GoogleError("Google declined the token request.") from None
+    except (OSError, HTTPException, ValueError, RecursionError):
+        raise GoogleError("Google's token endpoint is unavailable.") from None
     if not isinstance(answer, dict):
         raise GoogleError("Google's answer was not an object.")
     return answer
@@ -125,9 +148,11 @@ def _claims(token: Any) -> dict[str, Any]:
     """The ID token's contents. It came straight from Google over TLS in answer to our own
     request, which OpenID Connect Core 3.1.3.7 accepts in place of checking its signature."""
     try:
-        payload = str(token).split(".")[1]
+        header, payload, signature = str(token).split(".")
+        if not header or not signature:
+            raise ValueError
         claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-    except (IndexError, ValueError) as error:
+    except (ValueError, RecursionError) as error:
         raise GoogleError("The ID token cannot be read.") from error
     if not isinstance(claims, dict):
         raise GoogleError("The ID token holds no claims.")
@@ -137,28 +162,47 @@ def _claims(token: Any) -> dict[str, Any]:
 def _person(claims: dict[str, Any], nonce: str, now: datetime) -> GooglePerson:
     if claims.get("iss") not in ISSUERS:
         raise GoogleError("The ID token is not from Google.")
-    if claims.get("aud") != settings.GOOGLE_CLIENT_ID:
+    client = settings.GOOGLE_CLIENT_ID
+    if claims.get("aud") != client or claims.get("azp", client) != client:
         raise GoogleError("The ID token is for another app.")
     expires = claims.get("exp")
-    if not isinstance(expires, int | float) or expires < now.timestamp():
+    if not isinstance(expires, int | float) or not now.timestamp() < expires < float("inf"):
         raise GoogleError("The ID token has expired.")
-    if not hmac.compare_digest(str(claims.get("nonce", "")).encode(), nonce.encode()):
+    returned_nonce = claims.get("nonce")
+    if not (
+        isinstance(returned_nonce, str)
+        and returned_nonce.isascii()
+        and hmac.compare_digest(returned_nonce, nonce)
+    ):
         raise GoogleError("The ID token belongs to another sign-in.")
     subject = claims.get("sub")
-    if not isinstance(subject, str) or not subject:
+    if (
+        not isinstance(subject, str)
+        or not 1 <= len(subject) <= 255
+        or not all(33 <= ord(c) <= 126 for c in subject)
+    ):
         raise GoogleError("The ID token names nobody.")
+    name = claims.get("given_name")
     return GooglePerson(
         subject=subject,
         email=_vouched_email(claims),
-        first_name=str(claims.get("given_name") or "").strip()[:40],
+        first_name=name.strip()[:40] if isinstance(name, str) and name.isprintable() else "",
     )
 
 
 def _vouched_email(claims: dict[str, Any]) -> str | None:
     """The email, when Google itself runs the mailbox: a Gmail address, or a Workspace one (`hd`).
     For any other address Google only checked it once, perhaps long before it changed hands."""
-    email = str(claims.get("email") or "").strip().lower()
-    if not email or claims.get("email_verified") is not True:
+    raw = claims.get("email")
+    if not isinstance(raw, str) or claims.get("email_verified") is not True:
         return None
-    ours = email.endswith(("@gmail.com", "@googlemail.com")) or bool(claims.get("hd"))
-    return email if ours else None
+    email = raw.strip().lower()
+    if len(email) > 254 or not email.isprintable():
+        return None
+    try:
+        validate_email(email)
+    except ValidationError:
+        return None
+    workspace = claims.get("hd")
+    hosted = isinstance(workspace, str) and bool(workspace.strip())
+    return email if hosted or email.endswith(("@gmail.com", "@googlemail.com")) else None

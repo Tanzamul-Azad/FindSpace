@@ -36,3 +36,32 @@ class Story(models.Model):
 
     def __str__(self) -> str:
         return f"{self.account}: {self.text[:40]}"
+
+
+class HousingNeed(models.Model):
+    """One revocable request. Replace the row on edit so an old version cannot be reused."""
+
+    account = models.SlugField(max_length=24, unique=True)
+    area = models.SlugField(max_length=40)
+    category = models.CharField(max_length=8)
+    max_monthly = models.PositiveIntegerField()
+    move_by = models.DateField()
+    owners = models.BooleanField()
+    roommates = models.BooleanField()
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["area", "category", "expires_at"], name="need_match_window")
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(owners=True) | models.Q(roommates=True), name="need_consent"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(max_monthly__range=(1, 1_000_000)), name="need_budget"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Housing request #{self.pk}"

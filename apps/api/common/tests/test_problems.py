@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 from django.test import Client
 from rest_framework import exceptions
@@ -21,13 +23,18 @@ def test_a_wrong_method_has_a_stable_code(client: Client) -> None:
     assert response.json()["code"] == "METHOD_NOT_ALLOWED"
 
 
-def test_unexpected_errors_hide_details_and_give_a_reference() -> None:
+def test_unexpected_errors_hide_details_and_give_a_reference(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     response = problem_exception_handler(RuntimeError("database password is hunter2"), {})
     assert response is not None
     assert response.status_code == 500
     assert response.data["code"] == "SERVER_ERROR"
     assert len(response.data["ref"]) == 10
     assert "hunter2" not in str(response.data)
+    assert "hunter2" not in caplog.text
+    assert response.data["ref"] in caplog.text
+    assert any(record.levelno == logging.ERROR and not record.exc_info for record in caplog.records)
 
 
 def test_validation_errors_become_field_codes() -> None:

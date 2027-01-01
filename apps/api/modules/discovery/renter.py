@@ -11,7 +11,7 @@ from django.http import QueryDict
 from django.utils import timezone
 
 from common import locks
-from common.jobs import run_later
+from common.jobs import run_grouped, run_later
 from common.lang import Lang, amount, day, number
 from common.problems import ApiProblem
 from modules.geo import services as geo
@@ -185,7 +185,7 @@ def _due(now: datetime) -> QuerySet[Alert]:
 
 
 def send_due(now: datetime) -> int:
-    """Send each due alert that has new matches. Returns how many messages were sent."""
+    """Send each due alert that has new matches. Return the scheduled channel count."""
     areas = geo.area_slugs()
     sent = 0
     queries = _due(now).order_by("query").values_list("query", flat=True).distinct()
@@ -284,7 +284,7 @@ def tell_waiting(place: str, now: datetime) -> int:
 
 
 def _tell(alert: Alert, new: list[str], now: datetime) -> int:
-    """Save what the alert knows and send what is new. Returns how many messages went out."""
+    """Save what the alert knows and send what is new. Return the scheduled channel count."""
     sent = 0
     if new:
         # In-app matches do not have to wait for an external gateway. Only a
@@ -322,34 +322,84 @@ def _place_text(unit: DiscoverableUnit, lang: Lang, today: date) -> str:
 
 
 def _notify(alert: Alert, new: list[str]) -> int:
-    contact = identity.contact(alert.account)
+    from . import tasks
+
+    contact = identity.contacts({alert.account}).get(alert.account)
     if contact is None:
         return 0
-    lang: Lang = contact.lang
+    routes = {}
+    if alert.sms and contact.phone and notifications.sms_available():
+        routes["sms"] = contact.phone
+    if alert.email and contact.email and notifications.email_available():
+        routes["email"] = contact.email
+    for channel, destination in routes.items():
+        route = notifications.route_key(channel, destination)
+        source = (alert.public_id, alert.version)
+        # A single home has the same link for overlapping searches. Digests
+        # have distinct search links. Bound both the payload and revalidation.
+        if len(new) == 1:
+            run_grouped(tasks.deliver_matches, alert.account, channel, route, new, source=source)
+        else:
+            run_later(
+                tasks.deliver_matches,
+                alert.account,
+                channel,
+                route,
+                new[:MAX_UNSEEN],
+                [list(source)],
+            )
+    return len(routes)
+
+
+def deliver_matches(
+    account: str, channel: str, route: str, places: list[str], sources: list[tuple[str, int]]
+) -> None:
+    """Recheck permission, current matches and recipient on every delivery attempt."""
+    now = timezone.now()
+    versions = set(map(tuple, sources))
+    candidates = _active(now).filter(account=account, public_id__in=[pk for pk, _ in sources])
+    if channel == "sms":
+        candidates = candidates.filter(sms=True)
+    elif channel == "email":
+        candidates = candidates.filter(email=True)
+    else:
+        return
+    areas = geo.area_slugs()
+    for alert in candidates:
+        if (alert.public_id, alert.version) not in versions:
+            continue
+        units = list(
+            _suiting(alert, areas, now)
+            .filter(pk__in=places)
+            .only("block", "category", "available_from", "monthly_is_partial", "monthly_total")
+        )
+        if units:
+            _deliver(alert, channel, route, units)
+            return
+
+
+def _deliver(alert: Alert, channel: str, route: str, units: list[DiscoverableUnit]) -> None:
+    contact = identity.contacts({alert.account}).get(alert.account)
+    if not contact:
+        return
+    destination = contact.phone if channel == "sms" else contact.email
+    if not destination or notifications.route_key(channel, destination) != route:
+        return
+    lang = contact.lang
     site = f"{settings.SITE_URL}/{lang}"
     today = timezone.localdate()
-    units = {
-        unit.pk: unit
-        for unit in DiscoverableUnit.objects.using("default").filter(pk__in=new[:NAMED])
-    }
-    named = [_place_text(units[pk], lang, today) for pk in new[:NAMED] if pk in units]
-    if not named:
-        return 0
-    if len(new) == 1:
-        link = f"{site}/listing/{new[0]}"
+    named = [_place_text(unit, lang, today) for unit in units[:NAMED]]
+    if len(units) == 1:
+        link = f"{site}/listing/{units[0].pk}"
         subject = templates.ALERT_ONE_SUBJECT[lang].format(place=named[0])
         text = templates.ALERT_ONE[lang].format(place=named[0], link=link)
     else:
-        count = number(len(new), lang)
+        count = number(len(units), lang)
         link = f"{site}/search?{alert.query}"
         subject = templates.ALERT_MANY_SUBJECT[lang].format(count=count)
         text = templates.ALERT_MANY[lang].format(count=count, places="\n".join(named), link=link)
-    sent = 0
-    if alert.sms and contact.phone and notifications.sms_available():
-        notifications.send_sms(contact.phone, text, "new_matches")
-        sent += 1
-    if alert.email and contact.email and notifications.email_available():
+    if channel == "sms":
+        notifications.deliver_sms(destination, text, "new_matches")
+    else:
         stop = templates.ALERT_STOP[lang].format(link=f"{site}/me")
-        notifications.send_email(contact.email, subject, f"{text}\n\n{stop}", "new_matches")
-        sent += 1
-    return sent
+        notifications.deliver_email(destination, subject, f"{text}\n\n{stop}", "new_matches")

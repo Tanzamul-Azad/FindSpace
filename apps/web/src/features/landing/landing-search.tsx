@@ -48,6 +48,7 @@ export function LandingSearch({ locale, t, params = {} }: SearchProps & { params
   return (
     <Form className="search" id={`search-${locale}`} action={`/${locale}/search`}>
       <SearchWays
+        locale={locale}
         key={`${query.type}:${query.area}:${max}:${audience}`}
         startWithWords={words !== ''}
         text={{ write: l.hero.write, pick: l.hero.pick, ask: l.hero.ask }}

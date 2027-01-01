@@ -1,7 +1,7 @@
 """The messaging module's public interface: conversations about places, and phone reveals."""
 
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from statistics import median
@@ -9,7 +9,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q, QuerySet, Subquery, Window
+from django.db.models import Count, Exists, Max, OuterRef, Q, QuerySet, Subquery, Window
 from django.utils import timezone
 
 from common import locks, paging
@@ -21,7 +21,8 @@ from modules.inventory import services as inventory
 from modules.notifications import services as notifications
 from modules.notifications import templates
 
-from .models import Conversation, Message, Reveal, VisitState
+from .models import Conversation, Message, Reveal
+from .models import VisitState as VisitState
 from .signals import warnings
 
 # A useful conversation: the lister answered within a day (MASTER_PLAN §2.3, the north star).
@@ -644,3 +645,56 @@ def performance(account: str, since: datetime) -> dict[str, dict[str, int | None
         }
         for key in started.keys() | visits.keys() | reveals.keys() | attended.keys()
     }
+
+
+def owner_visit_slots(account: str, shown: set[str], now: datetime) -> list[dict[str, Any]]:
+    """Soonest 50 slots. Group tours of one place and flag visits at different places at once."""
+    rows = (
+        Message.objects.using("default")
+        .filter(
+            conversation__lister=account,
+            conversation__listing__in=shown,
+            conversation__blocked_by="",
+            visit_of__isnull=True,
+            visit_state__in=_BOOKED,
+            visit_at__gt=now,
+            visit_at__lte=now + _VISIT_WITHIN,
+        )
+        .exclude(conversation__renter="")
+        .values("conversation__listing", "visit_at")
+        .annotate(bookings=Count("pk"))
+        .order_by("visit_at", "conversation__listing")[:51]
+    )
+    # One-row lookahead catches a clash at the end of the preview.
+    slots = list(rows)
+    homes = Counter(row["visit_at"] for row in slots)
+    return [
+        {
+            "listing": row["conversation__listing"],
+            "at": row["visit_at"].isoformat(),
+            "bookings": row["bookings"],
+            "conflict": homes[row["visit_at"]] > 1,
+        }
+        for row in slots[:50]
+    ]
+
+
+def attended_places(account: str, now: datetime) -> list[str]:
+    """Recent attendance recorded by this renter, never inferred from booking or owner claims."""
+    recent = (
+        Message.objects.using("default")
+        .filter(
+            conversation__renter=account,
+            conversation__blocked_by="",
+            sender=account,
+            visit_of__isnull=False,
+            visit_of__visit_state=VisitState.ATTENDED,
+            visit_state=VisitState.ATTENDED,
+            visit_at__range=(now - timedelta(days=30), now),
+        )
+        .exclude(conversation__lister="")
+        .values("conversation__listing")
+        .annotate(last_seen=Max("visit_at"))
+        .order_by("-last_seen", "conversation__listing")[:20]
+    )
+    return [row["conversation__listing"] for row in recent]

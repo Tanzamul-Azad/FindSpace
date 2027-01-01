@@ -138,7 +138,33 @@ export async function api<T>(
       await fetch(`${base}/v1/auth/session`, { credentials: 'include', cache: 'no-store' });
       response = await send();
     }
+    if (method === 'POST' && response.status === 403) {
+      const challenge = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      if (
+        challenge?.code === 'CHECK_REQUIRED' &&
+        typeof challenge.siteKey === 'string' &&
+        /^[A-Za-z0-9_-]{8,128}$/.test(challenge.siteKey) &&
+        ['otp', 'password', 'google', 'help', 'advertise'].includes(challenge.action)
+      ) {
+        const { humanCheck } = await import('./human-check');
+        try {
+          headers['X-Turnstile-Token'] = await humanCheck(
+            challenge.siteKey,
+            challenge.action,
+            signal,
+          );
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          throw new ApiError(403, 'UNAVAILABLE');
+        }
+        response = await send();
+      }
+    }
   } catch (error) {
+    if (error instanceof ApiError) throw error;
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new ApiError(
       0,

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { ErrorView } from './error-view';
 
@@ -25,5 +25,23 @@ test('recovery follows connectivity, preserves the locale and keeps the raw erro
     expect(retry).toHaveBeenCalledOnce();
   } finally {
     online.mockRestore();
+  }
+});
+
+test('a failed report cannot block recovery or include exception values', async () => {
+  const send = vi.fn().mockRejectedValue(new Error('Not available'));
+  vi.stubGlobal('fetch', send);
+  try {
+    const retry = vi.fn();
+    render(<ErrorView retry={retry} error={new Error('private diagnostic')} />);
+    await waitFor(() => expect(send).toHaveBeenCalledOnce());
+    const [url, options] = send.mock.calls[0]!;
+    expect(url).toBe('/api/v1/client-errors');
+    expect(JSON.parse(options.body)).toEqual({ screen: 'search' });
+    expect(JSON.stringify(options)).not.toContain('private diagnostic');
+    fireEvent.click(screen.getByRole('button'));
+    expect(retry).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
   }
 });

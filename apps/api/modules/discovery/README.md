@@ -20,3 +20,22 @@ From apps/api run `python -m pytest -s modules/discovery/tests/benchmark_search.
 Reads only the public projection (`discoverable_units`). Ranking rules are transparent.
 
 Django app. Boundary: other modules use it only through `services.py` and its domain events, never its models. See `apps/api/README.md` and `docs/MASTER_PLAN.md` §6.
+
+The summary reuses the ORM's public filters and sends all values as parameters. A PostgreSQL CTE ranks six public columns once. Per-block aggregation chooses the lowest total, then a known cost at that price, then the earliest feed position. The join uses this unique position. This keeps the map in feed order while avoiding another full sort. Empty results skip the marker query. The two statements use the same database alias and cutoff time.
+
+### Internal market and ranking checks
+
+Run from `apps/api` with operator access to an approved database. These JSON diagnostics read the current projection on the primary. They do not change public ordering, collect preferences, train a model or take action on a listing. Use `--samples-only` in preview to inspect synthetic inventory separately. The default excludes sample IDs at every stage.
+
+```sh
+python manage.py market_insights
+python manage.py market_insights --area rampura --category flat --family --near ewu --budget 25000 --require lift --prefer wifi --limit 5
+python manage.py market_insights --target PUBLIC_LISTING_ID
+```
+
+- **Coverage** includes empty area/type pairs, represented blocks and explicitly family-suitable flats. Compare registered block counts with those estimated within 30 minutes of any known landmark. Zero nearby blocks flags a gap to investigate before expanding into a new city. New markets still need local landmark data, verified supply and approval.
+- **Asking costs** describe the current area/type inventory before any personal filters. The middle half and median are interpolated PostgreSQL percentiles rounded to Tk 100. They need at least 30 complete monthly totals from at least five listers, or a higher configured `RENT_GUIDE_MIN`. There is no city fallback. These are current asking totals including charges and utility estimates. They cannot establish signed rents, fairness, historic trends or future prices.
+- **Matches** require an area and category. Budget excludes partial totals, `--near` uses the search travel ceiling, `--by YYYY-MM-DD` limits move-in date and `--family` requires an explicit family tag on a flat. Repeat `--require` for mandatory features and `--prefer` for optional ones. Each distinct preference earns four points. Confirmation within 72 hours, complete cost and reported replies within a day each earn one. Ties use newest confirmation then public ID. Suggestions show the count retaining each unselected feature only when at least two eligible places remain and the choice narrows results. No suggestion changes the filters.
+- **Manual review** excludes all the target lister's homes from comparables. A shared cover URL across different accounts or a full monthly total more than 1.5 interquartile ranges below the lower quartile (positive spread only) merits a context check. A shared building or a smaller room can explain either signal. Never infer misconduct from this output.
+
+The opt-in synthetic scale check above also exercises the bounded top five and feature counts in two database statements per size. Treat operator timings as local measurements only.

@@ -33,6 +33,8 @@ class Command(BaseCommand):
             raise CommandError("No sign-in channel")
         if not Path(str(settings.MEDIA_ROOT)).is_dir():
             raise CommandError("Media volume unavailable")
+        if settings.SITE_STAGE == "live" and not settings.BACKUP_MARKER:
+            raise CommandError("Live recovery marker is not configured")
         if settings.BACKUP_MARKER:
             try:
                 age = now.timestamp() - int(Path(settings.BACKUP_MARKER).read_text())

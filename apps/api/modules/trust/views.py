@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from common.bot_check import PublicFormView
 from common.csrf import CsrfProtected
 from common.idempotency import idempotent, require_key
 from common.lang import request_lang
@@ -62,8 +63,10 @@ class QuestionInputSerializer(serializers.Serializer[dict[str, str]]):
     replyTo = serializers.CharField(min_length=3, max_length=254)  # noqa: N815
 
 
-class QuestionView(APIView):
+class QuestionView(PublicFormView):
     """Write to the team from the help page. Open to anyone."""
+
+    challenge_action = "help"
 
     permission_classes = [AllowAny, CsrfProtected]
     throttle_classes = [ScopedRateThrottle]
@@ -85,8 +88,10 @@ class QuestionView(APIView):
         return Response({"reference": reference}, status=201)
 
 
-class AdvertisingProposalView(APIView):
+class AdvertisingProposalView(PublicFormView):
     """Keep a sponsorship proposal in the staff queue and notify the configured inbox."""
+
+    challenge_action = "advertise"
 
     permission_classes = [AllowAny, CsrfProtected]
     throttle_classes = [ScopedRateThrottle]

@@ -23,6 +23,7 @@ from . import describe, services
 from .alternatives import alternatives
 from .cache import public_answer
 from .params import parse_page, parse_query, read_query
+from .query import Query
 from .serializers import (
     AlternativesSerializer,
     DescribedSearchSerializer,
@@ -69,6 +70,11 @@ _PAGING = [
 ]
 
 
+def _filters(request: Request) -> Query:
+    params = request.query_params
+    return parse_query(params, geo.area_slugs() if params.get("area") else set())
+
+
 class ListingSearchView(APIView):
     """Vacant places confirmed recently, newest confirmation first or cheapest first."""
 
@@ -81,14 +87,17 @@ class ListingSearchView(APIView):
         auth=[],
     )
     def get(self, request: Request) -> Response:
-        return public_answer(request, lambda: self._page(request))
-
-    def _page(self, request: Request) -> dict[str, Any]:
-        query = parse_query(request.query_params, geo.area_slugs())
+        query = _filters(request)
         offset, limit = parse_page(request.query_params)
-        page = services.search(
-            query, timezone.now(), offset, limit, request.query_params.get("after")
+        after = request.query_params.get("after")
+        return public_answer(
+            request,
+            lambda: self._page(query, offset, limit, after),
+            variant=(query, offset, limit, after),
         )
+
+    def _page(self, query: Query, offset: int, limit: int, after: str | None) -> dict[str, Any]:
+        page = services.search(query, timezone.now(), offset, limit, after)
         return {
             "results": page.cards,
             "nextCursor": page.next_cursor,
@@ -105,10 +114,10 @@ class ListingSummaryView(APIView):
 
     @extend_schema(parameters=_FILTERS, responses=SearchSummarySerializer, auth=[])
     def get(self, request: Request) -> Response:
-        return public_answer(request, lambda: self._summary(request))
+        query = _filters(request)
+        return public_answer(request, lambda: self._summary(query), variant=query)
 
-    def _summary(self, request: Request) -> dict[str, Any]:
-        query = parse_query(request.query_params, geo.area_slugs())
+    def _summary(self, query: Query) -> dict[str, Any]:
         summary = services.summary(query, timezone.now())
         oldest = summary.oldest_confirmed_at
         return {
@@ -137,11 +146,10 @@ class ListingCountView(APIView):
 
     @extend_schema(parameters=_FILTERS, responses=SearchCountSerializer, auth=[])
     def get(self, request: Request) -> Response:
-        return public_answer(request, lambda: self._count(request))
-
-    def _count(self, request: Request) -> dict[str, int]:
-        query = parse_query(request.query_params, geo.area_slugs())
-        return {"total": services.count(query, timezone.now())}
+        query = replace(_filters(request), sort="fresh")
+        return public_answer(
+            request, lambda: {"total": services.count(query, timezone.now())}, variant=query
+        )
 
 
 class AlternativesView(APIView):

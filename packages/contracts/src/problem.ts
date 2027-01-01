@@ -17,3 +17,6 @@ export const Problem = z.object({
   ref: z.string().optional(),
 });
 export type Problem = z.infer<typeof Problem>;
+
+/** The only fields accepted by the browser error boundary endpoint. */
+export type BoundaryReport = { screen: 'search' | 'page' };

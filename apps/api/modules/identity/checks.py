@@ -4,6 +4,10 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.checks import Error, register
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+
+from . import google
 
 
 @register()
@@ -69,19 +73,25 @@ def live_delivery(**kwargs: Any) -> list[Error]:
         failures.append(
             Error("Align the public host and trusted HTTPS origin.", id="identity.E006")
         )
-    google_id = str(settings.GOOGLE_CLIENT_ID).strip()
-    google_secret = str(settings.GOOGLE_CLIENT_SECRET).strip()
-    if bool(google_id) != bool(google_secret):
+    if (settings.GOOGLE_CLIENT_ID or settings.GOOGLE_CLIENT_SECRET) and not google.available():
         failures.append(Error("Configure both Google credentials or neither.", id="identity.E007"))
     if settings.EMAIL_BACKEND.endswith("smtp.EmailBackend"):
         sender = parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
+        try:
+            validate_email(sender)
+        except ValidationError:
+            sender = ""
         if (
-            not settings.EMAIL_HOST.strip()
+            not settings.EMAIL_HOST
+            or any(c.isspace() for c in settings.EMAIL_HOST)
+            or not 1 <= settings.EMAIL_PORT <= 65535
+            or bool(settings.EMAIL_HOST_USER) != bool(settings.EMAIL_HOST_PASSWORD)
+            or any(c in settings.DEFAULT_FROM_EMAIL for c in "\r\n")
             or settings.EMAIL_USE_SSL == settings.EMAIL_USE_TLS
-            or "@" not in sender
+            or not sender
             or sender.lower().endswith("@localhost")
         ):
             failures.append(Error("Use secure SMTP and a real sender domain.", id="identity.E008"))
-    elif not (google_id and google_secret):
+    elif not google.available():
         failures.append(Error("Configure a live sign-in channel.", id="identity.E009"))
     return failures

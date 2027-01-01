@@ -36,6 +36,9 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://api:8000
+      ANDROID_PACKAGE: ${ANDROID_PACKAGE:-}
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+      IOS_APP_ID: ${IOS_APP_ID:-}
       SITE_URL: https://${SITE_DOMAIN}
       SITE_STAGE: ${SITE_STAGE:-preview}
     depends_on:
@@ -70,7 +73,12 @@ services:
       # network on plain HTTP.
       SECURE_SSL_REDIRECT: 'false'
       SITE_STAGE: ${SITE_STAGE:-preview}
-      SMS_SEND_ENABLED: 'false'
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      SMS_SEND_ENABLED: ${SMS_SEND_ENABLED:-false}
+      SMS_URL: ${SMS_URL:-}
+      SMS_TOKEN: ${SMS_TOKEN:-}
+      BOOST_OFFER: ${BOOST_OFFER:-}
       CHECKOUT_START: ${CHECKOUT_START:-}
       CHECKOUT_URL: ${CHECKOUT_URL:-}
       CHECKOUT_TOKEN: ${CHECKOUT_TOKEN:-}

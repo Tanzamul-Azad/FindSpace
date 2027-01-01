@@ -11,7 +11,7 @@ from django.utils import timezone
 from psycopg import sql
 
 from conftest import MakeListing
-from modules.discovery import services
+from modules.discovery import insights, services
 from modules.discovery.models import DiscoverableUnit
 from modules.discovery.query import Query
 
@@ -70,3 +70,18 @@ def test_summary_at_scale(
             assert result == baseline
         p95 = sorted(durations)[ceil(len(durations) * 0.95) - 1]
         print(f"{size} {label} p50={median(durations):.2f}ms p95={p95:.2f}ms")
+    # Operator diagnostics have a separate budget, off the renter request path.
+    start = perf_counter()
+    with django_assert_num_queries(2):
+        matches = insights.recommendations(
+            insights.population(now),
+            Query(categories=("seat",), max_monthly=8500),
+            now,
+            prefer=["wifi"],
+            family=False,
+            limit=5,
+        )
+    assert matches["eligible"] == size // 4
+    assert len(matches["matches"]) == 5
+    assert all(row["points"]["wifi"] == 4 for row in matches["matches"])
+    print(f"{size} staff ranking + facets {(perf_counter() - start) * 1000:.2f}ms")

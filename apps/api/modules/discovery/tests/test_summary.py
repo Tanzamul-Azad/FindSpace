@@ -138,7 +138,7 @@ def test_count_is_the_total_of_the_same_search(client: Client, make_listing: Mak
     assert get(client, "/v1/listings/count?type=seat&max=5000") == {"total": 1}
 
 
-def test_summary_has_a_constant_query_budget_even_with_empty_matches(
+def test_empty_summary_only_queries_totals_and_filter_counts(
     make_listing: MakeListing, django_assert_num_queries: Any
 ) -> None:
     make_listing(category="seat", rent=7000, features=["wifi"])
@@ -150,7 +150,7 @@ def test_summary_has_a_constant_query_budget_even_with_empty_matches(
         confirmed_at=timezone.now() - timedelta(days=30),
     )
     query = services.Query(categories=("seat",), max_monthly=5000, features=("wifi",))
-    with django_assert_num_queries(2):
+    with django_assert_num_queries(1):
         result = services.summary(query, timezone.now())
     assert result.availability == {"today": 0, "week": 0, "later": 0}
     assert result.oldest_confirmed_at is None

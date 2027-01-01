@@ -60,3 +60,26 @@ def test_sample_inventory_cannot_pass_the_real_stock_gate(make_listing: MakeList
     with pytest.raises(CommandError, match="No current"):
         call_command("audit_listings", "--require-real", stdout=output)
     assert json.loads(output.getvalue())["real_visible"] == 0
+
+
+@override_settings(SITE_STAGE="preview")
+def test_pilot_requires_complete_real_inventory_with_headroom(make_listing: MakeListing) -> None:
+    for _ in range(14):
+        make_listing()
+    make_listing(public_id="s-ignore")
+    make_listing(public_id="t-soon")
+    make_listing(service_charge=None)
+    make_listing(advance_months=None)
+    make_listing(available_from=timezone.localdate() + timedelta(days=1))
+    DiscoverableUnit.objects.filter(pk="t-soon").update(
+        consent_until=timezone.now() + timedelta(hours=12)
+    )
+    data = report()
+    assert data["real_pilot_candidates"] == 14
+    assert data["real_evidence_or_consent_due_24h"] == 1
+    with pytest.raises(CommandError, match="Insufficient"):
+        call_command("audit_listings", "--pilot-minimum", "15", stdout=StringIO())
+    make_listing()
+    call_command("audit_listings", "--pilot-minimum", "15", stdout=StringIO())
+    with pytest.raises(CommandError):
+        call_command("audit_listings", "--pilot-minimum", "14", stdout=StringIO())

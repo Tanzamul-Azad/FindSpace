@@ -9,6 +9,7 @@ class ReputationConfig(AppConfig):
     def ready(self) -> None:
         from common import events
 
-        from . import services
+        from . import needs, services
 
         events.subscribe(events.ACCOUNT_DELETED, services.withdraw)
+        events.subscribe(events.ACCOUNT_DELETED, needs.forget)

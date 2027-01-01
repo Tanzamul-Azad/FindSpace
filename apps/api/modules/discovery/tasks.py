@@ -16,3 +16,10 @@ def tell_waiting(place: str) -> int:
 def send_alerts() -> int:
     """Alerts that are due: daily ones once a day, and anything an "at once" alert missed."""
     return renter.send_due(timezone.now())
+
+
+@shared_task
+def deliver_matches(
+    account: str, channel: str, route: str, places: list[str], sources: list[tuple[str, int]]
+) -> None:
+    renter.deliver_matches(account, channel, route, places, sources)

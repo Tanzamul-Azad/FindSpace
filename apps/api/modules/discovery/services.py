@@ -5,9 +5,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from django.conf import settings
-from django.db.models import Count, F, Max, Min, Q, QuerySet, Window
+from django.db import connections
+from django.db.models import Count, Min, Q, QuerySet, Window
 from django.db.models.functions import RowNumber
 from django.utils import timezone
+from psycopg import sql
 
 from common import events, paging
 from modules.geo import services as geo
@@ -218,6 +220,17 @@ def _ordered(query: Query, now: datetime) -> QuerySet[DiscoverableUnit]:
     return _matching(query, now, query.include_unknown).order_by(*order)
 
 
+def housing_suggestions(query: Query, viewer: str, now: datetime) -> list[str]:
+    """Match before limiting. Read only public IDs, never a page of unrelated cards."""
+    return list(
+        _ordered(query, now)
+        .using("default")
+        .filter(gender="any", monthly_is_partial=False)
+        .exclude(lister=viewer)
+        .values_list("public_id", flat=True)[:6]
+    )
+
+
 def search(query: Query, now: datetime, offset: int, limit: int, after: str | None = None) -> Page:
     units = _ordered(query, now)
     hidden = 0
@@ -239,6 +252,8 @@ def search(query: Query, now: datetime, offset: int, limit: int, after: str | No
             later = Q(monthly_total__gt=price) | (Q(monthly_total=price) & later)
         units = units.filter(later)
         offset = 0
+    if offset >= total:
+        return Page(cards=[], total=total, hidden_by_unknown=hidden, next_cursor=None)
     fields = ["card", "monthly_total", "confirmed_at", "pk"]
     if query.near:
         fields.append("detail__commutes")
@@ -304,53 +319,50 @@ def _without_each(query: Query) -> dict[str, Query]:
     return loosened
 
 
+def _markers(units: QuerySet[DiscoverableUnit]) -> list[BlockSummary]:
+    """Rank the filtered rows once, then reduce them to one marker per block."""
+    order = [str(key) for key in units.query.order_by]
+    ranked = (
+        units.order_by()
+        .annotate(position=Window(RowNumber(), order_by=order))
+        .values(
+            "block", "monthly_total", "monthly_is_partial", "public_id", "confirmed_at", "position"
+        )
+    )
+    # PostgreSQL compares arrays left to right. Prefer the lowest price, then a complete
+    # total at that price, then the first card in feed order. Its global position is unique.
+    # Grouping the narrow projection avoids a second full sort and two partition windows.
+    connection = connections[units.db]
+    projection, params = ranked.query.get_compiler(connection=connection).as_sql()
+    statement = sql.SQL("""
+        WITH ranked AS MATERIALIZED ({}), markers AS (
+            SELECT block, COUNT(*) AS size, MAX(confirmed_at) AS newest,
+                   MIN(ARRAY[monthly_total, monthly_is_partial::integer, position]) AS choice
+            FROM ranked GROUP BY block
+        )
+        SELECT ranked.block, markers.size, monthly_total, monthly_is_partial,
+               position - 1, public_id, markers.newest
+        FROM markers JOIN ranked ON ranked.position = markers.choice[3]
+        ORDER BY ranked.position
+    """).format(sql.SQL(projection))
+    with connection.cursor() as cursor:
+        # Only the ORM-generated statement is composed. All filter values stay bound.
+        cursor.execute(statement.as_string(connection.connection), params)
+        return [BlockSummary(*row) for row in cursor]
+
+
 def summary(query: Query, now: datetime) -> Summary:
     """What a results page shows about all its matches at once: map markers, freshness, and
     which filter to drop when the list runs short."""
     today = timezone.localdate(now)
-    units = _ordered(query, now)
-    order = [str(key) for key in units.query.order_by]
-    partition = [F("block")]
-    ranked = (
-        units.annotate(
-            position=Window(RowNumber(), order_by=order),
-            cheapest=Window(
-                RowNumber(),
-                partition_by=partition,
-                order_by=["monthly_total", "monthly_is_partial", *order],
-            ),
-            size=Window(Count("pk"), partition_by=partition),
-            newest=Window(Max("confirmed_at"), partition_by=partition),
-        )
-        .filter(cheapest=1)
-        .values(
-            "block",
-            "size",
-            "monthly_total",
-            "monthly_is_partial",
-            "position",
-            "public_id",
-            "newest",
-        )
-    )
-    blocks = [
-        BlockSummary(
-            row["block"],
-            row["size"],
-            row["monthly_total"],
-            row["monthly_is_partial"],
-            row["position"] - 1,
-            row["public_id"],
-            row["newest"],
-        )
-        for row in ranked
-    ]
     # The relaxed counts already scan the fresh set. Compute availability in
     # that same statement so all totals use one snapshot and one round trip.
     matches = _conditions(query, query.include_unknown)
     week_end = today + timedelta(days=7)
     loose_filters = _without_each(query)
-    totals = fresh(now).aggregate(
+    rows = fresh(now)
+    database = rows.db
+    totals = rows.using(database).aggregate(
         oldest=Min("confirmed_at", filter=matches or None),
         today=Count("pk", filter=matches & Q(available_from__lte=today)),
         week=Count(
@@ -364,6 +376,9 @@ def summary(query: Query, now: datetime) -> Summary:
     )
     oldest = totals.pop("oldest")
     counts = {key: totals.pop(f"without_{key}") for key in loose_filters}
+    if oldest is None:
+        return Summary([], None, totals, counts)
+    blocks = _markers(_ordered(query, now).using(database))
     return Summary(blocks, oldest, totals, counts)
 
 

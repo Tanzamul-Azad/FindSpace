@@ -7,9 +7,36 @@ from django.utils import timezone
 
 from common import jobs
 from common.models import PendingJob
-from modules.notifications import services, tasks
+from modules.notifications import apps, services, tasks
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.invalid/sms",
+        "https://example.invalid:0/sms",
+        "https://example.invalid:bad/sms",
+        "https://@example.invalid/sms",
+        "https://example.invalid/sms#fragment",
+        "https://example.invalid/ sms",
+        "https://example.invalid/\nsms",
+        "https://example.invalid\\sms",
+    ],
+)
+def test_sending_enabled_requires_a_usable_https_endpoint(settings: Any, url: str) -> None:
+    settings.SMS_BACKEND = "https"
+    settings.SMS_TOKEN = "synthetic-test"
+    settings.SMS_URL = url
+    assert not apps.sms_configuration()
+    settings.SMS_SEND_ENABLED = True
+    assert not services.sms_available()
+    assert [e.id for e in apps.sms_configuration()] == ["notifications.E001"]
+    settings.SMS_URL = "https://example.invalid/sms"
+    assert not apps.sms_configuration()
+    settings.SMS_TOKEN += "\r"
+    assert not services.sms_available()
 
 
 def test_https_is_an_explicit_opt_in(settings: Any, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -9,6 +9,7 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 ALLOW_CONSOLE_SMS = True
 SMS_SEND_ENABLED = False
+TURNSTILE_SITE_KEY = TURNSTILE_SECRET_KEY = ""
 CHECKOUT_START = CHECKOUT_TOKEN = CHECKOUT_URL = CHECKOUT_ORIGIN = BACKUP_MARKER = ""
 SITE_STAGE = "preview"
 SMS_BACKEND = "console"
@@ -20,6 +21,7 @@ ASSISTANT_CALLS_PER_DAY = 900
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "auth": "1000/min",
     "writes": "1000/min",
+    "client_errors": "3/min",
     "assistant": "1000/min",
 }
 # The limits the tests check, whatever the local stack sets for the browser tests.

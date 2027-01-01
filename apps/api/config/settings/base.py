@@ -145,6 +145,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": env("AUTH_RATE", default="20/min"),
         "writes": env("WRITE_RATE", default="120/min"),
+        "client_errors": "3/min",
         "assistant": env("ASSISTANT_RATE", default="15/min"),
     },
     # How many proxies (load balancer, CDN) sit in front of the API: the client address is read
@@ -164,6 +165,8 @@ AUTH_PASSWORD_FAILURES = 10
 AUTH_PASSWORD_WINDOW = 15 * 60
 # Browser tests only: every code is this value. Refused by a system check unless DEBUG is on.
 AUTH_TEST_CODE = ""
+TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY", default="")
+TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
 # Staff also give a code from an authenticator app before the console opens (ADR 0020).
 STAFF_SECOND_STEP = env.bool("STAFF_SECOND_STEP", default=True)
 

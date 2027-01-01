@@ -25,6 +25,13 @@ class AreaInfo:
     name_en: str
     blocks: tuple[BlockInfo, ...]
 
+    def blocks_near_landmark(self, max_minutes: int) -> int:
+        """Coverage of the existing approximate landmark catalogue, without listing addresses."""
+        return sum(
+            any(travel.minutes <= max_minutes for travel in estimates(block.lng, block.lat))
+            for block in self.blocks
+        )
+
     def minutes(self) -> dict[str, int]:
         """Estimated minutes from the middle of the area to every landmark, nearest first."""
         if not self.blocks:

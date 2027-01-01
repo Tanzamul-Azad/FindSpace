@@ -2,6 +2,24 @@
 
 Last updated: 1 Jan 2027. Update this file at the end of every working session.
 
+## Selective pre-launch review · 1 January 2027
+
+See the [26-point review](runbooks/26-fixes.md) for the matching query, outage controls, optional form verification, loading state and privacy-safe failure reporting. This work is approved for main alongside the previous local batches. The earlier holds on publishing source are historical. Operational launch gates remain in place. No paid activity, live matching, third-party activation or deployment is included.
+
+## Level 5 and 6 · local rehearsal · 1 January 2027
+
+- See the [operator checklist](runbooks/levels-5-6.md), [account trial](design/pages/housing-trial.md) and [handoff](../SESSION_HANDOFF.md). These supersede the earlier launch and performance notes below. No external release. Free standard posts, sales off, no public matching or native release.
+- Host bootstrapping, provider validation, stale delivery suppression, retention and inventory gates, six content probes and encrypted local restore were exercised using synthetic data. Only seven of 105 sample homes had all the extra pilot inputs and validity headroom. The count of qualifying real homes is zero.
+- This batch changes the map summary query. The original paired local 100k diagnostic had p50 748 to 431 ms, p95 1145 to 445 ms. Two subsequent 20-run benchmark samples had p50 424 and 421 ms and p95 1415 and 424 ms. The repeat budget and seat plus Wi-Fi cases had p95 348 and 283 ms. The same two SQL queries, marker ordering, costs and counts are checked for parity. Timings are local diagnostics rather than a production SLO. Investigate the tail before expansion.
+- 713 API, 166 web, 15 language tests passed. Browser rerun 232 passed and 22 device-specific exclusions. Separate matching regression fixed and checked again on both device profiles. Deployment checks used synthetic settings, with the existing HSTS preload decision outstanding.
+
+## Backend and product re-audit · 1 January 2027
+
+- Local follow-up to PR 16. Search cache keys, empty responses, revocable renter alerts, owner reminders, weekly reporting and first assistant use changed. See the [handoff](../SESSION_HANDOFF.md) and [delivery cutover](runbooks/release.md#notification-worker-compatibility).
+- With 105 visible examples, 30 pairs of Django test client calls compared empty local cache with semantically equivalent URLs. List, count and summary query counts changed from 2/1/2 to 0/0/0 for the tested repeat requests. Summary median was 9.06 versus 0.79 ms. This is an in-process comparison, excluding network and Redis.
+- The opt-in four-fixture 100k benchmark recorded p95 of 831/465/384 ms for all, budget and filtered summaries. An isolated alternative using DISTINCT ON preserved results on a different mixed sample. Its median improved at 100k but regressed at 10k, so the existing ranking stays. Concurrent staging load is still required.
+- Ruff, mypy, migration drift and application, schema validation, production settings checks with the existing HSTS preload exception, web build, type checks and lint passed. Local results were 598 API tests, 164 web tests and 15 locale tests. Browser rerun passed 228 with 22 device-specific skips. Four viewports covered first questions in both languages across the set, including delayed session startup. No physical phone, Lighthouse, hosted Redis, live gateway, restore drill or production load test in this pass.
+
 ## Pre-launch review · 1 January 2027
 
 - [Current handoff](../SESSION_HANDOFF.md) covers the local branch after `00ce067`. The project remains in preview. No push or deployment. The release controls in [ADR 0023](adr/0023-free-listings.md) remain unchanged.

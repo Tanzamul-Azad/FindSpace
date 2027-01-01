@@ -41,3 +41,20 @@ test('a token refused twice is an error, not a loop', async () => {
   );
   expect(fetch).toHaveBeenCalledTimes(3);
 });
+
+test('an invalid challenge cannot load a script or replay a write', async () => {
+  const fetch = vi.fn().mockResolvedValue(
+    answer(403, {
+      status: 403,
+      code: 'CHECK_REQUIRED',
+      siteKey: 'https://invalid.example/',
+      action: 'otp',
+    }),
+  );
+  vi.stubGlobal('fetch', fetch);
+  await expect(
+    api('/v1/auth/otp/request', { method: 'POST', schema: anything }),
+  ).rejects.toMatchObject({ status: 403 });
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(document.querySelector('script[src*="turnstile"]')).toBeNull();
+});

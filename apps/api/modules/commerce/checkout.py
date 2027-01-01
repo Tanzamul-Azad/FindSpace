@@ -2,7 +2,9 @@
 
 import json
 from datetime import date, timedelta
+from http.client import HTTPException
 from typing import Any
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -13,6 +15,7 @@ from django.utils import timezone
 
 from common import locks
 from common.problems import ApiProblem
+from common.provider_health import service_window
 from modules.audit import services as audit
 
 from .models import Entry, Fee, Method
@@ -29,8 +32,11 @@ def _https(url: str) -> bool:
         return bool(
             parts.scheme == "https"
             and parts.hostname
-            and not (parts.username or parts.password or parts.fragment or "\\" in url)
-            and all(ord(c) > 32 for c in url)
+            and parts.username is None
+            and parts.port != 0
+            and not parts.netloc.endswith(":")
+            and not any(char in url for char in "\\#")
+            and all(33 <= ord(c) <= 126 for c in url)
         )
     except ValueError:
         return False
@@ -41,11 +47,14 @@ def start_date() -> date | None:
         return None
     try:
         start = date.fromisoformat(settings.CHECKOUT_START)
+        if start.isoformat() != settings.CHECKOUT_START:
+            raise ValueError
     except ValueError as exc:
         raise ImproperlyConfigured("CHECKOUT_START must be an ISO date") from exc
     origin = settings.CHECKOUT_ORIGIN
     if not (
         settings.CHECKOUT_TOKEN
+        and all(33 <= ord(c) <= 126 for c in settings.CHECKOUT_TOKEN)
         and _https(settings.CHECKOUT_URL)
         and _https(origin)
         and origin == "https://" + urlsplit(origin).netloc
@@ -69,6 +78,14 @@ def fees(account: str) -> dict[str, dict[str, Any]]:
     }
 
 
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    # Reject ambiguous amounts or lifecycle states before interpreting a gateway reply.
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
+
+
 def _request(fee: Fee, action: str) -> dict[str, Any]:
     if not start_date():
         raise ApiProblem(503, "CHECKOUT_DISABLED")
@@ -81,11 +98,11 @@ def _request(fee: Fee, action: str) -> dict[str, Any]:
         headers["Idempotency-Key"] = str(fee.pk)
     req = Request(settings.CHECKOUT_URL, data=json.dumps(data).encode(), headers=headers)  # noqa: S310
     try:
-        with build_opener(NoRedirect).open(req, timeout=5) as response:
+        with service_window("checkout"), build_opener(NoRedirect).open(req, timeout=5) as response:
             raw = response.read(16385)
             if len(raw) > 16384:
                 raise ValueError
-            result = json.loads(raw)
+            result = json.loads(raw, object_pairs_hook=_unique_fields)
             if not isinstance(result, dict) or not 200 <= response.status < 300:
                 raise ValueError
             if type(result.get("amount")) is not int or any(
@@ -93,7 +110,10 @@ def _request(fee: Fee, action: str) -> dict[str, Any]:
             ):
                 raise ValueError
             return result
-    except (OSError, ValueError):
+    except HTTPError as exc:
+        exc.close()
+        raise ApiProblem(502, "CHECKOUT_UNAVAILABLE") from None
+    except (OSError, ValueError, HTTPException, RecursionError):
         raise ApiProblem(502, "CHECKOUT_UNAVAILABLE") from None
 
 

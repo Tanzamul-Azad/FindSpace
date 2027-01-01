@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./assistant": "./src/assistant.ts",
     "./cost": "./src/cost.ts",
+    "./housing-needs": "./src/housing-needs.ts",
     "./search-params": "./src/search-params.ts"
   },
   "scripts": {

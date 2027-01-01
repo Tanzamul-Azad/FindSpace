@@ -24,19 +24,26 @@ from celery import current_task
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import transaction
+from django.utils.crypto import salted_hmac
 
 from common import locks
 from common.jobs import PermanentDeliveryError, run_later
 from common.problems import ApiProblem
+from common.provider_health import service_window
 
 from . import center
 from .center import discard_threads as discard_threads
 from .center import notify as notify
 from .center import read_thread as read_thread
 from .center import resolve_match as resolve_match
-from .models import Channel, Delivery
+from .models import Channel, Delivery, Notice
 
 logger = logging.getLogger(__name__)
+
+
+def route_key(channel: str, destination: str) -> str:
+    """Bind a queued notice to its original destination without storing the address."""
+    return salted_hmac(f"notification-route:{channel}", destination, algorithm="sha256").hexdigest()
 
 
 def mask(to: str) -> str:
@@ -50,14 +57,23 @@ def mask(to: str) -> str:
 def sms_available() -> bool:
     if settings.SMS_BACKEND == "console":
         return bool(settings.ALLOW_CONSOLE_SMS and settings.SITE_STAGE != "live")
-    if settings.SMS_BACKEND != "https" or not settings.SMS_SEND_ENABLED or not settings.SMS_TOKEN:
+    if (
+        settings.SMS_BACKEND != "https"
+        or not settings.SMS_SEND_ENABLED
+        or not settings.SMS_TOKEN
+        or not all(33 <= ord(c) <= 126 for c in settings.SMS_TOKEN)
+    ):
         return False
     try:
         url = urlsplit(settings.SMS_URL)
         return bool(
             url.scheme == "https"
             and url.hostname
-            and not (url.username or url.password or url.fragment)
+            and url.username is None
+            and url.port != 0
+            and not url.netloc.endswith(":")
+            and not any(char in settings.SMS_URL for char in "\\#")
+            and all(33 <= ord(c) <= 126 for c in settings.SMS_URL)
         )
     except ValueError:
         return False
@@ -83,6 +99,15 @@ def send_sms(to: str, text: str, template: str) -> None:
     from . import tasks
 
     run_later(tasks.deliver_sms, to, text, template, coalesce=template == "new_matches")
+
+
+def send_owner_request(to: str, grant: UUID, version: int) -> None:
+    """Keep the destination first so account erasure also clears queued invitations."""
+    if not sms_available():
+        raise ApiProblem(503, "SMS_UNAVAILABLE")
+    from . import tasks
+
+    run_later(tasks.deliver_owner_request, to, str(grant), version)
 
 
 def send_email(
@@ -134,7 +159,10 @@ def deliver_sms(to: str, text: str, template: str) -> None:
             },
         )
         try:
-            with build_opener(_NoRedirect).open(request, timeout=5) as result:
+            with (
+                service_window("sms"),
+                build_opener(_NoRedirect).open(request, timeout=5) as result,
+            ):
                 if not 200 <= result.status < 300:
                     raise OSError
         except HTTPError as exc:
@@ -164,8 +192,11 @@ def deliver_email(
         headers={"Message-ID": f"<{job.hex}@{domain}>"},
     )
     try:
-        if not email_available() or message.send() != 1:
+        if not email_available():
             raise OSError("Email unavailable")
+        with service_window("mail"):
+            if message.send() != 1:
+                raise OSError("Email unavailable")
     except SMTPRecipientsRefused as exc:
         if exc.recipients and all(500 <= code < 600 for code, _ in exc.recipients.values()):
             raise PermanentDeliveryError("Recipient rejected") from None
@@ -185,3 +216,12 @@ def purge_log(now: datetime) -> int:
     """The log of sent messages is kept 180 days, as the privacy policy says."""
     center.expire(now)
     return Delivery.objects.filter(sent_at__lt=now - timedelta(days=180)).delete()[0]
+
+
+def retention_counts(now: datetime) -> dict[str, int]:
+    return {
+        "notices": Notice.objects.using("default").filter(at__lt=now - center.RETENTION).count(),
+        "delivery_receipts": Delivery.objects.using("default")
+        .filter(sent_at__lt=now - timedelta(days=180))
+        .count(),
+    }
