@@ -24,6 +24,7 @@ from celery import current_task
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import transaction
+from django.utils.crypto import salted_hmac
 
 from common import locks
 from common.jobs import PermanentDeliveryError, run_later
@@ -37,6 +38,11 @@ from .center import resolve_match as resolve_match
 from .models import Channel, Delivery
 
 logger = logging.getLogger(__name__)
+
+
+def route_key(channel: str, destination: str) -> str:
+    """Bind a queued notice to its original destination without storing the address."""
+    return salted_hmac(f"notification-route:{channel}", destination, algorithm="sha256").hexdigest()
 
 
 def mask(to: str) -> str:
