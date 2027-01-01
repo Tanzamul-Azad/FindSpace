@@ -85,7 +85,13 @@ def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Respon
     if response is None:
         # Unexpected: logged with a reference people can quote to support; nothing internal leaks.
         ref = uuid.uuid4().hex[:10]
-        logger.exception("Unhandled API error ref=%s", ref, exc_info=exc)
+        # Exception messages, request paths and tracebacks can contain submitted values.
+        logger.error(
+            "Unhandled API error ref=%s view=%s kind=%s",
+            ref,
+            type(context.get("view")).__name__,
+            type(exc).__name__,
+        )
         return Response(
             problem(status.HTTP_500_INTERNAL_SERVER_ERROR, "SERVER_ERROR", ref=ref),
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
