@@ -1,6 +1,16 @@
 # FindSpace · 1 January 2027 · local pre-launch review
 
-## Confirmed scope and continuity
+## Current re-audit · 1 January 2027
+
+The previous search-map and pre-launch batch was merged in PR 16. This local review starts at `6b1452f` on `perf/verified-search-and-delivery`. Earlier branch and publishing notes below are historical. No remote push, deployment, real messages, payment activation or production migration for this batch.
+
+- Keep Python and Django, PostgreSQL with PostGIS, and the existing TypeScript stack. Review query plans and collected timings before introducing another runtime. A new test checks static imports of other modules' models.
+- Equivalent public search inputs reuse answers. Page limits, date, stage, mutation version and expiry still constrain freshness. Empty searches avoid ranking and out-of-range pages avoid the card read. A reference matrix compares 192 filter combinations, including ordering, unknown bills, cursor paging, relaxed counts and map anchors.
+- Durable match jobs recheck active account, route, alert version, channel, current filter and public eligibility. A pending singleton can retain multiple sources. Owner reminders create links only at delivery. Follow the [worker compatibility checklist](docs/runbooks/release.md#notification-worker-compatibility) before rollout. This does not migrate legacy queued bodies. The active alert batch is bounded to 50, with at most three named homes.
+- Pilot search counts cover seven Dhaka dates. Assistant imports run together on explicit interest, honor lite mode and wait for session startup before posting. Superseded questions are dropped. The save-on-return browser check follows the chosen home through reordering and reload.
+- See [status](docs/STATUS.md) for results and remaining gates. The standalone Bengali report is FindSpace-Deep-Audit.html in the local 2027-01-01/files-pasted-by-the-user-master workspace. Its 619 app descriptions and 100 criteria are a keyword comparison with proposed acceptance checks. No app-store data is part of the release.
+
+## Prior scope and continuity (historical)
 
 Continue the bilingual Dhaka rental marketplace on `feat/search-map-handle`. The checkout is named RentHome. The prior map changes end at `00ce067`. The historical notes below cover Level 4 and previous merges. The current instructions keep this branch local until a new explicit request to publish. Preserve uncommitted work. No checkout activation, external AI activation, live contact, live data migration or public deployment.
 
@@ -12,7 +22,7 @@ The goal before Levels 5 and 6 is to review the technical stack and then improve
 - The comparison uses existing cost inputs. It adds the advance once, respects minimum stay and compares commutes by mode and destination. Messaging distinguishes map directions from requests for codes. Repeated vacancy reminders avoid checking completed handoffs. The pilot supply metric excludes sample listings.
 - Final evidence covers 561 API tests on a dedicated disposable test cluster, 156 web tests, 15 language tests, 228 applicable Chrome cases plus 22 layout exclusions, a production web build, lint, types, migration and schema checks, 24 language/viewport checks and a same-host sample database restore. All 228 applicable cases passed again on the restored PostgreSQL 16.16 database. The benchmark added three passing opt-in scale tests. The normal storage sync mode remains on for the preview and restore. The full API run used an isolated disposable cluster with disk sync disabled for test table resets.
 
-## Continuation point
+## Prior continuation point (historical)
 
 The local implementation, recovery exercise and regression review are complete. The preview returned 105 samples and successful responses for both languages, saved places, comparison, listing detail, readiness and health. The browser test copy is separate from the clean preview. The working database and the prior Level 4 work remain untouched. No remote mutation.
 

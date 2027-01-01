@@ -2,6 +2,13 @@
 
 Last updated: 1 Jan 2027. Update this file at the end of every working session.
 
+## Backend and product re-audit · 1 January 2027
+
+- Local follow-up to PR 16. Search cache keys, empty responses, revocable renter alerts, owner reminders, weekly reporting and first assistant use changed. See the [handoff](../SESSION_HANDOFF.md) and [delivery cutover](runbooks/release.md#notification-worker-compatibility).
+- With 105 visible examples, 30 pairs of Django test client calls compared empty local cache with semantically equivalent URLs. List, count and summary query counts changed from 2/1/2 to 0/0/0 for the tested repeat requests. Summary median was 9.06 versus 0.79 ms. This is an in-process comparison, excluding network and Redis.
+- The opt-in four-fixture 100k benchmark recorded p95 of 831/465/384 ms for all, budget and filtered summaries. An isolated alternative using DISTINCT ON preserved results on a different mixed sample. Its median improved at 100k but regressed at 10k, so the existing ranking stays. Concurrent staging load is still required.
+- Ruff, mypy, migration drift and application, schema validation, production settings checks with the existing HSTS preload exception, web build, type checks and lint passed. Local results were 598 API tests, 164 web tests and 15 locale tests. Browser rerun passed 228 with 22 device-specific skips. Four viewports covered first questions in both languages across the set, including delayed session startup. No physical phone, Lighthouse, hosted Redis, live gateway, restore drill or production load test in this pass.
+
 ## Pre-launch review · 1 January 2027
 
 - [Current handoff](../SESSION_HANDOFF.md) covers the local branch after `00ce067`. The project remains in preview. No push or deployment. The release controls in [ADR 0023](adr/0023-free-listings.md) remain unchanged.
