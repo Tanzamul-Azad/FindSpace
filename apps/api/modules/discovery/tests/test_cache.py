@@ -125,3 +125,14 @@ def test_time_spent_building_and_day_boundary_reduce_cache_lifetime(shared_cache
 
         assert "max-age=2," in public_answer(request, slow)["Cache-Control"]
     cache.clear()
+
+
+def test_missing_version_after_build_is_not_cacheable() -> None:
+    request = Request(RequestFactory().get("/v1/listings/count"))
+    with (
+        patch.object(cache, "get_or_set", return_value="prior"),
+        patch.object(cache, "get", return_value=None),
+    ):
+        response = public_answer(request, lambda: {"total": 1})
+    assert response.data == {"total": 1}
+    assert response["Cache-Control"] == "no-store"
