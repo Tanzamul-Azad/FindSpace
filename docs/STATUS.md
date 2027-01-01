@@ -2,6 +2,13 @@
 
 Last updated: 1 Jan 2027. Update this file at the end of every working session.
 
+## Level 5 and 6 · local rehearsal · 1 January 2027
+
+- See the [operator checklist](runbooks/levels-5-6.md), [account trial](design/pages/housing-trial.md) and [handoff](../SESSION_HANDOFF.md). These supersede the earlier launch and performance notes below. No external release. Free standard posts, sales off, no public matching or native release.
+- Host bootstrapping, provider validation, stale delivery suppression, retention and inventory gates, six content probes and encrypted local restore were exercised using synthetic data. Only seven of 105 sample homes had all the extra pilot inputs and validity headroom. The count of qualifying real homes is zero.
+- This batch changes the map summary query. The original paired local 100k diagnostic had p50 748 to 431 ms, p95 1145 to 445 ms. Two subsequent 20-run benchmark samples had p50 424 and 421 ms and p95 1415 and 424 ms. The repeat budget and seat plus Wi-Fi cases had p95 348 and 283 ms. The same two SQL queries, marker ordering, costs and counts are checked for parity. Timings are local diagnostics rather than a production SLO. Investigate the tail before expansion.
+- 713 API, 166 web, 15 language tests passed. Browser rerun 232 passed and 22 device-specific exclusions. Separate matching regression fixed and checked again on both device profiles. Deployment checks used synthetic settings, with the existing HSTS preload decision outstanding.
+
 ## Backend and product re-audit · 1 January 2027
 
 - Local follow-up to PR 16. Search cache keys, empty responses, revocable renter alerts, owner reminders, weekly reporting and first assistant use changed. See the [handoff](../SESSION_HANDOFF.md) and [delivery cutover](runbooks/release.md#notification-worker-compatibility).
