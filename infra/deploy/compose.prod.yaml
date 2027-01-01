@@ -70,7 +70,10 @@ services:
       # network on plain HTTP.
       SECURE_SSL_REDIRECT: 'false'
       SITE_STAGE: ${SITE_STAGE:-preview}
-      SMS_SEND_ENABLED: 'false'
+      SMS_SEND_ENABLED: ${SMS_SEND_ENABLED:-false}
+      SMS_URL: ${SMS_URL:-}
+      SMS_TOKEN: ${SMS_TOKEN:-}
+      BOOST_OFFER: ${BOOST_OFFER:-}
       CHECKOUT_START: ${CHECKOUT_START:-}
       CHECKOUT_URL: ${CHECKOUT_URL:-}
       CHECKOUT_TOKEN: ${CHECKOUT_TOKEN:-}
