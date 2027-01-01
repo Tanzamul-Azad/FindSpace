@@ -239,6 +239,8 @@ def search(query: Query, now: datetime, offset: int, limit: int, after: str | No
             later = Q(monthly_total__gt=price) | (Q(monthly_total=price) & later)
         units = units.filter(later)
         offset = 0
+    if offset >= total:
+        return Page(cards=[], total=total, hidden_by_unknown=hidden, next_cursor=None)
     fields = ["card", "monthly_total", "confirmed_at", "pk"]
     if query.near:
         fields.append("detail__commutes")
@@ -308,6 +310,27 @@ def summary(query: Query, now: datetime) -> Summary:
     """What a results page shows about all its matches at once: map markers, freshness, and
     which filter to drop when the list runs short."""
     today = timezone.localdate(now)
+    # The relaxed counts already scan the fresh set. Compute availability in
+    # that same statement so all totals use one snapshot and one round trip.
+    matches = _conditions(query, query.include_unknown)
+    week_end = today + timedelta(days=7)
+    loose_filters = _without_each(query)
+    totals = fresh(now).aggregate(
+        oldest=Min("confirmed_at", filter=matches or None),
+        today=Count("pk", filter=matches & Q(available_from__lte=today)),
+        week=Count(
+            "pk", filter=matches & Q(available_from__gt=today, available_from__lte=week_end)
+        ),
+        later=Count("pk", filter=matches & Q(available_from__gt=week_end)),
+        **{
+            f"without_{key}": Count("pk", filter=_conditions(loose, loose.include_unknown) or None)
+            for key, loose in loose_filters.items()
+        },
+    )
+    oldest = totals.pop("oldest")
+    counts = {key: totals.pop(f"without_{key}") for key in loose_filters}
+    if oldest is None:
+        return Summary([], None, totals, counts)
     units = _ordered(query, now)
     order = [str(key) for key in units.query.order_by]
     partition = [F("block")]
@@ -345,25 +368,6 @@ def summary(query: Query, now: datetime) -> Summary:
         )
         for row in ranked
     ]
-    # The relaxed counts already scan the fresh set. Compute availability in
-    # that same statement so all totals use one snapshot and one round trip.
-    matches = _conditions(query, query.include_unknown)
-    week_end = today + timedelta(days=7)
-    loose_filters = _without_each(query)
-    totals = fresh(now).aggregate(
-        oldest=Min("confirmed_at", filter=matches or None),
-        today=Count("pk", filter=matches & Q(available_from__lte=today)),
-        week=Count(
-            "pk", filter=matches & Q(available_from__gt=today, available_from__lte=week_end)
-        ),
-        later=Count("pk", filter=matches & Q(available_from__gt=week_end)),
-        **{
-            f"without_{key}": Count("pk", filter=_conditions(loose, loose.include_unknown) or None)
-            for key, loose in loose_filters.items()
-        },
-    )
-    oldest = totals.pop("oldest")
-    counts = {key: totals.pop(f"without_{key}") for key in loose_filters}
     return Summary(blocks, oldest, totals, counts)
 
 
