@@ -42,3 +42,33 @@ def test_google_only_and_preview(deployment: Any) -> None:
     deployment.CSRF_TRUSTED_ORIGINS = []
     deployment.SITE_STAGE = "preview"
     assert not live_delivery()
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("EMAIL_PORT", 0),
+        ("EMAIL_PORT", 65536),
+        ("EMAIL_HOST", "smtp host"),
+        ("EMAIL_HOST_USER", "team"),
+        ("EMAIL_HOST_PASSWORD", "test-only"),
+        ("DEFAULT_FROM_EMAIL", "team@invalid"),
+        ("DEFAULT_FROM_EMAIL", "team@example.org\r\nBcc: test@example.org"),
+    ],
+)
+def test_invalid_smtp_is_reported_without_credentials(
+    deployment: Any, key: str, value: Any
+) -> None:
+    setattr(deployment, key, value)
+    errors = live_delivery()
+    assert [e.id for e in errors] == ["identity.E008"]
+    assert "test-only" not in str(errors)
+
+
+def test_broken_google_credentials_are_not_advertised(deployment: Any) -> None:
+    from modules.identity import google
+
+    deployment.GOOGLE_CLIENT_ID = "example"
+    deployment.GOOGLE_CLIENT_SECRET = "secret-with-newline\n"
+    assert not google.available()
+    assert [e.id for e in live_delivery()] == ["identity.E007"]
