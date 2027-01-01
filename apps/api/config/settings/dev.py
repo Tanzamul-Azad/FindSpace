@@ -16,3 +16,6 @@ SMS_BACKEND = env("SMS_BACKEND", default="console")
 AUTH_TEST_CODE = env("AUTH_TEST_CODE", default="")
 # Off here, so the sample staff open the console at once; set it to try the second step.
 STAFF_SECOND_STEP = env.bool("STAFF_SECOND_STEP", default=False)
+
+# Local synthetic data only. No public release or production opt-in.
+HOUSING_NEEDS_PREVIEW = env.bool("HOUSING_NEEDS_PREVIEW", default=False)

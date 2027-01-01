@@ -10,7 +10,7 @@ from modules.audit import services as audit
 from modules.geo import services as geo
 from modules.identity import services as identity
 
-from .models import Status, Story
+from .models import HousingNeed, Status, Story
 
 
 def own(account: str) -> dict[str, Any] | None:
@@ -137,3 +137,14 @@ def load_sample(item: dict[str, str], now: datetime) -> None:
             "decided_at": now,
         },
     )
+
+
+def purge_expired_needs(now: datetime) -> int:
+    """Visibility ends immediately at expiry, even if the cleanup job has been delayed."""
+    count, _ = HousingNeed.objects.filter(expires_at__lte=now).delete()
+    return count
+
+
+def overdue_needs(now: datetime) -> int:
+    """Count requests awaiting the retention sweep, without reading request details."""
+    return HousingNeed.objects.using("default").filter(expires_at__lte=now).count()

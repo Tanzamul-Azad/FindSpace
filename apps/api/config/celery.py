@@ -47,6 +47,10 @@ app.conf.beat_schedule = {
         "task": "modules.notifications.tasks.purge_delivery_log",
         "schedule": crontab(hour=3, minute=50),
     },
+    "purge-housing-needs": {
+        "task": "modules.reputation.tasks.purge_housing_needs",
+        "schedule": crontab(minute=15),
+    },
     "purge-sign-in-records": {
         "task": "modules.identity.tasks.purge_old_records",
         "schedule": crontab(hour=3, minute=20),
