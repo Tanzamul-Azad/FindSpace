@@ -48,6 +48,7 @@ test('signed out, the heart asks to sign in, and the place is saved on return', 
   page,
 }) => {
   await page.goto('/en/search');
+  const picked = await results(page).first().getAttribute('id');
   await firstHeart(page).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in to save places' });
   await expect(dialog).toBeVisible();
@@ -58,6 +59,8 @@ test('signed out, the heart asks to sign in, and the place is saved on return', 
     .getAttribute('href');
   const next = new URL(href ?? '', 'http://localhost').searchParams.get('next') ?? '';
   expect(next).toMatch(/^\/en\/search\?save=[sp]-\w+$/);
+  const id = new URL(next, 'http://localhost').searchParams.get('save');
+  expect(picked).toBe(`result-${id}`);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(firstHeart(page)).toBeFocused();
@@ -67,7 +70,11 @@ test('signed out, the heart asks to sign in, and the place is saved on return', 
   await page.goto(next);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/en\/search$/);
-  await expect(firstHeart(page)).toHaveAttribute('aria-pressed', 'true');
+  // An owner can reconfirm another home during sign-in, changing the sort order.
+  const selected = page.locator(`#result-${id}`).getByRole('button', { name: /^Save / });
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('signed in, a saved place can be removed and put back with Undo', async ({ page }) => {
