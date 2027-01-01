@@ -73,6 +73,8 @@ services:
       # network on plain HTTP.
       SECURE_SSL_REDIRECT: 'false'
       SITE_STAGE: ${SITE_STAGE:-preview}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       SMS_SEND_ENABLED: ${SMS_SEND_ENABLED:-false}
       SMS_URL: ${SMS_URL:-}
       SMS_TOKEN: ${SMS_TOKEN:-}

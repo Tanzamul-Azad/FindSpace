@@ -164,6 +164,8 @@ AUTH_PASSWORD_FAILURES = 10
 AUTH_PASSWORD_WINDOW = 15 * 60
 # Browser tests only: every code is this value. Refused by a system check unless DEBUG is on.
 AUTH_TEST_CODE = ""
+TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY", default="")
+TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
 # Staff also give a code from an authenticator app before the console opens (ADR 0020).
 STAFF_SECOND_STEP = env.bool("STAFF_SECOND_STEP", default=True)
 
