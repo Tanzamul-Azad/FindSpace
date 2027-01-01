@@ -18,6 +18,7 @@ from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group, User
 from django.db import transaction
+from django.db.models import Subquery
 
 from common import events, locks
 from common.days import per_day
@@ -630,6 +631,12 @@ def ensure_sample_account(person: SamplePerson, now: datetime) -> str:
 def ensure_sample_preferences(public_id: str, data: dict[str, Any]) -> None:
     """Sample sign-up answers, in the shape of packages/contracts PreferencesInput."""
     save_preferences(Account.objects.get(public_id=public_id).user, data)
+
+
+def active_account_ids() -> Subquery:
+    """An ID-only eligibility predicate. No private account row crosses the module boundary."""
+    rows = Account.objects.filter(user__is_active=True).order_by().values("public_id")
+    return Subquery(rows)
 
 
 def active_ids(ids: set[str]) -> set[str]:

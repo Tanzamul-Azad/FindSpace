@@ -267,3 +267,30 @@ def test_unswept_expired_request_can_be_replaced_without_restoring_its_version(a
     assert api.get(URL).json()["need"]["version"] != previous
     assert tasks.purge_housing_needs() == 0
     assert HousingNeed.objects.count() == 1
+
+
+def test_interest_count_uses_one_query_for_sparse_candidates(
+    django_assert_num_queries: Any,
+) -> None:
+    base = candidate(1)
+    HousingNeed.objects.bulk_create(
+        [
+            HousingNeed(
+                account=f"missing-{index}",
+                area=base.area,
+                category=base.category,
+                max_monthly=base.max_monthly,
+                move_by=base.move_by,
+                owners=True,
+                roommates=True,
+                expires_at=base.expires_at,
+            )
+            for index in range(110)
+        ]
+    )
+    # Only three active peers among more than two batches of unavailable accounts.
+    candidate(2)
+    candidate(3)
+    candidate(4)
+    with django_assert_num_queries(1):
+        assert needs._band(HousingNeed.objects.order_by("pk"), base.account) == "3+"

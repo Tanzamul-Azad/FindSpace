@@ -1,7 +1,6 @@
 """Private, expiring housing requests. Never give one account another person's data."""
 
 from datetime import date, datetime, time, timedelta
-from itertools import batched
 from typing import Any
 
 from django.db import transaction
@@ -59,12 +58,16 @@ def replace(account: str, expected: int, data: dict[str, Any] | None, now: datet
 
 def _band(matches: QuerySet[HousingNeed], account: str) -> str | None:
     """A small cohort is indistinguishable from no matches. Each account counts once."""
-    candidates = matches.exclude(account=account).values_list("account", flat=True)
-    count = 0
-    for batch in batched(candidates.iterator(chunk_size=50), 50, strict=False):
-        count += len(identity.active_ids(set(batch)))
-        if count >= 10:
-            return "10+"
+    # There is at most one request per account. Stop at the highest visible band.
+    count = (
+        matches.using("default")
+        .exclude(account=account)
+        .filter(account__in=identity.active_account_ids())
+        .order_by()[:10]
+        .count()
+    )
+    if count == 10:
+        return "10+"
     return "3+" if count >= 3 else None
 
 
