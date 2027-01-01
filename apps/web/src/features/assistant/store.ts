@@ -150,7 +150,13 @@ export async function send({ listing, say, external }: AskOptions): Promise<Assi
     listing,
   };
   try {
-    const { askAssistant } = await import('./ask-api');
+    // On a cold visit the header may still be obtaining the CSRF cookie.
+    // Share that read while loading the client, then drop superseded turns.
+    const [{ askAssistant }] = await Promise.all([
+      import('./ask-api'),
+      import('../auth/session').then(({ sessionKnown }) => sessionKnown()),
+    ]);
+    if (mine !== request) return null;
     const reply = await askAssistant(body);
     if (mine !== request) return null;
     set({
