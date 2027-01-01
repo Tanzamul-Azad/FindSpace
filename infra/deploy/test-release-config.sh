@@ -30,3 +30,24 @@ check deny "$live/../other" '' ''
 check deny "${live/preview.example.org/localhost}" '' ''
 check allow "${preview/preview.example.org/localhost}" localhost --sample
 echo "Release config checks passed"
+
+# Run the real first-start script in a private directory without ever reaching Docker.
+work=$(mktemp -d)
+trap 'rm -f "$testfile" "$work/.env" "$work/.env.example" "$work/start.sh" "$work/release-config.sh" && rmdir "$work"' EXIT
+cp .env.example start.sh release-config.sh "$work/"
+(
+  cd "$work"
+  docker() { return 77; }
+  openssl() { return 66; }
+  export -f docker openssl
+  if "$BASH" ./start.sh preview.example.org; then exit 1; else [[ $? == 66 ]]; fi
+  [[ ! -e .env ]]
+  openssl() { printf '%0*d' "$(($3 * 2))" 1; }
+  export -f openssl
+  if "$BASH" ./start.sh preview.example.org; then exit 1; else [[ $? == 77 ]]; fi
+  release_config .env preview.example.org ''
+  [[ $(literal_setting DJANGO_SECRET_KEY .env) =~ ^[0-9]{80}$ ]]
+  [[ $(literal_setting POSTGRES_PASSWORD .env) =~ ^[0-9]{48}$ ]]
+  [[ "$ADMIN_PATH" =~ ^staff-[0-9]{12}/$ ]]
+)
+echo "Credential bootstrap checks passed"

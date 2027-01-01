@@ -15,14 +15,22 @@ if [[ -n "$domain" ]] && ! valid_domain "$domain"; then
 fi
 if [ ! -f .env ]; then
   [ -n "$domain" ] || { echo "Give the site's address: start.sh name.duckdns.org" >&2; exit 1; }
-  random() { openssl rand -hex "$1"; }
   (
     umask 077
+    # A failed substitution inside sed would otherwise leave a blank credential.
+    django_key=$(openssl rand -hex 40)
+    database_password=$(openssl rand -hex 24)
+    staff_suffix=$(openssl rand -hex 6)
+    [[ "$django_key" =~ ^[a-f0-9]{80}$ && "$database_password" =~ ^[a-f0-9]{48}$ && "$staff_suffix" =~ ^[a-f0-9]{12}$ ]]
+    generated=$(mktemp .env.XXXXXXXX)
+    trap 'rm -f "$generated"' EXIT
     sed -e "s|^SITE_DOMAIN=.*|SITE_DOMAIN=$domain|" \
-      -e "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$(random 40)|" \
-      -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(random 24)|" \
-      -e "s|^ADMIN_PATH=.*|ADMIN_PATH=staff-$(random 6)/|" \
-      .env.example > .env
+      -e "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$django_key|" \
+      -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$database_password|" \
+      -e "s|^ADMIN_PATH=.*|ADMIN_PATH=staff-$staff_suffix/|" \
+      .env.example > "$generated"
+    # Publish complete credentials once, never clobber a concurrent first run.
+    mv -n "$generated" .env
   )
 fi
 
