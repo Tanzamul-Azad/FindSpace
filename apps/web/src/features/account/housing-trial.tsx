@@ -11,6 +11,7 @@ import {
 import { fill, formatNumber } from '@findspace/i18n/format';
 import type { Locale } from '@findspace/i18n/locales';
 import { Button } from '@findspace/ui/button';
+import { Skeleton } from '@findspace/ui/skeleton';
 import { toast } from '@findspace/ui/toast';
 import type { Dictionary } from '@/i18n/dictionary';
 import { api, ApiError } from '@/lib/api';
@@ -56,7 +57,21 @@ export default function HousingTrial(props: Props) {
     );
     return () => ctl.abort();
   }, [revision]);
-  if (!data) return <p role="status">{common.loading}</p>;
+  if (!data)
+    return (
+      <Section title={t.title} ground="sky" anchor="housing-request">
+        <div role="status" className="grid gap-4">
+          <span className="sr-only">{common.loading}</span>
+          <Skeleton className="h-5 w-3/4" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Skeleton className="h-12" />
+            <Skeleton className="h-12" />
+          </div>
+          <Skeleton className="h-24" />
+          <Skeleton className="h-12 w-36" />
+        </div>
+      </Section>
+    );
   if (data === 'failed')
     return (
       <Section title={t.title} ground="mist">
