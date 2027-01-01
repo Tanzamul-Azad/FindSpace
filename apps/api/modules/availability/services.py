@@ -11,7 +11,9 @@ from typing import Any
 from django.conf import settings
 from django.core import signing
 from django.db import transaction
+from django.utils import timezone
 
+from common.jobs import run_later
 from common.problems import ApiProblem
 from modules.geo import services as geo
 from modules.identity import services as identity
@@ -76,7 +78,7 @@ def _stage(age: timedelta) -> int:
 
 
 def send_due(now: datetime) -> int:
-    """Remind listers whose confirmation is growing old. Returns how many were sent."""
+    """Remind listers whose confirmation is growing old. Count scheduled handoffs."""
     sent = 0
     oldest = now - settings.LISTING_CONFIRM_WINDOW
     places = inventory.confirmed_between(oldest, now - STAGES[0])
@@ -125,6 +127,44 @@ def _remind(
 ) -> bool:
     if contact is None or block is None:
         return False
+    from . import tasks
+
+    if contact.email and notifications.email_available():
+        channel, destination = "email", contact.email
+    elif contact.phone and notifications.sms_available():
+        channel, destination = "sms", contact.phone
+    else:
+        return False
+    run_later(
+        tasks.deliver_reminder,
+        place.public_id,
+        place.version,
+        channel,
+        notifications.route_key(channel, destination),
+    )
+    return True
+
+
+def deliver_reminder(listing: str, version: int, channel: str, route: str) -> None:
+    """Only mint a link for a current vacancy and the intended recipient."""
+    place = inventory.vacancy(listing)
+    if (
+        not place
+        or place.version != version
+        or place.confirmed_at is None
+        or place.confirmed_at <= timezone.now() - settings.LISTING_CONFIRM_WINDOW
+        or channel not in {"email", "sms"}
+    ):
+        return
+    contact = identity.contacts({place.lister}).get(place.lister)
+    if not contact:
+        return
+    destination = contact.email if channel == "email" else contact.phone
+    if not destination or notifications.route_key(channel, destination) != route:
+        return
+    block = geo.block(place.block)
+    if block is None:
+        return
     lang = contact.lang
     # After "#", so the token never reaches a server log or another site.
     link = f"{settings.SITE_URL}/{lang}/confirm#{_token(place.public_id, place.version)}"
@@ -133,11 +173,8 @@ def _remind(
         "block": block.name_bn if lang == "bn" else block.name_en,
     }
     text = templates.VACANT_TEXT[lang].format(link=link, **names)
-    if contact.email and notifications.email_available():
+    if channel == "email":
         subject = templates.VACANT_SUBJECT[lang].format(**names)
-        notifications.send_email(contact.email, subject, text, "still_vacant")
-        return True
-    if contact.phone and notifications.sms_available():
-        notifications.send_sms(contact.phone, text, "still_vacant")
-        return True
-    return False
+        notifications.deliver_email(destination, subject, text, "still_vacant")
+    else:
+        notifications.deliver_sms(destination, text, "still_vacant")
