@@ -89,6 +89,8 @@ def test_recent_digest_does_not_search_until_due(api: Api, make_listing: MakeLis
         assert renter.send_due(now - timedelta(microseconds=1)) == 0
         lookup.assert_not_called()
         assert renter.send_due(now) == 1
-        lookup.assert_called_once()
+        # The scan and the eager worker each check once. No work on repeat.
+        assert lookup.call_count == 2
+        lookup.reset_mock()
         assert renter.send_due(now) == 0
-        lookup.assert_called_once()
+        lookup.assert_not_called()
