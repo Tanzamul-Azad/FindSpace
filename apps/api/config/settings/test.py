@@ -21,6 +21,7 @@ ASSISTANT_CALLS_PER_DAY = 900
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "auth": "1000/min",
     "writes": "1000/min",
+    "client_errors": "3/min",
     "assistant": "1000/min",
 }
 # The limits the tests check, whatever the local stack sets for the browser tests.

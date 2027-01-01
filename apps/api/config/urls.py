@@ -4,12 +4,14 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
+from common.client_errors import ClientErrorView
 from common.health import HealthView, ReadyView
 
 admin.site.site_header = "FindSpace"
 admin.site.site_title = "FindSpace"
 
 urlpatterns = [
+    path("v1/client-errors", ClientErrorView.as_view(), name="client-errors"),
     path("v1/ready", ReadyView.as_view(), name="ready"),
     path("v1/health", HealthView.as_view(), name="health"),
     path("v1/", include("modules.identity.urls")),

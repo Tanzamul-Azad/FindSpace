@@ -145,6 +145,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": env("AUTH_RATE", default="20/min"),
         "writes": env("WRITE_RATE", default="120/min"),
+        "client_errors": "3/min",
         "assistant": env("ASSISTANT_RATE", default="15/min"),
     },
     # How many proxies (load balancer, CDN) sit in front of the API: the client address is read
