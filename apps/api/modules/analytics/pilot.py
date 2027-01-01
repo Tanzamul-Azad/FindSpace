@@ -40,7 +40,7 @@ def measures(now: datetime) -> list[Measure]:
     ).first()
     active, recent = discovery.active_count(now, include_samples=False)
     good, opened = messaging.qualified_connections(now - WEEK)
-    searches = SearchDay.objects.filter(day__gt=(now - WEEK).date()).aggregate(
+    searches = SearchDay.objects.filter(day__gt=today - WEEK, day__lte=today).aggregate(
         all=Sum("searches", default=0), choice=Sum("with_choice", default=0)
     )
     hours, decided = inventory.review_hours(now - MONTH)

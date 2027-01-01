@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from django.contrib.auth.models import Group, User
@@ -39,6 +39,23 @@ def test_measures_come_from_real_rows_and_say_when_there_are_none(make_listing: 
     found = {m.key: m for m in pilot.measures(timezone.now())}
     assert (found["active"].value, found["recent"].value) == (2, 50)
     assert (found["choice"].value, found["choice"].based_on) == (0, 2)
+
+
+def test_choice_window_uses_seven_dhaka_dates_at_local_midnight(db: None) -> None:
+    midnight = datetime(2026, 12, 31, 18, tzinfo=UTC)
+    today = timezone.localdate(midnight)
+    for offset, searches, choices in [(-7, 8, 8), (-6, 3, 0), (0, 1, 1), (1, 4, 4)]:
+        SearchDay.objects.create(
+            day=today + timedelta(days=offset), searches=searches, with_choice=choices
+        )
+
+    def choice_at(moment: datetime) -> pilot.Measure:
+        return next(m for m in pilot.measures(moment) if m.key == "choice")
+
+    before = choice_at(midnight - timedelta(microseconds=1))
+    after = choice_at(midnight)
+    assert (before.value, before.based_on) == (73, 11)
+    assert (after.value, after.based_on) == (25, 4)
 
 
 def test_no_automatic_credit_for_field_work(api: Api) -> None:
